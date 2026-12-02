@@ -2924,89 +2924,176 @@ The three older Markdown editions and the parsed DOCX contain the same useful tw
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Bipartite Graph — DFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `graph`, where `graph[u]` lists the neighbors of vertex `u`, return `true` exactly when **every connected component** of the simple undirected graph admits two colors such that each edge joins opposite colors. The input may be disconnected. Under the LeetCode contract, rows are non-null, neighbor IDs are in `0..V-1`, every undirected edge appears in both rows, and self-loops and duplicate neighbors do not occur.
 
-### Three requirement-clarifying examples
+The reusable companion validates that contract atomically and does not mutate the adjacency rows. It accepts an empty outer array as a documented extension returning `true`. If a platform instead permits self-loops, the answer is immediately `false`; parallel edges do not change bipartiteness, but this simple-graph API rejects both conditions rather than silently changing the judge contract.
 
-| # | Input / setup | Output / observation | Why it matters |
+G-17 and G-18 solve the same mathematical problem. This card preserves **DFS enter/resume order** with explicit frames. A frame stores `(vertex, nextNeighborIndex)`, exactly the state a recursive call would keep on the call stack, but it remains safe on a long path.
+
+> **KEY INTUITION — COLOR ON DESCENT; RESUME THE PARENT.** Along any DFS-tree path, color is forced by depth parity. An already colored neighbor with the current color proves that the opposite-color constraints are inconsistent.
+
+### Four requirement-clarifying examples
+
+| # | Adjacency list | Output | Requirement exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,3],[0,2],[1,3],[0,2]]` | `true` | a four-cycle alternates `0,1,0,1` |
+| 2 | `[[1,2],[0,2],[0,1]]` | `false` | the triangle forces the closing edge to join equal colors |
+| 3 | `[[1],[0],[3,4],[2,4],[2,3],[]]` | `false` | the outer loop must reach the odd component rooted at `2` |
+| 4 | `[[],[2],[1,3],[2],[]]` | `true` | isolated vertices and a path are valid components |
 
 ### Pattern recognition
 
-**Primary pattern:** 2-coloring
+Choose this pattern when the question says two groups, enemies/opposites, no same-side edge, or asks whether every cycle is even. Model each undirected edge as an XOR constraint: `color[u] ^ color[v] = 1`.
+
+- `color[v] == -1`: undiscovered.
+- `color[v]` in `{0,1}`: discovered and permanently assigned.
+- stack top `(v,i)`: DFS is paused at `v`; neighbors before `i` have been fully handled.
+- outer vertex scan: starts DFS in every still-uncolored component.
 
 > **KEY INTUITION —** Every edge imposes opposite colors. An odd cycle creates an unavoidable contradiction.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate all `2^V` color assignments and scan all adjacency entries for each one. Accept if any assignment makes every edge cross colors. This directly matches the definition and is useful as a small-graph oracle, but costs `O(2^V(V+E))` time.
+
+DFS removes the repeated work: once a component root is assigned either color, every reachable vertex's color is forced by path parity. The algorithm therefore needs only one assignment per vertex and one check per adjacency entry.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+For each uncolored root, assign color `0` and push frame `(root,0)`. Repeatedly inspect the top frame:
+
+1. If all of its neighbors have been examined, pop it; this is the iterative equivalent of returning from the recursive call.
+2. Otherwise advance the frame's neighbor index once and inspect that neighbor.
+3. If the neighbor is uncolored, assign the opposite color **before** pushing its new frame.
+4. If it is already colored the same as the current vertex, return `false`.
+
+The frame index matters. Popping a vertex immediately and pushing all neighbors produces a valid stack traversal, but it no longer models recursive DFS enter/resume semantics and makes exact traces and later DFS-state extensions harder to reason about.
+
+```mermaid
+flowchart TD
+    A["peek frame (v,i)"] --> B{"i == degree(v)?"}
+    B -->|yes| C["pop: return to parent"]
+    B -->|no| D["advance i; inspect neighbor w"]
+    D --> E{"color[w]?"}
+    E -->|uncolored| F["assign opposite; push (w,0)"]
+    E -->|same| G["conflict: false"]
+    E -->|opposite| A
+    C --> A
+    F --> A
+```
+
+The color assignment happens before the child frame is pushed. Therefore no later edge can schedule the same vertex as an uncolored child.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace the triangle `0—1—2—0` with adjacency `[[1,2],[0,2],[0,1]]`. Stack top is shown on the left, and a frame is `vertex:nextNeighborIndex`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | stack before | inspected edge / action | colors after |
+|---:|---|---|---|
+| 0 | `[]` | root `0`: color `0`, push `0:0` | `[0,-1,-1]` |
+| 1 | `[0:0]` | `0→1`: advance `0` to index 1; color `1`, push `1:0` | `[0,1,-1]` |
+| 2 | `[1:0,0:1]` | `1→0`: colors are opposite; resume `1` | `[0,1,-1]` |
+| 3 | `[1:1,0:1]` | `1→2`: color `2` as `0`; push `2:0` | `[0,1,0]` |
+| 4 | `[2:0,1:2,0:1]` | `2→0`: both are color `0`; return `false` | `[0,1,0]` |
 
-### Java implementation / template
+The conflict is not caused by revisiting a vertex—revisits are normal in an undirected adjacency list. It is caused specifically by an edge whose endpoints have equal colors.
+
+### Java — explicit recursive-DFS frames
+
+The full executable companion is [`GraphBipartiteDfsContracts.java`](../java/GraphBipartiteDfsContracts.java).
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static boolean isBipartite(int[][] graph) {
+    validate(graph);                         // atomic simple-undirected contract
+    int[] color = new int[graph.length];
+    Arrays.fill(color, -1);
+    Deque<Frame> stack = new ArrayDeque<>();
+
+    for (int start = 0; start < graph.length; start++) {
+        if (color[start] != -1) continue;
+        color[start] = 0;
+        stack.push(new Frame(start));
+
+        while (!stack.isEmpty()) {
+            Frame frame = stack.peek();
+            if (frame.nextNeighbor == graph[frame.vertex].length) {
+                stack.pop();                 // recursive return
+                continue;
+            }
+
+            int neighbor = graph[frame.vertex][frame.nextNeighbor++];
+            if (color[neighbor] == -1) {
+                color[neighbor] = color[frame.vertex] ^ 1;
+                stack.push(new Frame(neighbor));
+            } else if (color[neighbor] == color[frame.vertex]) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
 ```
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`color[neighbor] = color[frame.vertex] ^ 1` must happen before pushing the child. It both claims the vertex and records the parity constraint that every later incident edge must respect. Delaying the assignment permits multiple parents to push the same vertex and destroys the one-frame-per-discovery invariant.
 
-### Correctness checklist
+### Correctness argument
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant.** For every colored vertex, its color equals the root color XOR the parity of its DFS-tree path length. Every fully examined edge between colored vertices joins opposite colors; a frame `(v,i)` has already checked exactly the first `i` neighbors of `v`.
+
+The invariant holds when a component root receives color `0`. On an edge to an uncolored neighbor, assigning the opposite color extends the DFS-tree path by one edge, so path parity and the edge constraint both hold before the child is pushed. On an edge to an already colored opposite neighbor, no state changes and the invariant remains true. Equal colors violate that edge's opposite-color constraint, so returning `false` is sound.
+
+If the algorithm finishes, the outer loop has started a traversal in every component and every adjacency entry has been checked without conflict. Thus all edges cross the two color classes, proving the graph bipartite. Conversely, if a conflict edge `(u,v)` is found, the two DFS-tree paths force equal parity for `u` and `v`; adding `(u,v)` closes an odd cycle. No valid two-coloring can satisfy it, so returning `false` is complete.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty graph extension and isolated vertices are bipartite; no edge constraint exists.
+- A disconnected graph is bipartite only if every component is bipartite; never launch DFS from only vertex `0`.
+- A self-loop constrains one vertex to be opposite itself and is therefore an immediate contradiction under a multigraph contract.
+- Parallel edges repeat the same constraint and do not change the mathematical answer; the companion rejects duplicates because its API promises a simple graph.
+- Validate range, row non-nullness, duplicate entries and symmetry before coloring so failures cannot leave partially observed state.
+- The method is read-only and repeatable. If mutation is allowed, storing color in a copied array is still clearer than overwriting neighbor IDs.
+- Recursive DFS is concise but can overflow the JVM call stack on a long path; explicit frames preserve DFS order with `O(V)` heap storage.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E).**
+After validation, each vertex receives one color and one frame; each directed adjacency entry advances one frame index exactly once. An undirected edge contributes two entries.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Expected time:** `O(V+E)`, including hash-backed simple-undirected validation.
+- **Auxiliary traversal space:** `O(V)` for colors and at most one active frame per DFS depth.
+- **Validation space:** `O(E)` directed-arc keys in the reusable companion; omit it when the judge guarantees valid input.
+- **Input mutation:** none.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`color[]` is both visited state and the minimal reusable parity fact. The frame's neighbor index prevents rescanning a parent's prefix after a child returns. This is traversal bookkeeping, not dynamic programming: there are no overlapping optimization subproblems.
 
 > **MEMORY TRICK —** BIPARTITE = SATISFY ALL OPPOSITE-COLOR CONSTRAINTS.
 
+### DFS versus BFS and validation evidence
+
+DFS and BFS use the same forced-color invariant and both run in `O(V+E)`. BFS processes a queue layer at a time and is often convenient when also building shortest conflict paths. DFS follows one path and resumes parents, which aligns naturally with other recursive graph lessons. Traversal order changes; the boolean answer does not.
+
+The companion runs 20 deterministic groups covering the empty extension, singleton, edge, paths, even and odd cycles, disconnected graphs, `K3,4`, isolated vertices, validation failures, nonmutation, relabeling and a 50,000-vertex path. It then runs 20,000 seeded simple-undirected graph trials. Each trial checks exhaustive assignment parity, independent parity-DSU parity, input nonmutation and vertex-relabeling invariance: 80,000 randomized checks.
+
+The three earlier Markdown editions and parsed DOCX all compress this topic into the same BFS code and triangle trace. The useful odd-cycle/equal-color insight is retained, but their snippet is not copied because it is not DFS, does not validate the input contract, does not define ownership, and provides no independent executable evidence. The selected G-18 source identifies the DFS continuation but supplies only a path and an out-of-contract self-loop example; the four examples and explicit-frame implementation above replace that weaker material.
+
+### Current primary references
+
+- [Take U Forward — Bipartite check using DFS](https://takeuforward.org/data-structure/bipartite-check-using-dfs-if-graph-is-bipartite) — current DFS lesson and component-coloring formulation.
+- [LeetCode 785 — Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) — current simple-undirected adjacency-list, disconnected-input and boolean-return contract.
+- [Princeton Algorithms 4/e — `Bipartite`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/Bipartite.html) — DFS implementation, odd-cycle equivalence and `Θ(V+E)` bound.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque recommended over legacy `Stack`, with amortized constant-time ordinary end operations.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Replace explicit frames with recursion: what input depth can the runtime safely support?
+2. Return the partition by collecting vertices according to the final color array.
+3. Return an odd-cycle witness by retaining DFS parents and reconstructing the two tree paths around a conflict edge.
+4. For one-based dislike pairs, first build a symmetric adjacency list, then apply the same component coloring.
+5. For online edge insertions, maintain opposite constraints with parity DSU instead of rerunning a traversal after every edge.
+6. Explain why the same two colors do not solve directed-cycle detection; G-19 needs active-versus-finished DFS state.
 
 [↑ Back to Index](#navigation-and-index)
 
