@@ -3715,89 +3715,187 @@ All three earlier Markdown editions and the parsed DOCX teach the Kahn BFS varia
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Topological Sort — Kahn BFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph with vertices `0..V-1`, return any permutation containing every vertex exactly once such that each arc `u → v` places `u` before `v`. Kahn's algorithm constructs that order from the front by repeatedly removing vertices with no unresolved incoming arcs. If a directed cycle prevents full processing, return an empty array.
 
-### Three requirement-clarifying examples
+**Contract used by this guide**
 
-| # | Input / setup | Output / observation | Why it matters |
+- `graph` and every adjacency row must be non-null; every destination must lie in `0..V-1`.
+- Each row lists outgoing arcs. Indegree therefore counts unmet prerequisites of the destination.
+- Self-loops and longer directed cycles are rejected. Parallel arcs are allowed: count and later decrement every stored occurrence consistently.
+- Isolated vertices and disconnected DAG components must all appear exactly once.
+- Multiple answers can be correct. This FIFO implementation is deterministic for a fixed vertex-label and neighbor order, but validation must check precedence rather than one golden permutation.
+- Input adjacency arrays are read-only. The repository extension permits `V = 0`; its valid order is empty.
+
+### Four requirement-clarifying examples
+
+| # | Directed adjacency | FIFO result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[],[],[3],[1],[0,1],[0,2]]` | `[4,5,0,2,3,1]` | Two initial zero-indegree vertices expose the queue tie rule; the result still respects all six arcs. |
+| 2 | `[[1,2],[],[]]` | `[0,1,2]` | Removing `0` unlocks two siblings; their relative order is unconstrained. |
+| 3 | `[[1],[],[3],[]]` | `[0,2,1,3]` | The initial queue contains one source from each disconnected component, and every vertex is retained. |
+| 4 | `[[1],[2],[0]]` | `[]` | Every vertex has indegree one, so the initial queue is empty and the cycle blocks all progress. |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** indegree-driven dependency elimination / multi-source BFS.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** Indegree zero means “nothing unresolved must come before me,” so that vertex is safe to commit next.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate all `V!` permutations and scan every arc until one satisfies all precedence constraints. It directly mirrors the definition and is useful as a tiny oracle, but factorial growth makes it unusable.
+
+A closer baseline repeatedly scans every unplaced vertex and its incoming prerequisites to discover what is ready. It makes the correct greedy choice but recomputes the same unresolved counts. Kahn's algorithm materializes those counts once and updates only the destinations of the vertex just removed.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Build `indegree[v]` by scanning every outgoing adjacency entry `u → v`. Seed a FIFO queue with all vertices whose count is zero, scanning labels from `0` upward. Then repeat:
+
+1. remove one ready vertex and append it to the result;
+2. conceptually delete every outgoing arc from that vertex by decrementing its destination's indegree;
+3. enqueue a destination exactly when its count transitions from one to zero.
+
+The invariant is precise: for every unprocessed vertex, `indegree` equals the number of incoming **edge occurrences** whose sources are also unprocessed; the queue contains exactly the discovered unprocessed vertices with count zero. A parallel pair `u → v` contributes two initially and is decremented twice when `u` is removed—no special deduplication is needed.
+
+```mermaid
+graph LR
+    n5((5)) --> n0((0))
+    n5 --> n2((2))
+    n4((4)) --> n0
+    n4 --> n1((1))
+    n2 --> n3((3))
+    n3 --> n1
+```
+
+The initial indegrees are `[2,2,1,1,0,0]`, so the FIFO frontier starts `[4,5]`.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+For Example 1, `indegree = [2,2,1,1,0,0]` and `ready = [4,5]` initially.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Removed | Indegree changes | Queue after updates | Order |
+|---:|---:|---|---|---|
+| 1 | `4` | `in[0]: 2→1`, `in[1]: 2→1` | `[5]` | `[4]` |
+| 2 | `5` | `in[0]: 1→0`, `in[2]: 1→0` | `[0,2]` | `[4,5]` |
+| 3 | `0` | none | `[2]` | `[4,5,0]` |
+| 4 | `2` | `in[3]: 1→0` | `[3]` | `[4,5,0,2]` |
+| 5 | `3` | `in[1]: 1→0` | `[1]` | `[4,5,0,2,3]` |
+| 6 | `1` | none | `[]` | `[4,5,0,2,3,1]` |
+
+All six vertices were removed, so the graph is acyclic. If the queue emptied with fewer than six results, the remaining vertices would be cycle-blocked and the method would return `[]` rather than a misleading partial order.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public final class TopologicalKahn {
+    public static int[] orderOrEmpty(int[][] graph) {
+        validate(graph);
+        int[] indegree = new int[graph.length];
+        for (int[] row : graph) {
+            for (int neighbor : row) indegree[neighbor]++;
+        }
+
+        Deque<Integer> ready = new ArrayDeque<>();
+        for (int vertex = 0; vertex < graph.length; vertex++) {
+            if (indegree[vertex] == 0) ready.addLast(vertex);
+        }
+
+        int[] order = new int[graph.length];
+        int written = 0;
+        while (!ready.isEmpty()) {
+            int vertex = ready.removeFirst();
+            order[written++] = vertex;
+            for (int neighbor : graph[vertex]) {
+                if (--indegree[neighbor] == 0) ready.addLast(neighbor);
+            }
+        }
+        return written == graph.length ? order : new int[0];
+    }
+
+    private static void validate(int[][] graph) {
+        if (graph == null) throw new IllegalArgumentException("graph must be non-null");
+        for (int vertex = 0; vertex < graph.length; vertex++) {
+            if (graph[vertex] == null) {
+                throw new IllegalArgumentException("adjacency rows must be non-null");
+            }
+            for (int neighbor : graph[vertex]) {
+                if (neighbor < 0 || neighbor >= graph.length) {
+                    throw new IllegalArgumentException("neighbor outside 0..V-1");
+                }
+            }
+        }
+    }
+}
 ```
+
+The complete executable companion is [`GraphTopologicalKahnContracts.java`](../java/GraphTopologicalKahnContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (--indegree[neighbor] == 0) ready.addLast(neighbor);` both removes the processed edge occurrence and schedules the destination only on the exact transition to readiness. Testing before decrementing delays the vertex; using `<= 0` can enqueue it repeatedly after inconsistent updates.
 
-### Correctness checklist
+### Correctness argument
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant.** Before each queue removal, every unprocessed vertex's stored indegree is exactly the number of incoming edge occurrences from unprocessed sources, and every queued vertex has stored indegree zero.
+
+The initial full edge scan establishes the counts, and seeding adds exactly the initially ready vertices. When vertex `u` is removed, placing it next is safe because no unprocessed vertex has an arc into `u`. Decrementing each stored `u → v` occurrence removes exactly the incoming constraints that just became satisfied. A destination is enqueued when its last such constraint disappears, preserving the invariant.
+
+Therefore, whenever an arc `u → v` exists, `v` cannot reach indegree zero until `u` has been removed, so every returned arc points forward in the result. No vertex is enqueued twice because its count has only one transition to zero; thus processing all `V` vertices returns a permutation satisfying every arc.
+
+Finally, every nonempty finite DAG has an indegree-zero vertex. If the queue becomes empty while vertices remain, the remaining induced graph cannot be a DAG and therefore contains a directed cycle. Conversely, a directed cycle's vertices cannot all lose their predecessor edges, so fewer than `V` vertices are processed. Returning empty exactly captures the impossible case.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- A singleton with no self-loop yields `[0]`; a self-loop is rejected.
+- An edgeless graph seeds every vertex; this FIFO implementation returns label order.
+- Disconnected components and isolated vertices all belong in the global result.
+- Multiple valid answers are normal; check uniqueness, coverage and every arc rather than array equality.
+- Parallel arcs are safe only when represented consistently: increment and decrement once per stored occurrence.
+- A cycle in any disconnected component invalidates the whole order.
+- Validate all endpoints before building indegree so malformed input cannot expose a partial result.
+- The input is not mutated; only the private indegree array changes.
+- `int` indegree is sufficient for Java arrays because the number of stored entries cannot exceed `Integer.MAX_VALUE`.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
+The first pass scans all `E` adjacency entries. Each vertex is enqueued and removed at most once; processing it scans its outgoing entries once.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `O(V+E)`.
+- **Auxiliary working space:** `O(V)` for indegree and the queue; the returned order is another `O(V)`.
+- **Input mutation:** none.
+- **Output:** exactly `V` integers for a DAG; empty on a cycle.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The indegree array is cached unresolved-work state. Without it, every round would rescan prerequisites to rediscover readiness. Counts only decrease, and the `1 → 0` transition is final for a valid representation.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** ZERO IN, SEND OUT; IF SOME STAY, A CYCLE'S IN THE WAY.
+
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, singleton, self-loop, simple and reverse arcs, a diamond, the official six-vertex graph, isolated vertices, directed and disconnected cycles, consistently counted parallel arcs, cross-edges, independent chains, validation failures, nonmutation, repeatability, a 50,000-vertex path and a long back edge. It then runs 20,000 seeded directed-multigraph trials. Every trial checks three-state DFS cycle parity plus order validity, transitive-closure self-reachability, input nonmutation and vertex-relabeling validity: 80,000 randomized checks.
+
+The selected G-22 source supplies two examples and the high-level indegree rule. Three earlier Markdown editions and the parsed DOCX share a fuller queue trace and compact snippet; their useful invariant, edge-direction warning and processed-count cycle test are retained. This card corrects the vague claim that duplicate edges inherently corrupt indegree: parallel arcs work when both counting and removal operate per occurrence. It adds exact ownership, validation, proof and adversarial testing rather than creating a duplicate guide.
+
+### Current primary references
+
+- [A. B. Kahn, “Topological sorting of large networks,” CACM 5(11), 1962](https://doi.org/10.1145/368996.369025) — the original general topological-ordering method.
+- [Take U Forward practice — Topological sort or Kahn's algorithm](https://takeuforward.org/strivers-a2z-dsa-sheet/practice/topological-sort-or-kahns-algorithm) — current lesson contract and multiple-valid-order discussion.
+- [LeetCode — Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) — prerequisite-order application and empty-on-impossible contract.
+- [Oracle Java 21 — `Queue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Queue.html) — FIFO collection contract.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used as the queue implementation.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Use a min-heap instead of FIFO to return the lexicographically smallest valid order, increasing time to `O((V+E) log V)` in the worst case.
+2. Determine uniqueness: the order is unique exactly when the ready frontier has size one at every removal.
+3. Return only cycle feasibility by comparing `written` with `V`; G-23 specializes this observation.
+4. Convert Course Schedule pairs carefully: `[course, prerequisite]` becomes `prerequisite → course` before running Kahn.
+5. Compare with DFS reverse postorder: both are linear, but Kahn exposes ready prerequisites while DFS exposes finish times.
+6. Dynamic edge insertion/deletion requires updating affected indegrees and possibly repairing the order; a stale one-shot queue cannot simply be reused.
 
 [↑ Back to Index](#navigation-and-index)
 

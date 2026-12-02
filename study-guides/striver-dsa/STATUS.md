@@ -843,4 +843,12 @@ Only G-21 at selected source lines 1183–1233 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **150**: 31 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-22 at source lines 1234–1284. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-22 Topological Sort using Kahn BFS enrichment — 2026-12-02 ET
+
+Only G-22 at selected source lines 1234–1284 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes directed-adjacency semantics, full-vertex coverage, FIFO tie behavior, read-only ownership, per-occurrence parallel-arc accounting and processed-count cycle rejection. Four examples cover the official six-vertex DAG, sibling tie freedom, disconnected DAG components and a directed cycle; an exact indegree/queue trace and dependency diagram expose why only a zero-indegree vertex is safe to commit. Current Kahn 1962, Take U Forward, LeetCode and Oracle Java 21 references were verified on 2026-12-02. The older editions' useful trace, direction warning and cycle test were retained, while their vague claim that duplicates inherently corrupt indegree was corrected: parallel arcs work when counted and decremented consistently.
+
+`GraphTopologicalKahnContracts.java` passed 20 deterministic groups, a 50,000-vertex path and long back edge, 20,000 seeded directed-multigraph trials and 80,000 DFS, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All twenty-two Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 416,178-byte canonical Markdown at SHA-256 `3ba07961695f00d89b149b74bddc7b61e0d8bd7fcfd19bb27e4497985ec33694`; validation found 56 unique explicit anchors, 214 balanced fence markers, twenty-four Mermaid sources, twenty-two resolved relative links and parseable inline JavaScript. The deterministic synchronized HTML is 433,026 bytes at SHA-256 `4e35154d12e2711872b7ed063fb5cc83bc22a0e49e7c1024b5c0400168d28608`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **149**: 30 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-23 at source lines 1285–1335. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
