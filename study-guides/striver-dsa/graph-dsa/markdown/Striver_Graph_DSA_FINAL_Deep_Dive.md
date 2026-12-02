@@ -2364,89 +2364,182 @@ The older Graph editions agree on the complement idea, `S` marker, and three-pha
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Number of Enclaves. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a nonempty rectangular binary grid, return the **number of land cells** (`1`) from which no sequence of four-direction moves through land can reach a boundary cell. A boundary land cell can immediately walk off the grid, so its whole land component is non-enclave. Diagonal contact does not create a path.
 
-### Three requirement-clarifying examples
+| Requirement | Contract used here |
+|---|---|
+| input | non-null, nonempty, rectangular `int[][]` containing only `0` and `1` |
+| land graph | every `1` is a vertex; orthogonally adjacent `1` cells share an undirected edge |
+| escape | a land cell escapes iff its component contains a boundary cell |
+| output | count cells, **not** connected components |
+| ownership | reusable API leaves the input unchanged; judge solutions may mutate only if explicitly allowed |
+| validation | reject malformed or nonbinary input before traversal |
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Grid | Output | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[0,0,0,0],[1,0,1,0],[0,1,1,0],[0,0,0,0]]` | `3` | three interior cells form one enclave; boundary `(1,0)` does not count |
+| 2 | `[[1,1],[1,1]]` | `0` | every cell lies on the boundary |
+| 3 | `[[1,0,0],[0,1,0],[0,0,0]]` | `1` | diagonal contact with boundary land is not escape |
+| 4 | `[[0,1,0,0,0,0],[0,1,0,1,1,0],[0,0,0,1,0,0],[0,1,0,0,1,0],[0,0,0,0,0,0]]` | `5` | count cells across three enclave components, not components |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** boundary-connected complement using multi-source BFS/DFS on an implicit grid.
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** Mark every land cell that can escape from the boundary. The answer is `totalLand - boundaryReachableLand`.
+
+This is the counting twin of G-14 Surrounded Regions. Both find the boundary-connected complement; G-14 flips the unmarked cells, while G-15 counts them.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+From every land cell, run a fresh BFS/DFS and ask whether some path reaches the boundary. A component of `k` land cells may be traversed `k` times, giving `O((R*C)^2)` time in the worst case.
+
+A component-by-component baseline is already linear: maintain global `visited`, traverse each unseen land component once, record its size and whether it touches the boundary, and add the size only when it does not. The boundary-complement form is simpler because it explores only cells known **not** to contribute.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the whole grid before traversal and count all land cells.
+2. Seed every boundary `1` into one queue. Mark it in `escaping` **before** enqueueing; this prevents duplicate corner and multi-parent scheduling.
+3. Run four-direction BFS. Every newly claimed land neighbor belongs to a boundary-connected component, so increment `escapingLand`.
+4. Return `totalLand - escapingLand`.
+
+**Escape-set invariant:** every claimed cell is land with a four-direction land path to the boundary, every claimed cell is scheduled at most once, and every queued cell has already been counted exactly once.
+
+```mermaid
+graph TD
+    b["(1,0) boundary land"]
+    a["outside / escape"]
+    x["(1,2) enclave"] --- y["(2,2) enclave"]
+    y --- z["(2,1) enclave"]
+    b --- a
+```
+
+The three-node component has no four-direction edge to the boundary component. Only `(1,0)` enters the escape set; the three unclaimed land cells are the answer.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use Example 1. `totalLand = 4`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Stage | Queue | Newly claimed | `escapingLand` | Consequence |
+|---:|---|---|---:|---|
+| before seeding | `[]` | none | `0` | four land cells are not yet classified |
+| boundary scan | `[(1,0)]` | `(1,0)` | `1` | this cell can walk off the left edge |
+| expand `(1,0)` | `[]` | none | `1` | all orthogonal neighbors are water/outside |
+| remaining cells | `[]` | none | `1` | `(1,2),(2,2),(2,1)` are not boundary-reachable |
+| return | `[]` | none | `1` | `totalLand - escapingLand = 4 - 1 = 3` |
+
+If diagonal moves were accidentally allowed, `(2,1)` would connect diagonally to `(1,0)` and the answer would be corrupted. The direction array is part of the contract, not an implementation detail.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int countEnclaves(int[][] grid) {
+    Dimensions size = validate(grid); // rectangular; only 0/1
+    boolean[][] escaping = new boolean[size.rows()][size.columns()];
+    Deque<Cell> queue = new ArrayDeque<>();
+    int totalLand = 0;
+    for (int[] row : grid) for (int value : row) totalLand += value;
+
+    int escapingLand = 0;
+    for (int row = 0; row < size.rows(); row++) {
+        if (claim(grid, escaping, row, 0, queue)) escapingLand++;
+        if (claim(grid, escaping, row, size.columns() - 1, queue)) escapingLand++;
+    }
+    for (int column = 0; column < size.columns(); column++) {
+        if (claim(grid, escaping, 0, column, queue)) escapingLand++;
+        if (claim(grid, escaping, size.rows() - 1, column, queue)) escapingLand++;
+    }
+
+    while (!queue.isEmpty()) {
+        Cell current = queue.removeFirst();
+        for (int[] direction : DIRECTIONS) {
+            if (claim(grid, escaping, current.row() + direction[0],
+                    current.column() + direction[1], queue)) escapingLand++;
+        }
+    }
+    return totalLand - escapingLand;
+}
+
+private static boolean claim(int[][] grid, boolean[][] escaping,
+        int row, int column, Deque<Cell> queue) {
+    if (row < 0 || row >= grid.length || column < 0 || column >= grid[0].length
+            || grid[row][column] == 0 || escaping[row][column]) return false;
+    escaping[row][column] = true;  // claim before scheduling and counting
+    queue.addLast(new Cell(row, column));
+    return true;
+}
 ```
+
+The executable companion includes atomic validation, two independent oracles, mutation checks, metamorphic checks, and a 50,000-cell stack-safety case: [`GraphEnclavesContracts.java`](../java/GraphEnclavesContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+escaping[row][column] = true;
+queue.addLast(new Cell(row, column));
+```
+
+Claim before enqueue. Corners appear in both border loops and a land cell may have multiple escaping parents. Delaying the mark permits duplicate queue entries and double-counts `escapingLand`.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Seed soundness:** every seeded cell is boundary land, so it can walk off the grid.
+2. **Expansion soundness:** a claimed neighbor is land adjacent to a boundary-reachable land cell; appending that edge gives the neighbor a land path to the boundary.
+3. **Completeness:** every escaping land cell has a land path ending at some boundary land cell. That endpoint is seeded, and BFS follows every edge on the reversed path, so the cell is eventually claimed.
+4. **Unique counting:** claim-before-enqueue changes `escaping` once; therefore `escapingLand` counts each and only each boundary-reachable land cell once.
+5. **Subtraction:** all land cells partition into boundary-reachable and non-boundary-reachable cells. By definition, the second set is exactly the enclave cells, so `totalLand - escapingLand` is the requested count.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- one land cell is on the boundary, so the answer is `0`; one water cell is also `0`;
+- every cell of a one-row or one-column grid is boundary-reachable;
+- all water returns `0`; all land returns `0` because the rectangular land component reaches the border;
+- diagonal land does not connect;
+- multiple enclave components contribute their **cell counts**, not one count per component;
+- duplicate border visits are harmless only because cells are marked before enqueue;
+- null, empty, null-row, ragged or nonbinary input is rejected;
+- the reusable API does not mutate input; a destructive judge solution may erase boundary land to save the `boolean[][]`;
+- recursive DFS can overflow on a 500-by-500 all-land grid; iterative BFS avoids call-stack growth;
+- for eight-direction movement, add diagonals and revise the proof/examples.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+For an `R*C` grid, validation and total-land counting are linear. Border seeding costs `Θ(R+C)`. Every escaping cell is enqueued once and each removal tests four neighbors.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `Θ(R*C)`.
+- **Escaping matrix:** `Θ(R*C)` auxiliary storage.
+- **Queue:** `O(R*C)` worst case.
+- **Input mutation:** none.
+- **Destructive alternative:** erase boundary-connected `1` cells in place, reducing separate visited storage to the queue/stack only.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is reachability, not top-down dynamic programming. `escaping[row][column]` stores the reusable classification “already proved to reach the boundary.” It prevents repeated component searches and duplicate scheduling.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** FLOOD FROM FREEDOM; COUNT WHAT THE WAVE CANNOT REACH.
+
+### Validation strategy
+
+The companion runs 20 deterministic groups covering the canonical example, all land/water, diagonal exclusion, multiple enclaves, singleton and one-dimensional grids, nonmutation, reflection/transpose behavior, repeated calls, malformed input, and a 50,000-cell line. It then runs 20,000 seeded rectangular binary grids. Each trial checks an independent component-classification oracle, a virtual-exterior disjoint-set oracle, input nonmutation and horizontal-reflection invariance: 80,000 randomized checks.
+
+The four older Graph editions agree on the boundary-connected complement and count-after-erasure approach. Their recursive, mutating snippet is not copied because it omits reusable validation, silently owns the input and can overflow on a long land component. The selected G-15 source remains the governing continuation; the canonical card adds exact ownership, proof, iterative code and executable evidence.
+
+### Current primary references
+
+- [Take U Forward practice — Number of Enclaves](https://takeuforward.org/practice/dsa/number-of-enclaves?subject=graphs) — current binary-grid, four-direction, cell-count contract and `1 <= N,M <= 500` constraints.
+- [LeetCode 1020 — Number of Enclaves](https://leetcode.com/problems/number-of-enclaves/) — current walk-off-boundary definition and virtual-exterior graph hint.
+- [Oracle Java 21 `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque whose ordinary end operations are amortized constant time.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Count enclave components: after boundary marking, traverse each remaining unseen land component and increment once per root.
+2. Return enclave coordinates: collect every unmarked land cell during the final scan.
+3. Mutate in place: erase boundary-reachable land, then sum remaining `1` values.
+4. Union-Find: connect boundary land to a virtual exterior node and count land not connected to it.
+5. Eight-direction movement: include diagonals; Example 3 changes from `1` to `0`.
+6. Surrounded Regions: replace `1/0` with `O/X` and flip rather than count the complement.
 
 [↑ Back to Index](#navigation-and-index)
 
