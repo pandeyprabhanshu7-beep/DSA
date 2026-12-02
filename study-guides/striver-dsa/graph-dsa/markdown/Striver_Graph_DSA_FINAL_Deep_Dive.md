@@ -1984,89 +1984,185 @@ The older Graph editions correctly retain the parent exception and a useful tria
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Distance to Nearest 1 — Multi-Source BFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a nonempty rectangular binary grid containing at least one `1`, return a same-sized matrix in which `answer[r][c]` is the minimum number of **four-direction** moves from `(r,c)` to any cell containing `1`. A source cell therefore has distance `0`; diagonals are not moves.
 
-### Three requirement-clarifying examples
+This is the nearest-**1** contract used by the selected lesson and current Take U Forward / GeeksforGeeks problem. Do not silently substitute LeetCode 542's similarly named nearest-**0** contract—the algorithm is symmetric, but the seeded cell value is reversed.
 
-| # | Input / setup | Output / observation | Why it matters |
+| Requirement | Contract used here |
+|---|---|
+| input | non-null, nonempty, rectangular `int[][]` containing only `0` and `1` |
+| source guarantee | at least one `1`; reusable method rejects a source-free grid |
+| movement | up, right, down, left; every move costs one |
+| output | new matrix of nearest-`1` Manhattan distances |
+| ownership | input grid is read-only |
+| discovery | all `1` cells enter the queue at distance `0`; set a zero cell's distance before enqueueing it |
+
+### Four requirement-clarifying examples
+
+| # | Grid | Distance matrix | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[0,0,0],[0,1,0],[0,0,0]]` | `[[2,1,2],[1,0,1],[2,1,2]]` | one source creates Manhattan-distance rings |
+| 2 | `[[1,1],[1,1]]` | `[[0,0],[0,0]]` | every source starts at distance zero |
+| 3 | `[[0,1,1,0],[1,1,0,0],[0,0,1,1]]` | `[[1,0,0,1],[0,0,1,1],[1,1,0,0]]` | all sources must be seeded before expansion |
+| 4 | `[[1,0],[0,0]]` | `[[0,1],[1,2]]` | a diagonal cell is two four-direction moves away |
 
 ### Pattern recognition
 
-**Primary pattern:** BFS layers
+**Primary pattern:** multi-source BFS on an implicit unweighted grid graph.
 
-> **KEY INTUITION —** In a unit-cost state graph all states at distance d are processed before d+1, so first discovery is shortest.
+> **KEY INTUITION —** Put every `1` in the distance-zero frontier. One BFS then grows all shortest-path waves simultaneously, so the first wave to claim a cell is its nearest source.
+
+Use this pattern whenever the question asks for distance to the nearest member of a set under unit-cost moves: nearest gate, nearest zero/one, fire spread time, or distance from several starting states.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each of the `R*C` cells, scan every `1` and take the smallest Manhattan distance. With `S` source cells this costs `Θ(R*C*S)`, which becomes `Θ((R*C)²)` when `S` is proportional to the grid size. A BFS launched independently from every zero has the same quadratic worst case and repeatedly traverses overlapping regions.
+
+The repeated fact is proximity to the **set** of sources. Reverse the search: start once from the entire source set.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Initialize `distance` to `-1`, then scan the grid once. For every `1`, set its distance to `0` and enqueue its coordinates. Next, repeatedly remove the queue's front cell and inspect its four neighbors. An in-bounds neighbor with distance `-1` is unclaimed: assign `currentDistance + 1` **before** enqueueing it.
+
+**Layer invariant:** when a cell is removed from the queue, its recorded value is the minimum distance from that cell to any source. The queue order is nondecreasing by distance, and each cell is enqueued exactly once.
+
+```mermaid
+graph TD
+    a00["(0,0) d=2"] --- a01["(0,1) d=1"] --- a02["(0,2) d=2"]
+    a10["(1,0) d=1"] --- a11["(1,1) source d=0"] --- a12["(1,2) d=1"]
+    a20["(2,0) d=2"] --- a21["(2,1) d=1"] --- a22["(2,2) d=2"]
+    a00 --- a10 --- a20
+    a01 --- a11 --- a21
+    a02 --- a12 --- a22
+```
+
+The center enters first at layer `0`, its orthogonal neighbors form layer `1`, and the corners form layer `2`. Diagonal adjacency is absent.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use Example 1 and direction order up, right, down, left.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Stage | Cell processed | New assignments | Queue after stage | Distance state |
+|---:|---|---|---|---|
+| seed | — | `(1,1)=0` | `[(1,1)]` | only center known |
+| 1 | `(1,1)` | `(0,1),(1,2),(2,1),(1,0)=1` | four layer-1 cells | center plus cross |
+| 2 | `(0,1)` | `(0,2),(0,0)=2` | remaining layer 1, then two corners | top row final |
+| 3 | `(1,2)` | `(2,2)=2` | two layer-1 cells, then three corners | right side final |
+| 4 | `(2,1)` | `(2,0)=2` | last layer-1 cell, then four corners | all cells assigned |
+| finish | remaining queue | none; every neighbor already claimed or outside | `[]` | `[[2,1,2],[1,0,1],[2,1,2]]` |
+
+If a corner is adjacent to two layer-1 cells, only the first scan claims it. The second sees a non-`-1` distance and skips it; equal shortest alternatives do not require duplicate queue entries.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int[][] nearestOne(int[][] grid) {
+    Dimensions size = validate(grid); // rectangular, binary, at least one 1
+    int[][] distance = new int[size.rows()][size.columns()];
+    Deque<Cell> queue = new ArrayDeque<>();
+
+    for (int row = 0; row < size.rows(); row++) {
+        Arrays.fill(distance[row], -1);
+        for (int column = 0; column < size.columns(); column++) {
+            if (grid[row][column] == 1) {
+                distance[row][column] = 0;
+                queue.addLast(new Cell(row, column));
+            }
+        }
+    }
+
+    while (!queue.isEmpty()) {
+        Cell current = queue.removeFirst();
+        for (int[] direction : DIRECTIONS) {
+            int nextRow = current.row() + direction[0];
+            int nextColumn = current.column() + direction[1];
+            if (nextRow < 0 || nextRow >= size.rows()
+                    || nextColumn < 0 || nextColumn >= size.columns()
+                    || distance[nextRow][nextColumn] != -1) continue;
+
+            distance[nextRow][nextColumn] =
+                    distance[current.row()][current.column()] + 1;
+            queue.addLast(new Cell(nextRow, nextColumn));
+        }
+    }
+    return distance;
+}
 ```
+
+The executable companion includes complete validation, an exhaustive Manhattan-distance oracle, nonmutation checks, reflection/transpose metamorphic checks, and a 50,000-cell stress line: [`GraphNearestOneDistancesContracts.java`](../java/GraphNearestOneDistancesContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+distance[nextRow][nextColumn] = distance[current.row()][current.column()] + 1;
+queue.addLast(new Cell(nextRow, nextColumn));
+```
+
+Assign before enqueue. That single write is both the shortest-distance finalization and the visited mark. Marking only when dequeued could enqueue the same cell from several sources, wasting work and obscuring the one-claim invariant.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** every source has true nearest-source distance `0`, and all sources are in the initial queue.
+2. **Queue order:** all edges cost one, so FIFO processing removes all distance-`d` cells before any distance-`d+1` cell.
+3. **Sound assignment:** when processing a finalized distance-`d` cell, an unclaimed neighbor has a source path of length `d+1`, so the assigned value is achievable.
+4. **Minimality:** if that neighbor had a shorter source path, its predecessor on that path would have distance at most `d-1` and would already have claimed it. Therefore `d+1` is minimal.
+5. **Unique work:** assignment before enqueue changes `-1` exactly once, so every cell enters the queue at most once.
+6. **Coverage:** with at least one source and no blocked cells, the rectangular four-neighbor grid is connected; repeated expansion reaches every cell.
+
+Thus every returned entry is exactly the Manhattan distance to a nearest `1`.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- a single `1` returns `[[0]]`;
+- all ones return an all-zero distance matrix;
+- a single row or column becomes ordinary one-dimensional distance;
+- diagonal cells require two moves unless an orthogonal source is closer;
+- multiple equidistant sources need no tie-breaking because only distance is returned;
+- null, empty, ragged, or nonbinary input is rejected by the reusable API;
+- the current judge guarantees at least one `1`; this API rejects a source-free grid instead of inventing a sentinel;
+- input remains unchanged; visited state lives in the new distance matrix;
+- with blocked cells, Manhattan distance alone is insufficient, but multi-source BFS still works after excluding blocked transitions;
+- for weighted moves, ordinary BFS is invalid; use multi-source Dijkstra.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+Let the grid have `R*C` cells. Validation and source seeding each scan the grid once. Every cell is enqueued and removed at most once, and each removal tests four directions.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `Θ(R*C)`.
+- **Returned matrix:** `Θ(R*C)` required output storage.
+- **Auxiliary queue:** `O(R*C)` in the worst case, for example when every cell is a source.
+- **Separate visited matrix:** none; `distance == -1` is the unvisited marker.
+- **Input mutation:** none.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is not top-down memoization. The distance matrix is a finalized shortest-path label set: once a cell changes from `-1`, FIFO layer order proves that no later wave can improve it.
+
+For a static obstacle-free binary grid, a two-pass dynamic-programming transform is another `Θ(R*C)` option. Multi-source BFS generalizes more directly to obstacles, arbitrary source sets, and explicit path reconstruction. If sources change repeatedly, recomputing from scratch is simple; fully dynamic nearest-source maintenance needs a more specialized design.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Validation strategy
+
+The companion runs 20 deterministic groups, covering a single source, all sources, the current practice sample, diagonal exclusion, one-dimensional grids, nonmutation, malformed inputs, a missing source, and a 50,000-cell line. It then runs 20,000 seeded rectangular binary grids. Every trial checks an exhaustive Manhattan-distance oracle, nonmutation, horizontal-reflection invariance and transpose invariance: 80,000 randomized oracle/metamorphic checks.
+
+The four older Graph editions contain only the drill cue “01 Matrix → multi-source BFS”; they provide no competing implementation, examples or proof to merge. The selected G-13 source supplies the nearest-`1` contract and seed rule. The richer repository section adds explicit validation, ownership, proof and executable evidence rather than copying a weaker duplicate.
+
+### Current primary references
+
+- [Take U Forward practice — Distance of nearest cell having one](https://takeuforward.org/practice/dsa/distance-of-nearest-cell-having-one) — current nearest-`1`, Manhattan-distance and at-least-one-source contract.
+- [GeeksforGeeks practice — Distance of nearest cell having 1](https://www.geeksforgeeks.org/problems/distance-of-nearest-cell-having-1-1587115620/1) — current binary-grid examples, constraints and `O(R*C)` expectation.
+- [Princeton Algorithms 4/e — `BreadthFirstPaths`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/BreadthFirstPaths.html) — shortest edge-count paths from one source or a set of sources in an unweighted graph.
+- [Oracle Java 21 `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque with amortized constant-time queue-end operations.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Nearest zero instead of nearest one: reverse only the seed predicate.
+2. Blocked cells: leave them unclaimed and define the unreachable output sentinel explicitly.
+3. Weighted moves or terrain: replace FIFO BFS with multi-source Dijkstra.
+4. Return a nearest source coordinate or path: store a source owner and parent when a cell is first claimed; define tie rules if needed.
+5. Eight-direction movement: add diagonals; unit diagonal cost changes the metric from Manhattan to Chebyshev distance.
+6. Two-pass DP: explain why forward/backward sweeps suffice only for the obstacle-free Manhattan transform.
 
 [↑ Back to Index](#navigation-and-index)
 
