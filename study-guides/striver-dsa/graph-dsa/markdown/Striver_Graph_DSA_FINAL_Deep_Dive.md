@@ -3281,89 +3281,217 @@ The three earlier Markdown editions and parsed DOCX share the useful three-state
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Eventual Safe States — DFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph with vertices `0..V-1`, `graph[u]` lists every destination of an arc `u → v`. A vertex is **terminal** when its row is empty. Return, in ascending vertex order, exactly the vertices from which **every** possible directed path eventually reaches a terminal vertex.
 
-### Three requirement-clarifying examples
+Equivalently, a vertex is unsafe iff it can reach a directed cycle. Finding one terminating route is insufficient: the universal “every path” quantifier means that one outgoing route to a cycle makes the source unsafe.
 
-| # | Input / setup | Output / observation | Why it matters |
+**Contract used by this guide**
+
+- `graph` and every adjacency row must be non-null; every destination must be in `0..V-1`.
+- Self-loops and parallel arcs are allowed. A self-loop makes its vertex and every predecessor that can reach it unsafe.
+- The method does not mutate the adjacency arrays.
+- The repository extension permits `V = 0` and returns an empty array; the linked practice contracts require at least one vertex.
+- The returned vertex IDs are ascending regardless of DFS discovery order.
+
+### Four requirement-clarifying examples
+
+| # | Directed adjacency | Safe vertices | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,2],[2,3],[5],[0],[5],[],[]]` | `[2,4,5,6]` | `0,1,3` can reach the cycle `0→1→3→0`; terminal `5` and isolated terminal `6` are safe. |
+| 2 | `[[1,2,3,4],[1,2],[3,4],[0,4],[]]` | `[4]` | An exit to terminal `4` does not rescue a vertex that has another route into a cycle. |
+| 3 | `[[1,2],[3],[1],[]]` | `[0,1,2,3]` | A cross-edge into already-proved safe work is harmless; the whole graph is a DAG. |
+| 4 | `[[1],[0],[],[4],[4]]` | `[2]` | Disconnected cycles, a self-loop and a predecessor of that self-loop are unsafe; component `2` is terminal. |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** directed DFS with memoized safety state.
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** A vertex is safe only after every outgoing neighbor is already certified safe. Reaching an active or known-unsafe neighbor proves the entire current DFS path unsafe.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+From each start, enumerate directed paths while keeping a path-local set. If a path repeats a vertex, that start is unsafe; if every branch ends, it is safe. This directly models the definition, but a branching DAG can have exponentially many distinct paths. Repeating the search from every start also re-solves the same suffixes.
+
+The reusable fact is not merely “visited.” A completed vertex needs one of two durable summaries: **all suffixes terminate** (`SAFE`) or **some suffix reaches a cycle** (`UNSAFE`).
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Use four states:
+
+| State | Meaning |
+|---|---|
+| `UNSEEN` | No DFS has classified the vertex. |
+| `ACTIVE` | Its frame is on the current explicit DFS path. |
+| `SAFE` | Every outgoing continuation has been proved safe. |
+| `UNSAFE` | It can reach a directed cycle. |
+
+Each frame stores a vertex and the index of its next unexamined neighbor. On an unseen neighbor, suspend the current frame and push the child. A safe neighbor needs no work. An active neighbor closes a cycle; an unsafe neighbor reaches an already-known cycle. In either bad case, every vertex on the current stack can follow the stack path to that evidence, so mark the whole stack unsafe. A frame becomes safe only when all of its neighbors have been discharged as safe.
+
+```mermaid
+stateDiagram-v2
+    [*] --> UNSEEN
+    UNSEEN --> ACTIVE: push frame
+    ACTIVE --> SAFE: all neighbors SAFE
+    ACTIVE --> UNSAFE: edge to ACTIVE or UNSAFE
+    SAFE --> SAFE: memoized reuse
+    UNSAFE --> UNSAFE: memoized reuse
+```
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+For Example 1, DFS starts at `0`. Stack order below is bottom → top.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Stack / inspected arc | Durable state change | Reason |
+|---:|---|---|---|
+| 1 | `[0]`, inspect `0→1` | `0,1 = ACTIVE` | First unseen child extends the current path. |
+| 2 | `[0,1]`, inspect `1→2`; then `2→5` | `2,5 = ACTIVE` | Continue through unseen suffixes. |
+| 3 | `[0,1,2,5]`, row `5` exhausted | `5 = SAFE`, pop `5` | A terminal vertex has no bad continuation. |
+| 4 | `[0,1,2]`, row `2` exhausted | `2 = SAFE`, pop `2` | Its only neighbor is safe. |
+| 5 | `[0,1]`, inspect `1→3`; then `3→0` | `3 = ACTIVE`; then `0,1,3 = UNSAFE` | `0` is active, so `0→1→3→0` is a cycle reachable from every stacked vertex. |
+| 6 | outer start `4`, inspect `4→5` | `4 = SAFE` | Reuse the durable `SAFE` result for `5`. |
+| 7 | outer start `6`, empty row | `6 = SAFE` | Terminal vertex. |
+
+Scanning states by vertex ID yields `[2,4,5,6]`. Notice that `1→2` reaches safe work, but `1→3` reaches a cycle; “at least one safe route” is not enough.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public final class SafeStatesDfs {
+    private static final byte UNSEEN = 0;
+    private static final byte ACTIVE = 1;
+    private static final byte SAFE = 2;
+    private static final byte UNSAFE = 3;
+
+    private static final class Frame {
+        final int vertex;
+        int nextNeighbor;
+
+        Frame(int vertex) {
+            this.vertex = vertex;
+        }
+    }
+
+    public static int[] eventualSafeNodes(int[][] graph) {
+        validate(graph);
+        byte[] state = new byte[graph.length];
+        Deque<Frame> stack = new ArrayDeque<>();
+
+        for (int start = 0; start < graph.length; start++) {
+            if (state[start] != UNSEEN) continue;
+            state[start] = ACTIVE;
+            stack.push(new Frame(start));
+
+            while (!stack.isEmpty()) {
+                Frame frame = stack.peek();
+                if (frame.nextNeighbor == graph[frame.vertex].length) {
+                    state[frame.vertex] = SAFE;
+                    stack.pop();
+                    continue;
+                }
+
+                int neighbor = graph[frame.vertex][frame.nextNeighbor++];
+                if (state[neighbor] == SAFE) continue;
+                if (state[neighbor] == UNSEEN) {
+                    state[neighbor] = ACTIVE;
+                    stack.push(new Frame(neighbor));
+                    continue;
+                }
+
+                // ACTIVE closes a cycle; UNSAFE reaches a previously proved cycle.
+                while (!stack.isEmpty()) state[stack.pop().vertex] = UNSAFE;
+            }
+        }
+
+        int count = 0;
+        for (byte value : state) if (value == SAFE) count++;
+        int[] answer = new int[count];
+        int next = 0;
+        for (int vertex = 0; vertex < state.length; vertex++) {
+            if (state[vertex] == SAFE) answer[next++] = vertex;
+        }
+        return answer;
+    }
+
+    private static void validate(int[][] graph) {
+        if (graph == null) throw new IllegalArgumentException("graph must be non-null");
+        for (int vertex = 0; vertex < graph.length; vertex++) {
+            if (graph[vertex] == null) {
+                throw new IllegalArgumentException("adjacency rows must be non-null");
+            }
+            for (int neighbor : graph[vertex]) {
+                if (neighbor < 0 || neighbor >= graph.length) {
+                    throw new IllegalArgumentException("neighbor outside 0..V-1");
+                }
+            }
+        }
+    }
+}
 ```
+
+The complete executable companion is [`GraphEventualSafeDfsContracts.java`](../java/GraphEventualSafeDfsContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`while (!stack.isEmpty()) state[stack.pop().vertex] = UNSAFE;` is justified because consecutive frames are connected by directed tree arcs. The top frame has a bad outgoing continuation, and every suspended ancestor can follow the stack path to it. Marking only the current vertex would leave its ancestors incorrectly eligible for `SAFE`.
 
-### Correctness checklist
+### Correctness argument
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant.** The explicit stack is one directed path of active vertices. Every `SAFE` vertex has only safe outgoing neighbors, and every `UNSAFE` vertex can reach a directed cycle.
+
+Pushing an unseen neighbor extends the stack by a real arc, so the active-path invariant is preserved. If an inspected neighbor is active, the stack path plus that arc contains a directed cycle. If it is unsafe, it already reaches a cycle. In both cases every stacked vertex reaches that evidence, so marking the stack unsafe is sound. If a frame exhausts its row, every neighbor was already safe; therefore every path from the frame's vertex terminates, so marking it safe is sound.
+
+For completeness, suppose a vertex is unsafe. It can reach a cycle. When DFS follows the first not-yet-classified suffix toward that cycle, it eventually encounters either an active cycle vertex or a vertex already classified unsafe, so the source cannot be marked safe. Conversely, any vertex left safe has only safe successors recursively and therefore every path must terminate. The final ascending scan returns exactly all and only eventual safe vertices.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Terminal and isolated vertices are safe; a self-loop is unsafe.
+- A vertex with one terminal route and one cyclic route is unsafe.
+- Parallel arcs do not change classification, though both adjacency entries are validated and scanned.
+- Disconnected components require the outer loop over every vertex.
+- Cross-edges into a safe vertex reuse its memoized classification; edges into unsafe work propagate unsafety.
+- Validate the complete representation before traversal so malformed input cannot yield a partial result.
+- The method is read-only and repeatable.
+- Recursive DFS can overflow on a deep chain; explicit frames retain enter/resume/exit behavior on heap storage.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+Validation reads every row and adjacency entry once. Each vertex is pushed at most once and receives one durable classification. Each inspected edge advances one frame index once; unsafe propagation pops each active frame once.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `O(V+E)`.
+- **Auxiliary traversal space:** `O(V)` for states, frames and the returned membership scan.
+- **Input mutation:** none.
+- **Output:** up to `O(V)` vertex IDs, in ascending order.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`SAFE` and `UNSAFE` are memoized answers to “do all paths from this vertex terminate?” An edge into either state resolves immediately. `ACTIVE` is deliberately temporary and means “this answer is currently being computed,” not “unsafe” by itself; it becomes cycle evidence only when reached by an arc from the current path.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** SAFE = ALL CHILDREN SAFE; ONE CYCLE-REACHING CHILD MAKES THE SOURCE UNSAFE.
+
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, terminal singleton, self-loop, both official samples, DAGs, cycles with exits, mixed safe/unsafe branches, disconnected graphs, parallel arcs, cross-edges, validation failures, a 50,000-vertex safe path and a long reachable cycle. It then runs 20,000 seeded directed-multigraph trials. Every trial checks reverse-Kahn parity, transitive-closure reachability-to-cycle parity, input nonmutation and vertex-relabeling invariance: 80,000 randomized checks.
+
+The three earlier Markdown editions and parsed DOCX contain useful reverse-topological elimination code and the “every path” boundary, but they teach the Kahn variant and provide only two shallow cases. This G-20 card is explicitly the DFS lesson, so that code is retained as an independent oracle rather than copied as the main implementation. The selected source confirms the official sample and `O(V+E)` target but supplies only two examples and a generic trace; this card adds the four-state proof, explicit frames and adversarial checks.
+
+### Current primary references
+
+- [Take U Forward — Find Eventual Safe States: DFS (G-20)](https://takeuforward.org/data-structure/find-eventual-safe-states-dfs-g-20) — official DFS lesson and cycle-reachability classification.
+- [Take U Forward practice — Find eventual safe states](https://takeuforward.org/practice/dsa/find-eventual-safe-states) — exact directed-adjacency, self-loop and ascending-output contract.
+- [LeetCode 802 — Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/) — canonical examples and universal-path definition.
+- [Princeton Algorithms 4/e — `DirectedCycle`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/DirectedCycle.html) — DFS cycle detection and linear time/space bounds.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) — LIFO deque operations and preference over legacy `Stack`.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement reverse Kahn elimination: start from outdegree-zero vertices in the reversed graph; removed vertices are exactly the safe set.
+2. Return unsafe vertices instead, or return one reachable cycle witness using parent links around the first active back edge.
+3. Count safe vertices without materializing the result, or preserve arbitrary labels by mapping indices back after classification.
+4. Course Schedule asks whether *any* directed cycle exists; this problem asks which starts can reach one.
+5. For repeated immutable queries, preprocess the four-state classification once. Dynamic edge updates require invalidating affected predecessors or recomputing.
 
 [↑ Back to Index](#navigation-and-index)
 

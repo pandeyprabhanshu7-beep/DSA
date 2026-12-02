@@ -827,4 +827,12 @@ Only G-19 at selected source lines 1081–1131 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **152**: 33 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-20 at source lines 1132–1182. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-20 Eventual Safe States using DFS enrichment — 2026-12-02 ET
+
+Only G-20 at selected source lines 1132–1182 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes directed-adjacency semantics, the universal “every path” contract, ascending output, read-only ownership, explicit resumable DFS frames and durable `UNSEEN`/`ACTIVE`/`SAFE`/`UNSAFE` classifications. Four examples cover the official mixed graph, a cycle with a terminal exit, a cross-edge into safe work and disconnected cycles/self-loops; an exact frame trace and Mermaid state machine expose why one cycle-reaching branch makes every stacked predecessor unsafe. Current Take U Forward, LeetCode, Princeton Algorithms 4/e and Oracle Java 21 references were verified on 2026-12-02. The older editions' useful reverse-topological insight was retained as an independent oracle, but their Kahn implementation was not copied into this explicitly DFS-focused lesson.
+
+`GraphEventualSafeDfsContracts.java` passed 20 deterministic groups, a 50,000-vertex safe path and long reachable cycle, 20,000 seeded directed-multigraph trials and 80,000 reverse-Kahn, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All twenty Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 400,477-byte canonical Markdown at SHA-256 `ff110052ee02ffdf04f85468409db6f9f02e5b64182672f5d25f75704c58ce7a`; validation found 56 unique explicit anchors, 210 balanced fence markers, twenty-two Mermaid sources, twenty resolved relative links and parseable inline JavaScript. The synchronized HTML is 417,099 bytes at SHA-256 `bc42d90604e0fa0f2081f39375565b3aa992605810e6f77db2d3eee28b4089e8`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **151**: 32 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-21 at source lines 1183–1233. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
