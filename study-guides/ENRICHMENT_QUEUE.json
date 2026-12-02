@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-02T13:26:15-05:00",
+      "last_read_at": "2026-12-02T14:30:22-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the four accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-20 at source lines 163-1182 are promoted; G-21 at lines 1183-1233 is the next bounded section."
+      "selection": "Selected after comparing the four accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-21 at source lines 163-1233 are promoted; G-22 at lines 1234-1284 is the next bounded section."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-02T13:26:15-05:00",
+      "last_processed_at": "2026-12-02T14:30:22-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -471,17 +471,18 @@
         "G-17 Bipartite Graph using BFS — source lines 979-1029; simple-undirected every-component contract, four examples, triangle trace and partition diagram, iterative Java coloring, proof and exhaustive/parity-DSU/metamorphic checks",
         "G-18 Bipartite Graph using DFS — source lines 1030-1080; simple-undirected every-component contract, four examples, explicit frame trace and iterative-DFS diagram, stack-safe Java coloring, proof and exhaustive/parity-DSU/metamorphic checks",
         "G-19 Directed Cycle Detection using DFS — source lines 1081-1131; directed every-component contract, four examples, explicit frame trace and three-state diagram, stack-safe Java DFS, proof and Kahn/closure/metamorphic checks",
-        "G-20 Eventual Safe States using DFS — source lines 1132-1182; universal-path and ascending-output contract, four examples, explicit frame trace and four-state diagram, stack-safe Java DFS, proof and reverse-Kahn/closure/metamorphic checks"
+        "G-20 Eventual Safe States using DFS — source lines 1132-1182; universal-path and ascending-output contract, four examples, explicit frame trace and four-state diagram, stack-safe Java DFS, proof and reverse-Kahn/closure/metamorphic checks",
+        "G-21 Topological Sort using DFS — source lines 1183-1233; directed-DAG and cycle-rejection contract, four examples, finish-order trace and dependency diagram, stack-safe Java DFS, proof and Kahn/closure/metamorphic checks"
       ],
-      "last_successful_commit": "7722665fb39e7f7271ac6770715d9aa883caad49",
-      "validation": "G-20 at selected source lines 1132-1182 was promoted after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. Their useful reverse-topological insight was retained as an independent oracle, but their Kahn implementation was not copied into this DFS-focused lesson. Current Take U Forward, LeetCode, Princeton Algorithms 4/e and Oracle Java 21 references were verified. GraphEventualSafeDfsContracts passed 20 deterministic groups, a 50,000-vertex safe path and long reachable cycle, 20,000 seeded directed-multigraph trials and 80,000 reverse-Kahn, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty Graph companions passed. Reader validation passed exact 400,477-byte Markdown recovery at SHA-256 ff110052ee02ffdf04f85468409db6f9f02e5b64182672f5d25f75704c58ce7a, 56 unique explicit anchors, 210 balanced fence markers, twenty-two Mermaid sources, twenty resolved relative links, inline JavaScript syntax and deterministic HTML SHA-256 bc42d90604e0fa0f2081f39375565b3aa992605810e6f77db2d3eee28b4089e8. Content commit 7722665fb39e7f7271ac6770715d9aa883caad49; all six connector-created blob hashes matched local Git blobs. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 151.",
-      "next_action": "Process exactly G-21 Topological Sort using DFS at selected source lines 1183-1233 after the next fair-domain check; keep the canonical in-place guide.",
+      "last_successful_commit": "d71be5640446c1626d348aa0321de6045df647d7",
+      "validation": "G-21 at selected source lines 1183-1233 was promoted after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. Their useful multiple-order and cycle facts were retained, and Kahn was used as an independent oracle, but their Kahn implementation was not copied into this DFS-focused lesson. Current Take U Forward, Princeton Algorithms 4/e and Oracle Java 21 references were verified. GraphTopologicalDfsContracts passed 20 deterministic groups, a 50,000-vertex path and long back edge, 20,000 seeded directed-multigraph trials and 80,000 reverse-Kahn, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty-one Graph companions passed. Reader validation passed exact 408,471-byte Markdown recovery at SHA-256 2cee77906eb62c59ca6683ee6831868089bab5ea8ac481434d2bb6ee76dfc8fb, 56 unique explicit anchors, 212 balanced fence markers, twenty-three Mermaid sources, twenty-one resolved relative links, inline JavaScript syntax and deterministic HTML SHA-256 119bf3a3ca460697787e0191dcf8ddf0499e86d26f27b8aaf2f2eeea0285fb07. Content commit d71be5640446c1626d348aa0321de6045df647d7; all six connector-created blob hashes matched local Git blobs. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 150.",
+      "next_action": "Process exactly G-22 Topological Sort using Kahn BFS at selected source lines 1234-1284 after the next fair-domain check; keep the canonical in-place guide.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "ff110052ee02ffdf04f85468409db6f9f02e5b64182672f5d25f75704c58ce7a"
+        "canonical_markdown_sha256_after": "2cee77906eb62c59ca6683ee6831868089bab5ea8ac481434d2bb6ee76dfc8fb"
       }
     },
     {
