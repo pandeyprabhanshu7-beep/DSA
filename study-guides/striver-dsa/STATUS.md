@@ -779,4 +779,12 @@ Only G-13 at selected source lines 775–825 was promoted in this bounded pass a
 
 Fresh live-placeholder audit is **158**: 39 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-14 at source lines 826–875. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-14 Surrounded Regions enrichment — 2026-12-02 ET
+
+Only G-14 at selected source lines 826–875 was promoted in this bounded pass after comparison with four earlier Graph editions. The canonical card now fixes in-place `X`/`O` ownership, four-direction connectivity, border-component preservation, the border-connected complement, claim-before-enqueue uniqueness and atomic validation. Four examples cover the canonical mixed board, one enclosed cell, diagonal exclusion and an all-border-connected board; an exact phase trace and component Mermaid graph expose why only border-reachable `O` cells survive. Current Take U Forward, LeetCode and Oracle Java 21 references were verified on 2026-12-02. The older editions' useful complement insight and safe marker were retained, but their terse recursive snippets were not copied because they lack reusable validation and can overflow on a long component.
+
+`GraphSurroundedRegionsContracts.java` passed 20 deterministic groups, a 50,000-cell line, 20,000 seeded rectangular `X`/`O` trials and 80,000 component-oracle, virtual-border DSU, nonmutation and horizontal-reflection checks under OpenJDK 21 source-file launch. All fourteen Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 357,796-byte canonical Markdown at SHA-256 `898ea658d637cdf6fbe827272794f06fdf75adc19f1f3b91da341f59804ca0bc`; validation found 56 unique anchors, 192 balanced fence markers, sixteen Mermaid sources, fourteen resolved relative links and parseable inline JavaScript. The synchronized HTML is 373,790 bytes at SHA-256 `8d9ef1e4c46ccd62b6d419babf90858e89b026851cab41e5a23c9a7cc8752ca0`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **157**: 38 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-15 at source lines 876–926. The selected source, wider intake and placeholder backlog remain incomplete.
+
 

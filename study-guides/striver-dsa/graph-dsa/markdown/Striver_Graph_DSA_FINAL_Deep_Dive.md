@@ -2175,89 +2175,183 @@ The four older Graph editions contain only the drill cue “01 Matrix → multi-
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Surrounded Regions. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a nonempty rectangular board containing only `X` and `O`, mutate it **in place** so that every `O` in a four-direction connected region that does **not** touch the border becomes `X`. Preserve every `O` whose region reaches any border cell. Diagonal contact does not connect regions.
 
-### Three requirement-clarifying examples
+| Requirement | Contract used here |
+|---|---|
+| input | non-null, nonempty, rectangular `char[][]` containing only `X` and `O` |
+| connection | up, right, down, left only |
+| capture rule | flip an `O` iff its entire connected component is disjoint from the border |
+| output | mutate the supplied board; no replacement board is required by the judge |
+| reusable API | rejects malformed/nonbinary boards before mutation |
+| temporary state | `S` marks proven-safe cells because valid input excludes `S` |
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Board before | Board after | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[X,X,X,X],[X,O,O,X],[X,X,O,X],[X,O,X,X]]` | `[[X,X,X,X],[X,X,X,X],[X,X,X,X],[X,O,X,X]]` | enclosed component flips; border `O` survives |
+| 2 | `[[X,X,X],[X,O,X],[X,X,X]]` | all `X` | one enclosed cell is captured |
+| 3 | `[[O,X,X],[X,O,X],[X,X,X]]` | `[[O,X,X],[X,X,X],[X,X,X]]` | diagonal contact with a border `O` is not protection |
+| 4 | `[[O,O,O],[O,O,O]]` | unchanged | every `O` is connected to the border |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** boundary-connected complement using multi-source BFS/DFS on an implicit grid graph.
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** Proving every enclosed component separately is unnecessary. First mark the complement—every `O` reachable from the border. Exactly the unmarked `O` cells are capturable.
+
+Trigger this pattern when the statement says “enclosed,” “cannot escape,” “surrounded,” or “not connected to the boundary.” G-15 Number of Enclaves reuses the same complement with `1`/`0` cells and a counting output.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each `O`, launch a fresh traversal to ask whether its component reaches the border. This repeats the same component search from many cells and can cost `Θ((R*C)²)`.
+
+A better component-by-component baseline keeps `visited`, collects each component, records whether it touches the border, and flips the collected cells only if it does not. That is already `Θ(R*C)`, but it needs a visited matrix plus a component list and delays the key simplification: only border-connected components survive.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the board before any write.
+2. Seed every border `O`: change it to `S` and enqueue it. Mark **before** enqueueing so corners and duplicate border scans cannot schedule a cell twice.
+3. Run four-direction BFS. Whenever an adjacent `O` is discovered, change it to `S` before enqueueing it.
+4. Sweep the board once: remaining `O → X`, `S → O`, and existing `X` stays `X`.
+
+**Safe-set invariant:** at every point in BFS, each `S` cell is an original `O` with a four-direction path of original `O` cells to the border; every discovered safe cell is already marked and scheduled at most once.
+
+```mermaid
+graph TD
+    a["(1,1) enclosed O"] --- b["(1,2) enclosed O"]
+    b --- c["(2,2) enclosed O"]
+    d["(3,1) border O → safe S"]
+```
+
+The three-node component has no edge to the border component, so it remains `O` during marking and is captured in the final sweep. The isolated border node becomes `S` immediately and is restored.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use Example 1. The only border `O` is `(3,1)`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Stage | Queue/frontier | Mutation | Board state summary |
+|---:|---|---|---|
+| initial | `[]` | none | enclosed component `{(1,1),(1,2),(2,2)}` plus border `(3,1)` |
+| seed | `[(3,1)]` | `(3,1): O → S` | exactly one cell is proven border-reachable |
+| expand | process `(3,1)` | none; all four neighbors are `X` or outside | safe component is complete |
+| capture sweep | `[]` | three remaining `O → X` | enclosed component captured |
+| restore sweep | `[]` | `(3,1): S → O` | required final board produced |
+
+The tempting but wrong move is to flip `(1,1)` while exploring before the whole component classification is known. Starting from the border removes that ambiguity: BFS only marks cells that must survive.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static void captureInPlace(char[][] board) {
+    Dimensions size = validate(board); // rectangular; only X/O
+    Deque<Cell> queue = new ArrayDeque<>();
+
+    for (int row = 0; row < size.rows(); row++) {
+        markSafe(board, row, 0, queue);
+        markSafe(board, row, size.columns() - 1, queue);
+    }
+    for (int column = 0; column < size.columns(); column++) {
+        markSafe(board, 0, column, queue);
+        markSafe(board, size.rows() - 1, column, queue);
+    }
+
+    while (!queue.isEmpty()) {
+        Cell current = queue.removeFirst();
+        for (int[] direction : DIRECTIONS) {
+            markSafe(board, current.row() + direction[0],
+                    current.column() + direction[1], queue);
+        }
+    }
+
+    for (int row = 0; row < size.rows(); row++) {
+        for (int column = 0; column < size.columns(); column++) {
+            if (board[row][column] == 'O') board[row][column] = 'X';
+            else if (board[row][column] == 'S') board[row][column] = 'O';
+        }
+    }
+}
+
+private static void markSafe(char[][] board, int row, int column,
+        Deque<Cell> queue) {
+    if (row < 0 || row >= board.length || column < 0
+            || column >= board[0].length || board[row][column] != 'O') return;
+    board[row][column] = 'S';       // claim before scheduling
+    queue.addLast(new Cell(row, column));
+}
 ```
+
+The executable companion adds atomic validation, a copy-preserving wrapper, two independent oracles, metamorphic checks, and a 50,000-cell stack-safety stress case: [`GraphSurroundedRegionsContracts.java`](../java/GraphSurroundedRegionsContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+board[row][column] = 'S';
+queue.addLast(new Cell(row, column));
+```
+
+Mark before enqueue. A corner is visited by both row-border and column-border loops, and a safe cell may be adjacent to several safe cells. The marker makes every later attempt a no-op, guaranteeing one queue entry per cell.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Seed soundness:** every seeded cell is an original border `O`, so it must be preserved.
+2. **Expansion soundness:** BFS marks only an `O` adjacent to an already safe cell; appending that edge gives it an all-`O` path to the border.
+3. **Safe-set completeness:** any original `O` with a path to the border begins at a seeded border `O`; BFS follows every four-direction edge on that path, so the cell eventually becomes `S`.
+4. **Capture exactness:** after BFS, an original `O` is still `O` iff it has no path to the border. Those and only those cells belong to surrounded regions, so changing them to `X` is correct.
+5. **Restoration:** every `S` is restored to `O`, and an original `X` is never changed.
+
+Therefore the final in-place board captures exactly the surrounded regions.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- a one-cell `O` is a border cell and remains `O`; a one-cell `X` remains `X`;
+- every cell in a one-row or one-column board lies on the border, so no `O` is captured;
+- all `O` remains all `O`; all `X` remains all `X`;
+- diagonal contact does not protect a region;
+- several border seeds may reach the same component, but mark-before-enqueue prevents duplicates;
+- input is mutated by contract; use a deep-copy wrapper when callers require preservation;
+- null, empty, ragged, null-row, or non-`X`/`O` input is rejected before mutation;
+- using the input-only marker `S` is safe only because validation excludes it;
+- recursive DFS can overflow on a long component; the iterative queue avoids call-stack growth;
+- if eight-direction connectivity is requested, add diagonals and revisit every example/proof claim.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+For an `R*C` board, border seeding is `Θ(R+C)`. Mark-before-enqueue schedules each safe cell at most once, and each removal examines four neighbors. The final sweep visits every cell.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `Θ(R*C)`.
+- **Auxiliary queue:** `O(R*C)` worst case.
+- **Visited matrix:** none; `S` is the temporary visited/safe state.
+- **Call stack:** `O(1)` algorithmic recursion depth because traversal is iterative.
+- **Output storage:** none beyond the required in-place board; a preservation wrapper costs `Θ(R*C)` for its copy.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is graph reachability, not dynamic-programming memoization. The temporary `S` label is the minimal reusable fact: “this cell has already been proved border-connected.” It prevents repeated searches and supplies exactly the classification needed by the sweep.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** SAVE THE BORDER; CAPTURE THE REST.
+
+### Validation strategy
+
+The companion runs 20 deterministic groups covering the canonical example, isolated and diagonal regions, all-one-symbol boards, single rows/columns, in-place/copy ownership, idempotence, invalid shapes/values and a 50,000-cell line. It then runs 20,000 seeded rectangular boards. Every trial checks parity with an independent component classifier and a virtual-border disjoint-set oracle, copy nonmutation, and horizontal-reflection invariance: 80,000 randomized checks.
+
+The older Graph editions agree on the complement idea, `S` marker, and three-phase sweep. Their recursive implementation is not copied because it lacks reusable validation and can overflow on a long component. The selected G-14 source remains the governing 56-section continuation; the canonical card retains the useful complement insight while adding exact ownership, proof, iterative code and executable evidence.
+
+### Current primary references
+
+- [Take U Forward practice — Surrounded Regions](https://takeuforward.org/practice/dsa/surrounded-regions) — current `X`/`O`, four-direction and border-preservation contract.
+- [LeetCode 130 — Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) — current in-place mutation requirement and edge-based definition of a surrounded region.
+- [Oracle Java 21 `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque whose ordinary end operations are amortized constant time.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return a new board: deep-copy first, then run the same in-place core.
+2. Avoid temporary characters: use a `boolean[][] safe` matrix at `Θ(R*C)` extra space.
+3. Use DFS: iterative DFS changes only which deque end removes cells; recursive DFS adds worst-case `Θ(R*C)` call-stack depth.
+4. Eight-direction regions: add four diagonal transitions; diagonal border contact then protects a component.
+5. Count rather than flip: after boundary marking, count remaining `O` cells or components.
+6. Union-Find: connect adjacent `O` cells plus a virtual border node, then flip cells not connected to that node.
 
 [↑ Back to Index](#navigation-and-index)
 
