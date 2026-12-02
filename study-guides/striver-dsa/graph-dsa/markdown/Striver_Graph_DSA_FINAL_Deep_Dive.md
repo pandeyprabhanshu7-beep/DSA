@@ -3504,89 +3504,205 @@ The three earlier Markdown editions and parsed DOCX contain useful reverse-topol
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Topological Sort — DFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph with vertices `0..V-1`, return any permutation of all vertices in which every arc `u → v` places `u` before `v`. Such an order exists exactly when the graph is a DAG. This card validates the graph while performing DFS and returns an empty array when a directed cycle makes the request impossible.
 
-### Three requirement-clarifying examples
+**Contract used by this guide**
 
-| # | Input / setup | Output / observation | Why it matters |
+- `graph` and every adjacency row must be non-null; every destination must lie in `0..V-1`.
+- Self-loops and longer directed cycles are rejected. Parallel arcs are allowed and do not alter the precedence relation.
+- Isolated vertices and disconnected DAG components must all appear exactly once.
+- Multiple answers can be correct. This implementation is deterministic for a fixed row and neighbor order, but callers must validate precedence rather than compare with one “golden” permutation.
+- Input adjacency arrays are read-only. The repository extension permits `V = 0`; its valid order is empty.
+
+### Four requirement-clarifying examples
+
+| # | Directed adjacency | One valid result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[],[],[3],[1],[0,1],[0,2]]` | `[5,4,2,3,1,0]` | The official six-vertex DAG has several valid orders; every listed arc points left-to-right in this result. |
+| 2 | `[[1,2],[],[]]` | `[0,2,1]` | Siblings `1` and `2` have no mutual constraint, so `[0,1,2]` is equally valid. |
+| 3 | `[[1],[],[3],[]]` | `[2,3,0,1]` | Disconnected components still require one global permutation containing every vertex. |
+| 4 | `[[1],[2],[0]]` | `[]` | A directed cycle has no first vertex whose predecessor constraints are all satisfied. |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** reverse DFS postorder with active-path cycle detection.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** Append a vertex only after every outgoing dependent has finished. Reversing those finish events puts each prerequisite before its dependents.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate all `V!` vertex permutations and scan every edge until one places each source before its destination. This is a direct definition checker and a useful tiny-graph oracle, but it ignores graph structure and becomes infeasible almost immediately.
+
+A less extreme repeated-scan method repeatedly searches for a vertex whose prerequisites are already placed. Without maintaining indegrees it can rescan the full graph many times. DFS removes that repeated work by recording a vertex exactly at its completion moment.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Use explicit resumable frames and three states:
+
+| State | Meaning |
+|---|---|
+| `UNSEEN` | No DFS has entered the vertex. |
+| `ACTIVE` | Its frame is on the current directed DFS path. |
+| `FINISHED` | Every outgoing arc has been examined and the vertex has been written into reverse-postorder storage. |
+
+When a frame exhausts its adjacency row, write that vertex from the end of the result array toward the front. This performs the postorder reversal without a second pass. An edge to an active vertex closes a directed cycle, so reject immediately. An edge to a finished vertex needs no traversal because its suffix and result position are already final.
+
+```mermaid
+graph LR
+    n5((5)) --> n0((0))
+    n5 --> n2((2))
+    n4((4)) --> n0
+    n4 --> n1((1))
+    n2 --> n3((3))
+    n3 --> n1
+```
+
+For this graph, vertices finish in the sequence `0,1,3,2,4,5`; reversing it gives `[5,4,2,3,1,0]`.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+The outer loop scans starts `0..5`; the result write index begins at `5`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | DFS event | Write action | Partial result slots |
+|---:|---|---|---|
+| 1 | start `0`; row empty | finish `0`, write slot `5` | `[_,_,_,_,_,0]` |
+| 2 | start `1`; row empty | finish `1`, write slot `4` | `[_,_,_,_,1,0]` |
+| 3 | start `2`; follow `2→3`; `3→1` reaches `FINISHED` | finish `3`, then `2` | `[_,_,2,3,1,0]` |
+| 4 | start `4`; both `4→0` and `4→1` reach `FINISHED` | finish `4`, write slot `1` | `[_,4,2,3,1,0]` |
+| 5 | start `5`; both neighbors are finished | finish `5`, write slot `0` | `[5,4,2,3,1,0]` |
+
+Checking positions confirms `5<0`, `5<2`, `4<0`, `4<1`, `2<3` and `3<1`. If an inspected arc reached `ACTIVE` instead, the method would return `[]` before exposing a partial order.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public final class TopologicalDfs {
+    private static final byte UNSEEN = 0;
+    private static final byte ACTIVE = 1;
+    private static final byte FINISHED = 2;
+
+    private static final class Frame {
+        final int vertex;
+        int nextNeighbor;
+
+        Frame(int vertex) {
+            this.vertex = vertex;
+        }
+    }
+
+    public static int[] orderOrEmpty(int[][] graph) {
+        validate(graph);
+        byte[] state = new byte[graph.length];
+        int[] order = new int[graph.length];
+        int write = graph.length - 1;
+        Deque<Frame> stack = new ArrayDeque<>();
+
+        for (int start = 0; start < graph.length; start++) {
+            if (state[start] != UNSEEN) continue;
+            state[start] = ACTIVE;
+            stack.push(new Frame(start));
+
+            while (!stack.isEmpty()) {
+                Frame frame = stack.peek();
+                if (frame.nextNeighbor == graph[frame.vertex].length) {
+                    state[frame.vertex] = FINISHED;
+                    order[write--] = frame.vertex;
+                    stack.pop();
+                    continue;
+                }
+
+                int neighbor = graph[frame.vertex][frame.nextNeighbor++];
+                if (state[neighbor] == ACTIVE) return new int[0];
+                if (state[neighbor] == UNSEEN) {
+                    state[neighbor] = ACTIVE;
+                    stack.push(new Frame(neighbor));
+                }
+            }
+        }
+        return order;
+    }
+
+    private static void validate(int[][] graph) {
+        if (graph == null) throw new IllegalArgumentException("graph must be non-null");
+        for (int vertex = 0; vertex < graph.length; vertex++) {
+            if (graph[vertex] == null) {
+                throw new IllegalArgumentException("adjacency rows must be non-null");
+            }
+            for (int neighbor : graph[vertex]) {
+                if (neighbor < 0 || neighbor >= graph.length) {
+                    throw new IllegalArgumentException("neighbor outside 0..V-1");
+                }
+            }
+        }
+    }
+}
 ```
+
+The complete executable companion is [`GraphTopologicalDfsContracts.java`](../java/GraphTopologicalDfsContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`order[write--] = frame.vertex` must execute only when the frame is exhausted. Writing on entry would produce DFS preorder, which does not guarantee that a prerequisite precedes every descendant reached through a different branch. Writing on exit and filling backward is exactly reverse postorder.
 
-### Correctness checklist
+### Correctness argument
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant.** The explicit stack is one active directed DFS path. Every finished vertex has had all outgoing arcs examined and occupies one final reverse-postorder slot. No vertex is written more than once.
+
+Consider any arc `u → v` in a DAG. If `v` is unseen when the arc is examined, DFS finishes `v` before it can finish `u`. If `v` is already finished, it was also written before `u` in postorder. The remaining state, active, would mean the stack already contains a path `v ⇝ u`; adding `u → v` forms a cycle and is correctly rejected. Therefore every DAG arc finishes its destination before its source, so reversing finish order places `u` before `v`.
+
+Conversely, every directed cycle eventually exposes an arc to an active ancestor while its vertices are simultaneously on the stack, so the method cannot return an order for a cyclic graph. The outer loop starts every disconnected component, and each vertex transitions once from unseen to active to finished; therefore a returned array contains every vertex exactly once and satisfies every precedence constraint.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- A singleton with no self-loop yields `[0]`; a self-loop is rejected.
+- Isolated vertices are valid and may appear anywhere relative to unrelated components.
+- Parallel arcs impose the same relation repeatedly and do not invalidate a DAG.
+- Multiple valid orders are normal; verify uniqueness, coverage and every edge, not array equality alone.
+- A disconnected cyclic component invalidates the whole graph even if other components are DAGs.
+- Validate all endpoints before DFS so malformed input cannot return a partial order.
+- The method is read-only and repeatable.
+- Recursive DFS can overflow on a long dependency chain; explicit frames preserve enter/resume/exit semantics on heap storage.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
+Validation reads each vertex row and adjacency entry once. Each vertex receives one frame and one output write; each edge advances one frame index once.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `O(V+E)`.
+- **Auxiliary traversal space:** `O(V)` for state, explicit frames and the returned order.
+- **Input mutation:** none.
+- **Output:** exactly `V` integers for a DAG; empty on a cycle.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`FINISHED` memoizes that a vertex's entire suffix has already been traversed and positioned. A later edge into it can skip that suffix. `ACTIVE` is temporary cycle evidence; collapsing active and finished into a single “visited” bit would miss back edges and could emit an order for a cyclic graph.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** FINISH DEPENDENTS FIRST; READ FINISHES BACKWARD.
+
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, singleton, self-loop, simple and reverse arcs, a diamond DAG, the official six-vertex graph, isolated vertices, directed and disconnected cycles, parallel arcs, cross-edges, independent chains, validation failures, nonmutation, repeatability, a 50,000-vertex path and a long back edge. It then runs 20,000 seeded directed-multigraph trials. Every trial checks reverse-Kahn cycle parity plus order validity, transitive-closure self-reachability, input nonmutation and vertex-relabeling invariance: 80,000 randomized checks.
+
+All three earlier Markdown editions and the parsed DOCX teach the Kahn BFS variant, including its useful multiple-order contract, edge-direction warning and cycle boundary. Those facts are retained, and Kahn is used as an independent oracle, but the older implementation is not copied into this explicitly DFS-focused card. The selected G-21 source confirms reverse finish order and linear bounds but supplies only two examples and a generic trace; this card adds cycle-safe explicit frames, a proof and adversarial validation.
+
+### Current primary references
+
+- [Take U Forward — Topological Sort Using DFS](https://takeuforward.org/data-structure/topological-sort-using-dfs) — official DFS lesson and finish-time ordering.
+- [Take U Forward practice — Topological sort](https://takeuforward.org/strivers-a2z-dsa-sheet/practice/topological-sort-or-kahns-algorithm) — directed-DAG contract, multiple valid answers and current constraints.
+- [Princeton Algorithms 4/e — `Topological`](https://algs4.cs.princeton.edu/code/edu/princeton/cs/algs4/Topological.java.html) — cycle validation, DFS reverse postorder and `Θ(V+E)` time / `Θ(V)` auxiliary bounds.
+- [Princeton Algorithms 4/e — Directed Graphs](https://algs4.cs.princeton.edu/42digraph/) — DAG iff topological order exists and reverse-postorder proposition.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) — LIFO deque operations and preference over legacy `Stack`.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement Kahn's algorithm instead; indegree-zero removal yields a different valid order and detects a cycle when fewer than `V` vertices are processed.
+2. Return the lexicographically smallest order by using Kahn with a min-heap; ordinary DFS does not promise that tie rule.
+3. Decide whether the order is unique by checking whether Kahn ever has more than one available zero-indegree vertex.
+4. Use the order for single-source shortest paths in a weighted DAG, relaxing outgoing edges only after all predecessors are final.
+5. Course Schedule II converts prerequisite pairs to prerequisite→course arcs and returns any topological order or empty on a cycle.
+6. Dynamic edge updates require incremental topological-order maintenance or a fresh `O(V+E)` recomputation.
 
 [↑ Back to Index](#navigation-and-index)
 

@@ -835,4 +835,12 @@ Only G-20 at selected source lines 1132–1182 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **151**: 32 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-21 at source lines 1183–1233. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-21 Topological Sort using DFS enrichment — 2026-12-02 ET
+
+Only G-21 at selected source lines 1183–1233 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes directed-adjacency semantics, full-vertex coverage, multiple-valid-order validation, read-only ownership, explicit resumable DFS frames, reverse finish order and active-path cycle rejection. Four examples cover the official six-vertex DAG, sibling tie freedom, disconnected DAG components and a directed cycle; an exact finish trace and dependency diagram expose why a vertex must be written only after every outgoing dependent finishes. Current Take U Forward, Princeton Algorithms 4/e and Oracle Java 21 references were verified on 2026-12-02. The older editions' useful multiple-order and cycle facts were retained, and Kahn is used as an independent oracle, but their Kahn implementation was not copied into this explicitly DFS-focused lesson.
+
+`GraphTopologicalDfsContracts.java` passed 20 deterministic groups, a 50,000-vertex path and long back edge, 20,000 seeded directed-multigraph trials and 80,000 reverse-Kahn, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All twenty-one Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 408,471-byte canonical Markdown at SHA-256 `2cee77906eb62c59ca6683ee6831868089bab5ea8ac481434d2bb6ee76dfc8fb`; validation found 56 unique explicit anchors, 212 balanced fence markers, twenty-three Mermaid sources, twenty-one resolved relative links and parseable inline JavaScript. The deterministic synchronized HTML is 425,215 bytes at SHA-256 `119bf3a3ca460697787e0191dcf8ddf0499e86d26f27b8aaf2f2eeea0285fb07`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **150**: 31 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-22 at source lines 1234–1284. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
