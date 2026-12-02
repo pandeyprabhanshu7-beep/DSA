@@ -2742,15 +2742,26 @@ Exact and broader searches found no competing distinct-island section in the fou
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Bipartite Graph — BFS. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a simple undirected graph in adjacency-list form, return `true` exactly when its vertices can be split into two sets so every edge crosses between the sets. Equivalently, assign each vertex color `0` or `1` so adjacent vertices always have different colors.
 
-### Three requirement-clarifying examples
+| Requirement | Contract used here |
+|---|---|
+| vertices | row indices `0..V-1`; the reusable companion also accepts `V=0` and returns `true` |
+| edges | adjacency is non-null, in range, duplicate-free, self-loop-free and symmetric |
+| scope | every connected component, not merely the component containing vertex `0` |
+| output | one boolean; no partition ordering is promised |
+| ownership | input rows are read-only; coloring lives in a separate array |
 
-| # | Input / setup | Output / observation | Why it matters |
+LeetCode's current judge contract has `1 <= V <= 100`, no self-edges or parallel edges, symmetric adjacency and possibly disconnected input. The empty-graph result is a documented mathematical API extension rather than a claim about that judge input.
+
+### Four requirement-clarifying examples
+
+| # | Adjacency / graph | Output | Why |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,3],[0,2],[1,3],[0,2]]` (4-cycle) | `true` | partition `{0,2}` and `{1,3}` satisfies every edge |
+| 2 | `[[1,2],[0,2],[0,1]]` (triangle) | `false` | the third edge forces two equal colors to meet |
+| 3 | component `0—1` plus triangle `2—3—4—2` | `false` | one bad disconnected component makes the whole graph non-bipartite |
+| 4 | isolated vertices plus path `1—2—3` | `true` | isolated vertices impose no constraint; a path alternates colors |
 
 ### Pattern recognition
 
@@ -2760,71 +2771,147 @@ Exact and broader searches found no competing distinct-island section in the fou
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Try all `2^V` color assignments and scan every edge until one assignment satisfies all opposite-color constraints. This is a useful independent oracle for small tests, but costs `O(2^V * (V+E))` and repeats the same forced choices.
+
+Once one vertex's color is chosen, every path from it forces alternating colors. BFS propagates those constraints once instead of guessing them repeatedly.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Keep `color[v] = -1` for uncolored, otherwise `0` or `1`.
+2. Scan every vertex. If it is uncolored, start a new BFS component with color `0`.
+3. When edge `u—v` reaches an uncolored `v`, assign `color[v] = color[u] ^ 1` **before enqueueing**.
+4. If `v` is already colored exactly like `u`, return `false`.
+5. If every adjacency entry passes, return `true`.
+
+**Queue invariant:** every queued vertex is colored, and every processed edge whose endpoints are already colored joins opposite colors. Claim-before-enqueue prevents competing queue entries from assigning the same vertex twice.
+
+```mermaid
+flowchart LR
+    subgraph L["color 0"]
+        v0["0"]
+        v2["2"]
+    end
+    subgraph R["color 1"]
+        v1["1"]
+        v3["3"]
+    end
+    v0 --- v1
+    v1 --- v2
+    v2 --- v3
+    v3 --- v0
+```
+
+Every 4-cycle edge crosses the partition. A triangle cannot be drawn this way: after `0` forces both `1` and `2` to color `1`, edge `1—2` exposes the conflict.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Run Example 2 with adjacency order `0:[1,2]`, `1:[0,2]`, `2:[0,1]`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Queue before | Edge examined | Colors after | Conclusion |
+|---:|---|---|---|---|
+| 0 | `[0]` | — | `[0,-1,-1]` | root `0` begins this component |
+| 1 | `[0]` | `0—1` | `[0,1,-1]` | neighbor gets opposite color and is enqueued |
+| 2 | `[0,1]` | `0—2` | `[0,1,1]` | vertex `2` is also one edge from root |
+| 3 | `[1,2]` | `1—0` | unchanged | colors differ, so constraint holds |
+| 4 | `[1,2]` | `1—2` | unchanged | both are color `1` → return `false` |
+
+The outer vertex scan is still necessary: a clean component cannot certify a separate odd-cycle component.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static boolean isBipartite(int[][] graph) {
+    validate(graph); // non-null simple undirected adjacency
+    int[] color = new int[graph.length];
+    Arrays.fill(color, -1);
+    Deque<Integer> queue = new ArrayDeque<>();
+
+    for (int start = 0; start < graph.length; start++) {
+        if (color[start] != -1) continue;
+        color[start] = 0;
+        queue.addLast(start);
+        while (!queue.isEmpty()) {
+            int vertex = queue.removeFirst();
+            for (int neighbor : graph[vertex]) {
+                if (color[neighbor] == -1) {
+                    color[neighbor] = color[vertex] ^ 1;
+                    queue.addLast(neighbor);
+                } else if (color[neighbor] == color[vertex]) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
 ```
+
+The complete companion validates atomically, preserves input, and checks two independent oracles: [`GraphBipartiteBfsContracts.java`](../java/GraphBipartiteBfsContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+color[neighbor] = color[vertex] ^ 1;
+```
+
+XOR with `1` flips `0 ↔ 1`, recording the edge's opposite-color constraint. Coloring before enqueue matters: queue membership then means “already claimed,” so each vertex is scheduled once. The second essential line rejects an already colored same-color neighbor; ignoring that case would accept odd cycles.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Component coverage:** the outer scan starts BFS at every still-uncolored vertex, so every component and vertex is processed.
+2. **Forced propagation:** when BFS traverses `u—v` to an uncolored `v`, any valid partition must put `v` opposite `u`; the assignment does exactly that.
+3. **Conflict soundness:** same-colored adjacent vertices directly violate the definition, so returning `false` is correct.
+4. **Odd-cycle completeness:** colors alternate with path-length parity from the root. An odd cycle returns to an endpoint with incompatible parity, so some scanned cycle edge has equal-colored endpoints and is rejected.
+5. **Successful termination:** if no edge conflicts, sets `{v | color[v]=0}` and `{v | color[v]=1}` form a valid bipartition because every edge was checked and crosses the sets.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- empty graph and isolated vertices are bipartite because they contain no violating edge;
+- one edge and every tree are bipartite; even cycles are bipartite, odd cycles are not;
+- every disconnected component must pass;
+- a self-loop is an immediate odd cycle of length one, but the simple-graph judge contract excludes it;
+- parallel undirected edges do not change bipartiteness, but this companion rejects duplicates to match the declared simple representation;
+- adjacency-list rows may have different lengths, but must be non-null, in range and symmetric;
+- neighbor order changes BFS order, not the boolean answer;
+- input is not mutated; repeat calls are deterministic;
+- iterative BFS avoids recursion-stack failure on a long path.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E).**
+Validation and traversal each scan `V` rows and `2E` adjacency entries. Every vertex is colored/enqueued at most once, and ordinary `ArrayDeque` end operations are amortized constant time.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Expected time:** `O(V+E)`, including hash-backed simple-undirected validation.
+- **Auxiliary traversal space:** `O(V)` for colors and queue.
+- **Validation space:** `O(E)` directed-arc keys in the reusable companion; omit it when the judge guarantees valid input.
+- **Input mutation:** none.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`color[]` combines visited state with the only reusable fact later edges need: which side of the partition owns a vertex. This is traversal state, not top-down DP; each vertex's forced parity is established once.
 
 > **MEMORY TRICK —** BIPARTITE = SATISFY ALL OPPOSITE-COLOR CONSTRAINTS.
 
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, singleton, edge, paths, even and odd cycles, disconnected graphs, `K3,4`, isolated vertices, validation failures, nonmutation, relabeling and a 50,000-vertex path. It then runs 20,000 seeded simple undirected graphs. Every trial compares an exhaustive two-color assignment oracle, a parity-DSU oracle, input nonmutation and vertex-relabeling invariance: 80,000 randomized checks.
+
+The three older Markdown editions and the parsed DOCX contain the same useful two-color rule and triangle conflict trace. That trace is retained, while their compressed snippet is not copied because it does not validate symmetry/range/duplicates, specify input ownership, prove disconnected coverage or provide independent executable evidence. The selected G-17 source supplies the exact continuation and disconnected-component warning.
+
+### Current primary references
+
+- [Take U Forward practice — Bipartite graph](https://takeuforward.org/practice/dsa/bipartite-graph) — current two-independent-set definition and BFS/DFS framing.
+- [LeetCode 785 — Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) — current simple undirected adjacency-list, disconnected-input and boolean-return contract.
+- [Princeton Algorithms 4/e — `BipartiteX`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/BipartiteX.html) — bipartition-or-odd-cycle BFS certificate framing.
+- [Oracle Java 21 `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque with amortized constant-time ordinary end operations.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. DFS version: preserve the same color invariant but replace the queue with recursive or explicit frames; this is G-18.
+2. Return the partition: collect vertices by final color after successful validation.
+3. Return an odd-cycle witness: store BFS parents and reconstruct the conflict paths to the same-colored edge.
+4. Possible Bipartition: build the undirected graph from one-based dislike pairs, then run the same component coloring.
+5. Online edge additions: parity DSU can reject an insertion that contradicts existing opposite-color constraints.
+6. Multigraph contract: parallel edges are harmless, while a self-loop immediately makes the graph non-bipartite.
 
 [↑ Back to Index](#navigation-and-index)
 

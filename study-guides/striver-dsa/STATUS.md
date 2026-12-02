@@ -803,4 +803,12 @@ Only G-16 at selected source lines 928–978 was promoted in this bounded pass a
 
 Fresh live-placeholder audit is **155**: 36 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-17 at source lines 979–1029. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-17 Bipartite Graph using BFS enrichment — 2026-12-02 ET
+
+Only G-17 at selected source lines 979–1029 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes the simple-undirected adjacency contract, every-component scope, read-only ownership, claim-before-enqueue coloring and odd-cycle conflict semantics. Four examples cover an even cycle, a triangle, a disconnected odd component and isolated vertices plus a path; an exact triangle trace and partition Mermaid graph expose forced path parity. Current Take U Forward, LeetCode, Princeton Algorithms 4/e and Oracle Java 21 references were verified on 2026-12-02. The older editions' useful triangle conflict trace was retained, but their validation-free compressed snippet was not copied.
+
+`GraphBipartiteBfsContracts.java` passed 20 deterministic groups, a 50,000-vertex path, 20,000 seeded simple-undirected graph trials and 80,000 exhaustive-coloring, parity-DSU, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All seventeen Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 376,912-byte canonical Markdown at SHA-256 `278a162689df3ac8ff06083c8d2675d11b55643c92b12209bba7942230e30937`; validation found 56 unique anchors, 204 balanced fence markers, nineteen Mermaid sources, seventeen resolved relative links and parseable inline JavaScript. The synchronized HTML is 393,219 bytes at SHA-256 `3871fa741d82098c5513b05761a3b8ab8adbae0cad08903c7a5d39a8d70a69fe`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **154**: 35 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-18 at source lines 1030–1080. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
