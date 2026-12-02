@@ -2552,89 +2552,184 @@ The four older Graph editions agree on the boundary-connected complement and cou
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Number of Distinct Islands. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a nonempty rectangular binary grid, an island is a maximal four-direction connected component of `1` cells. Return the number of **different island shapes under translation only**. Moving every cell by the same row/column offset preserves a shape; rotation and reflection do not.
 
-### Three requirement-clarifying examples
+| Requirement | Contract used here |
+|---|---|
+| input | non-null, nonempty, rectangular `int[][]` containing only `0` and `1` |
+| connectivity | up, right, down and left; diagonal contact does not join islands |
+| equality | two cell sets are equal after one translation vector is applied to every cell |
+| not equal | rotation or reflection alone does not make shapes equal |
+| output | number of distinct shape classes, not number of islands |
+| ownership | reusable API leaves the grid unchanged and rejects malformed input |
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Grid / setup | Output | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,1,0,0,0],[1,1,0,0,0],[0,0,0,1,1],[0,0,0,1,1]]` | `1` | the two `2x2` islands differ only by translation |
+| 2 | `[[1,1,0,0,1,0],[1,0,0,0,1,1]]` | `2` | an L and its rotation are distinct |
+| 3 | three separated single cells | `1` | island count can be three while shape count is one |
+| 4 | one three-cell horizontal line and one three-cell L | `2` | equal area does not imply equal shape |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** component traversal plus translation-invariant canonicalization.
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** Replace absolute coordinates with offsets from a reproducible island anchor, then put immutable shape signatures in a set.
+
+The graph traversal finds which cells belong together. Canonicalization answers the separate equivalence question: “Would these same occupied offsets appear if the island moved elsewhere?”
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Traverse every island and retain its absolute cell list. For each new island, compare it with every earlier island by trying the translation implied by their first row-major cells. With many islands this repeats pairwise shape comparisons and can cost `O(K²*S)`, where `K` is island count and `S` is shape size.
+
+Using a hash set removes pairwise comparison, but only after each island has a representation whose equality means exactly “same under translation.” Absolute coordinates fail that requirement; traversal order alone is also fragile unless the direction order and backtracking encoding are rigorously fixed.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Scan cells in row-major order. The first unseen land cell is the island's reproducible anchor.
+2. Run iterative four-direction BFS, marking each land cell before enqueueing it.
+3. For cell `(r,c)`, store offset `(r-anchorRow, c-anchorColumn)` in the current shape.
+4. Freeze the offset set with `Set.copyOf` before inserting it into the outer `HashSet`.
+5. Return the outer set size.
+
+**Traversal invariant:** every queued cell belongs to the current island and is already marked exactly once; the current offset set contains exactly the processed cells translated so the anchor is `(0,0)`.
+
+```mermaid
+flowchart LR
+    subgraph A["shape A"]
+        a00["(0,0)"] --- a01["(0,1)"]
+        a00 --- a10["(1,0)"]
+    end
+    subgraph B["shape B: rotated"]
+        b00["(0,0)"] --- b10["(1,0)"]
+        b10 --- b11["(1,1)"]
+    end
+```
+
+Their offset sets differ, so the shapes remain distinct even though both contain three cells.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use Example 1.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Stage | Anchor / queue | Offset added | Frozen signature / result |
+|---:|---|---|---|
+| first root | anchor `(0,0)`, queue `[(0,0)]` | `(0,0)` | current shape `{(0,0)}` |
+| first expansion | queue receives `(0,1),(1,0)` | `(0,1),(1,0)` | three cells claimed |
+| first complete | process `(1,1)` | `(1,1)` | insert `{(0,0),(0,1),(1,0),(1,1)}`; distinct=`1` |
+| second root | anchor `(2,3)` | absolute `(2,3)` becomes `(0,0)` | translation disappears |
+| second complete | all four offsets match | same set | insertion changes nothing; distinct=`1` |
+
+Offsets may be discovered in a different order without changing the signature because the inner representation is a set. The source lesson's deterministic-traversal list is valid when direction order is fixed; the order-independent set makes that dependency explicit and unnecessary.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int countDistinctIslands(int[][] grid) {
+    Dimensions size = validate(grid); // rectangular; only 0/1
+    boolean[][] visited = new boolean[size.rows()][size.columns()];
+    Set<Set<Offset>> shapes = new HashSet<>();
+    Deque<Cell> queue = new ArrayDeque<>();
+
+    for (int startRow = 0; startRow < size.rows(); startRow++) {
+        for (int startColumn = 0; startColumn < size.columns(); startColumn++) {
+            if (grid[startRow][startColumn] == 0 || visited[startRow][startColumn]) continue;
+            Set<Offset> shape = new HashSet<>();
+            visited[startRow][startColumn] = true;
+            queue.addLast(new Cell(startRow, startColumn));
+            while (!queue.isEmpty()) {
+                Cell current = queue.removeFirst();
+                shape.add(new Offset(current.row() - startRow,
+                        current.column() - startColumn));
+                for (int[] direction : DIRECTIONS) {
+                    int nextRow = current.row() + direction[0];
+                    int nextColumn = current.column() + direction[1];
+                    if (nextRow >= 0 && nextRow < size.rows() && nextColumn >= 0
+                            && nextColumn < size.columns() && grid[nextRow][nextColumn] == 1
+                            && !visited[nextRow][nextColumn]) {
+                        visited[nextRow][nextColumn] = true; // claim before enqueue
+                        queue.addLast(new Cell(nextRow, nextColumn));
+                    }
+                }
+            }
+            shapes.add(Set.copyOf(shape)); // immutable value signature
+        }
+    }
+    return shapes.size();
+}
 ```
+
+The executable companion adds atomic validation, two independent canonicalization oracles, metamorphic checks and a 50,000-cell stack-safety case: [`GraphDistinctIslandsContracts.java`](../java/GraphDistinctIslandsContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+shape.add(new Offset(current.row() - startRow,
+        current.column() - startColumn));
+```
+
+Subtract the same anchor from every cell. Using absolute coordinates would count translated copies as different. Normalizing each cell against a changing parent or previous cell would encode traversal history rather than the island's geometry.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Component completeness:** BFS starts once from every unseen land component and follows every four-direction land edge, so it visits exactly that island.
+2. **Unique cells:** marking before enqueue ensures each land cell contributes one offset to one island.
+3. **Translation invariance:** translating an island and its row-major anchor by the same vector leaves every `(cell-anchor)` offset unchanged.
+4. **Signature exactness:** equal offset sets reconstruct identical occupied cell sets after aligning anchors; unequal sets cannot be made equal by translation.
+5. **Counting:** the outer `HashSet` keeps exactly one immutable signature for each translation-equivalence class, so its size is the requested answer.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- all water has zero island shapes; all land has one;
+- every isolated land cell has the same singleton shape, regardless of location;
+- diagonal land cells are separate islands under four-direction connectivity;
+- equal cell counts or bounding-box dimensions do not guarantee equal shapes;
+- rotation and reflection remain distinct; only translation is normalized;
+- a one-row or one-column island is valid and its length is part of the signature;
+- the input remains unchanged; visited state is separate;
+- freeze a signature before storing it—mutating a hash key after insertion breaks lookup semantics;
+- null, empty, null-row, ragged or nonbinary input is rejected before traversal;
+- iterative BFS avoids recursive stack overflow on a 500-by-500 island.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+Every cell is scanned once. Every land cell is enqueued once and tests four neighbors. Creating, freezing and hashing offset sets touches each island cell a constant expected number of times across the whole grid.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Expected time:** `Θ(R*C)` under ordinary `HashSet` assumptions.
+- **Visited matrix and queue:** `O(R*C)` auxiliary space.
+- **Stored distinct signatures:** `O(R*C)` total cells in the worst case.
+- **Input mutation:** none.
+- **Deterministic sorted-list alternative:** `O(R*C log(R*C))` worst-case time if every island's offsets are sorted before insertion.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`visited` prevents recomputing components; the outer shape set memoizes which canonical geometries have already appeared. Neither is top-down DP because no state recurrence is being solved repeatedly.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** MOVE THE ORIGIN, NOT THE SHAPE.
+
+### Validation strategy
+
+The companion runs 20 deterministic groups covering translated copies, rotations, reflections, singleton islands, equal-area unequal shapes, all-water/all-land, one-dimensional grids, nonmutation, repeated calls, invalid grids and a 50,000-cell line. It then runs 20,000 seeded rectangular grids. Every trial checks a pairwise absolute-coordinate translation oracle, a bounding-box bitmap oracle, input nonmutation and transpose invariance: 80,000 randomized checks.
+
+Exact and broader searches found no competing distinct-island section in the four older Graph editions, so no weaker historical snippet was copied. The selected G-16 source supplies the translation-only contract and relative-coordinate cue; the canonical card adds order-independent immutable signatures, ownership, proof and executable evidence.
+
+### Current primary references
+
+- [Take U Forward practice — Number of distinct islands](https://takeuforward.org/practice/dsa/number-of-distinct-islands?tab=editorial) — current binary-grid, four-direction and no-rotation/no-reflection contract with `1 <= N,M <= 500`.
+- [GeeksforGeeks practice — Number of Distinct Islands](https://www.geeksforgeeks.org/problems/number-of-distinct-islands/1) — current translation-only shape definition and representative examples.
+- [Oracle Java 21 `HashSet`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html) — hash-table-backed set with expected constant-time basic operations under suitable hashing.
+- [Oracle Java 21 `Set`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html) — value-based set equality and hash-code contract used by immutable offset signatures.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Rotations also equivalent: generate all four rotated offset sets, translate each to its own origin and choose the lexicographically minimal signature.
+2. Rotations and reflections equivalent: canonicalize all eight dihedral transforms.
+3. Eight-direction islands: add diagonal edges; the signature machinery is unchanged.
+4. Destructive traversal: turn visited land to water to remove the separate visited matrix if input ownership permits.
+5. Return frequencies: replace the outer set with `Map<Shape,Integer>`.
+6. Streaming rows: exact component and shape finalization needs a frontier/union structure because an island may continue in later rows.
 
 [↑ Back to Index](#navigation-and-index)
 
