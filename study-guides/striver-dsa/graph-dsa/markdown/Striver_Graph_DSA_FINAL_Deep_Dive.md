@@ -3106,89 +3106,169 @@ The three earlier Markdown editions and parsed DOCX all compress this topic into
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Directed Cycle Detection — DFS State. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph as `graph[u] =` the destinations of outgoing arcs from vertex `u`, return `true` exactly when some nonempty directed path starts and ends at the same vertex. Follow arrow direction: an undirected-looking connection or an edge back to any previously seen vertex is not enough.
 
-### Three requirement-clarifying examples
+The reusable companion validates non-null rows and destination IDs before traversal, does not mutate the adjacency list, permits self-loops and parallel arcs, and accepts an empty graph as a documented extension returning `false`. The graph may be disconnected, so the outer loop must start DFS from every still-unseen vertex.
 
-| # | Input / setup | Output / observation | Why it matters |
+> **KEY INTUITION — ACTIVE IS NOT THE SAME AS SEEN.** An edge to an `ACTIVE` ancestor closes a directed cycle. An edge to a `FINISHED` vertex merely joins a branch whose outgoing consequences were already proved acyclic.
+
+### Four requirement-clarifying examples
+
+| # | Directed adjacency list | Output | Requirement exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1],[2],[0,3],[]]` | `true` | `0→1→2→0` returns to an active ancestor |
+| 2 | `[[1,2],[3],[1],[]]` | `false` | `2→1` reaches a completed branch, not the active path |
+| 3 | `[[1],[],[3],[4],[2]]` | `true` | a disconnected component contains `2→3→4→2` |
+| 4 | `[[0]]` | `true` | a self-loop is a one-edge directed cycle |
 
 ### Pattern recognition
 
-**Primary pattern:** DFS state coloring
+Think three-state DFS when the question says directed cycle, circular dependency, prerequisite deadlock, or whether a topological ordering exists. One boolean `visited[]` loses the fact needed to interpret a revisit.
+
+- `UNSEEN (0)`: no DFS has entered this vertex.
+- `ACTIVE (1)`: entered but not exited; its frame is on the current DFS stack.
+- `FINISHED (2)`: every outgoing arc has been checked without finding a cycle.
+- frame `(vertex,nextNeighbor)`: neighbors before the index have already been handled; the frame resumes exactly where recursive DFS would return.
 
 > **KEY INTUITION —** Visited alone is not enough: a directed cycle is an edge to a node that is still active on the recursion path.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Start a path search from every vertex and enumerate directed walks, rejecting a branch when it repeats a vertex already on that candidate path. Without reusable global state, the same acyclic suffix can be explored from many starts; unrestricted walk enumeration can also continue forever around a cycle. In the worst case, the number of simple paths is exponential.
+
+The missing reusable fact is whether a vertex is still on the current path or has been completely discharged. Three-state DFS records that fact once and scans every outgoing arc only once.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+For every unseen outer-loop root, mark it active and push frame `(root,0)`. Repeatedly inspect the top frame:
+
+1. If its next-neighbor index equals its outdegree, mark the vertex finished and pop the frame.
+2. Otherwise advance the index once and inspect that outgoing neighbor.
+3. An `ACTIVE` neighbor proves a cycle immediately.
+4. An `UNSEEN` neighbor becomes active before its frame is pushed.
+5. A `FINISHED` neighbor is ignored because all paths from it have already terminated without a cycle.
+
+```mermaid
+stateDiagram-v2
+    [*] --> UNSEEN
+    UNSEEN --> ACTIVE: enter / push frame
+    ACTIVE --> ACTIVE: edge to ACTIVE = cycle
+    ACTIVE --> FINISHED: all outgoing arcs checked
+    FINISHED --> FINISHED: later edge is harmless
+```
+
+The active-to-finished transition must occur only when the frame is exhausted. Marking a vertex finished when first encountered would erase the evidence needed to recognize a back edge.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace `[[1,2],[3],[1],[]]`. Stack top is on the left; `v:i` means the next outgoing entry for `v` is index `i`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | stack before | arc / transition | states `(0,1,2,3)` |
+|---:|---|---|---|
+| 0 | `[]` | enter root `0`; push `0:0` | `(A,U,U,U)` |
+| 1 | `[0:0]` | inspect `0→1`; advance `0`, enter `1` | `(A,A,U,U)` |
+| 2 | `[1:0,0:1]` | inspect `1→3`; enter `3` | `(A,A,U,A)` |
+| 3 | `[3:0,1:1,0:1]` | `3` exhausted, then `1` exhausted | `(A,F,U,F)` |
+| 4 | `[0:1]` | inspect `0→2`; enter `2` | `(A,F,A,F)` |
+| 5 | `[2:0,0:2]` | inspect `2→1`; state `1` is `F`, so no cycle | `(A,F,A,F)` |
+| 6 | `[2:1,0:2]` | finish `2`, then finish `0` | `(F,F,F,F)` |
 
-### Java implementation / template
+If the final arc were `2→0`, step 5 would see state `0 == ACTIVE` and return `true`. That one comparison is the semantic difference between a converging DAG and a cycle.
+
+### Java — stack-safe three-state DFS
+
+The complete executable companion is [`GraphDirectedCycleDfsContracts.java`](../java/GraphDirectedCycleDfsContracts.java).
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static boolean hasCycle(int[][] graph) {
+    validate(graph);
+    byte[] state = new byte[graph.length];
+    Deque<Frame> stack = new ArrayDeque<>();
+
+    for (int start = 0; start < graph.length; start++) {
+        if (state[start] != UNSEEN) continue;
+        state[start] = ACTIVE;
+        stack.push(new Frame(start));
+
+        while (!stack.isEmpty()) {
+            Frame frame = stack.peek();
+            if (frame.nextNeighbor == graph[frame.vertex].length) {
+                state[frame.vertex] = FINISHED;
+                stack.pop();
+                continue;
+            }
+
+            int neighbor = graph[frame.vertex][frame.nextNeighbor++];
+            if (state[neighbor] == ACTIVE) return true;
+            if (state[neighbor] == UNSEEN) {
+                state[neighbor] = ACTIVE;
+                stack.push(new Frame(neighbor));
+            }
+        }
+    }
+    return false;
+}
 ```
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`state[frame.vertex] = FINISHED` belongs in the frame-exhausted branch immediately before pop. It certifies that all outgoing arcs and descendant paths have been discharged. Clearing active state earlier can miss a cycle; never clearing it can turn a harmless cross-edge into a false cycle.
 
-### Correctness checklist
+### Correctness argument
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant.** The explicit stack lists exactly one active directed DFS path together with suspended ancestors; a vertex is `ACTIVE` exactly while its frame is present, and a `FINISHED` vertex has had every outgoing arc completely explored without detecting a cycle.
+
+Entering an unseen neighbor extends the active path by a real directed arc and preserves the invariant. Exhausting a frame proves all of its outgoing continuations safe, so marking it finished and popping preserves the certification. If an inspected arc reaches an active vertex, the stack path from that vertex to the current vertex plus the inspected arc forms a directed cycle, so returning `true` is sound.
+
+Conversely, consider any directed cycle. The outer loop eventually enters some first cycle vertex. DFS follows outgoing arcs, and no cycle vertex can become finished before its successor on the cycle is examined. Eventually a cycle arc reaches a vertex that is still active, so the algorithm detects it. If traversal finishes without such an arc, every vertex is finished and every arc was checked, proving the graph acyclic.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty graph and isolated vertices are acyclic; a self-loop is cyclic.
+- Parallel arcs repeat evidence but do not change the boolean answer.
+- A two-vertex cycle needs both directions; one directed arc is acyclic.
+- A completed vertex is not active. Cross and forward edges into finished work are harmless.
+- The outer loop is required because a cyclic component may be disconnected from vertex `0`.
+- Validate every destination before traversal so invalid input cannot yield a partial answer.
+- The method is read-only and repeatable.
+- Recursive DFS can overflow on a deep chain; explicit frames preserve enter/resume/exit semantics with heap storage.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E).**
+Each vertex changes `UNSEEN → ACTIVE → FINISHED` at most once and receives at most one frame. Each outgoing adjacency entry advances exactly one frame index once.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `O(V+E)`, including linear validation.
+- **Auxiliary traversal space:** `O(V)` for state and the deepest explicit DFS stack.
+- **Input mutation:** none.
+- **Adjacency storage:** belongs to the input and is not included in auxiliary space.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`FINISHED` is the reusable summary: every future edge into that vertex can skip its entire outgoing subgraph. The frame index stores the exact continuation point after a child returns. This is traversal state rather than classical value memoization.
 
 > **MEMORY TRICK —** DIRECTED CYCLE = EDGE TO ACTIVE NODE.
 
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, singleton, self-loop, simple arcs, cycles, converging DAGs, a cross-edge to finished work, disconnected graphs, parallel arcs, validation failures, relabeling, nonmutation, a 50,000-vertex path and a long back edge. It then runs 20,000 seeded directed multigraph trials. Every trial checks Kahn-cycle parity, transitive-closure self-reachability, input nonmutation and vertex-relabeling invariance: 80,000 randomized checks.
+
+The three earlier Markdown editions and parsed DOCX share the useful three-state rule, active-path warning, cycle diagram and recursive snippet. The rule and warning are retained, but the snippet is not copied because it lacks reusable validation and can overflow on a deep graph. The selected G-19 source confirms the exact continuation and completed-vertex boundary but supplies only two examples and a generic trace; this card replaces those gaps with an explicit frame machine and independent executable oracles.
+
+### Current primary references
+
+- [Take U Forward — Detect a Cycle in a Directed Graph](https://takeuforward.org/blogs/data-structure-and-algorithm/detect-a-cycle-in-a-directed-graph) — current directed-adjacency, disconnected-component and active-path contract.
+- [Princeton Algorithms 4/e — `DirectedCycle`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/DirectedCycle.html) — DFS cycle detection and `Θ(V+E)` time / `Θ(V)` auxiliary bounds.
+- [Princeton Algorithms 4/e — `NonrecursiveDirectedCycle`](https://algs4.cs.princeton.edu/code/edu/princeton/cs/algs4/NonrecursiveDirectedCycle.java.html) — explicit adjacency-iterator stack and on-stack certificate.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) — LIFO deque operations and preference over legacy `Stack`.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one directed-cycle witness by storing each newly discovered vertex's parent and reconstructing around the active back edge.
+2. Use Kahn's algorithm instead: a cycle exists iff fewer than `V` vertices can be removed at indegree zero.
+3. Produce a topological ordering by appending each vertex on DFS exit, but reject any active back edge first.
+4. Eventual Safe States extends the state machine by distinguishing vertices whose paths can reach a cycle; that is G-20.
+5. Course Schedule maps prerequisite pairs to directed arcs and asks for the negation of this cycle predicate.
+6. Dynamic edge insertions require incremental reachability/topological-order machinery; rerunning `O(V+E)` is the simple baseline.
 
 [↑ Back to Index](#navigation-and-index)
 

@@ -819,4 +819,12 @@ Only G-18 at selected source lines 1030–1080 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **153**: 34 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-19 at source lines 1081–1131. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-19 Directed Cycle Detection using DFS enrichment — 2026-12-02 ET
+
+Only G-19 at selected source lines 1081–1131 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes directed-adjacency semantics, every-component scope, read-only ownership, explicit enter/resume/exit DFS frames and the `UNSEEN`/`ACTIVE`/`FINISHED` distinction. Four examples cover a directed cycle, a cross-edge into finished work, a disconnected cyclic component and a self-loop; an exact frame trace and Mermaid state machine expose why only an edge to an active vertex proves a cycle. Current Take U Forward, Princeton Algorithms 4/e and Oracle Java 21 references were verified on 2026-12-02. The earlier editions' useful three-state rule and back-edge diagram were retained, but their validation-free recursive snippet was not copied because it can overflow on a deep graph.
+
+`GraphDirectedCycleDfsContracts.java` passed 20 deterministic groups, a 50,000-vertex path and long back edge, 20,000 seeded directed-multigraph trials and 80,000 Kahn-parity, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All nineteen Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 391,678-byte canonical Markdown at SHA-256 `88a1e076014aba07e47d3dc5533fe3f543a4d6845f0817f66d58a9e2ea0ba223`; validation found 56 unique anchors, 208 balanced fence markers, twenty-one Mermaid sources, nineteen resolved relative links and parseable inline JavaScript. The synchronized HTML is 408,166 bytes at SHA-256 `c449df5b8fcdce05aea856d2f02bd93ce5e770c70ece6f77ed1f66614eee5506`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **152**: 33 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-20 at source lines 1132–1182. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
