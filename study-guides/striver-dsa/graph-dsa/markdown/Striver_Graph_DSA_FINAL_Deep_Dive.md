@@ -5852,89 +5852,174 @@ This is not recursive memoization, but `dist[]` is reusable solved-state knowled
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Dijkstra — Ordered Set Variant. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Implement Dijkstra with an **ordered set** instead of a heap. The algorithm still needs the unsettled state with minimum tentative distance, but a set also supports removing the exact old `(distance, vertex)` pair before inserting an improvement. That is genuine decrease-key emulation: at most one frontier state represents each unsettled vertex.
 
-### Three requirement-clarifying examples
+The repository method `shortestPaths(vertexCount, edges, source, undirected)` accepts a non-empty vertex domain `0..V-1` and a non-null edge table whose rows are exactly `[from,to,weight]`. Weights must be non-negative `long` values. A directed call stores `from→to`; an undirected call stores both directions, except that one self-loop is stored once. Parallel edges, zero-weight edges and self-loops are legal. The caller's table is read-only. The result is a fresh `long[V]`; unreachable vertices retain the documented sentinel `Long.MAX_VALUE` (`INF`). Because that value is reserved, a reachable path equal to it, or any overflowing sum, is rejected rather than confused with unreachable.
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Input / setup | Exact result | Contract exposed |
 |---:|---|---|---|
-| 1 | `0→1(4),0→2(1),2→1(2)` | `dist(1)=3` | later relaxation improves |
-| 2 | `0-1(5),1-2(2)` | `[0,5,7]` | weighted chain |
-| 3 | `unreachable node` | `INF` | disconnected |
+| 1 | directed, source `0`: `0→1(4), 0→2(1), 2→1(2)` | `[0,3,1]` | discovering distance `3` erases `(4,1)` before inserting `(3,1)` |
+| 2 | directed, source `0`: `0→1(5), 0→2(5)` | `[0,5,5]` | `(5,1)` and `(5,2)` must coexist; distance-only comparison loses one vertex |
+| 3 | undirected, source `2`: `0-1(1), 0-2(6), 1-2(3)` | `[4,3,0]` | the flag changes ownership of every non-loop edge; source need not be `0` |
+| 4 | any row with weight `-1` | reject with `IllegalArgumentException` | Dijkstra's settled-minimum proof requires non-negative edges |
 
 ### Pattern recognition
 
-**Primary pattern:** Best-first shortest path
+**Primary pattern:** best-first shortest path with explicit frontier replacement
 
-> **KEY INTUITION —** With non-negative/monotone path costs, always expand the smallest tentative state first.
+> **KEY INTUITION —** The `TreeSet` contains exactly one `(best known distance, vertex)` state for every discovered but unsettled vertex. Remove the old state before changing that vertex's distance.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Keep only `distance[]` and repeatedly scan every unsettled vertex to find the smallest tentative value, then relax its outgoing edges. This textbook array implementation is correct for non-negative weights and useful as a conceptual baseline, but the `V` minimum scans cost `O(V²)` before edge scanning. Enumerating paths is not a useful baseline: a cyclic graph has infinitely many walks and exponentially many simple paths.
+
+A priority queue avoids full scans but Java's `PriorityQueue` has no indexed decrease-key. The usual solution inserts the improvement and later skips the stale pair. An ordered set makes the alternative policy explicit: locate and erase the exact old pair in `O(log V)`, then add its replacement in `O(log V)`.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the full contract and build a defensive adjacency list. Initialize every distance to `INF`, set the source to `0`, and add `(0,source)` to a `TreeSet` ordered first by distance and then by vertex.
+2. Remove `frontier.pollFirst()`. It is the discovered unsettled vertex with minimum tentative distance. Non-negative weights imply no later path can improve it, so it is now settled.
+3. For each outgoing edge `u→v(w)`, compute `candidate = Math.addExact(distance[u],w)`. Reject the reserved `INF` result.
+4. If `candidate < distance[v]`, remove `State(distance[v],v)` when the old value is finite, set the new distance, and add `State(candidate,v)`.
+5. When the set empties, no discovered unsettled vertex remains; finite entries are shortest distances and remaining `INF` entries are unreachable.
+
+**Comparator rule:** `distance` alone is not a total identity for a state. A `TreeSet` treats `compare(a,b)==0` as set equality, so the comparator must tie-break on `vertex`. With `distance` then `vertex`, comparison is consistent with the two-component record's equality and both `(5,1)` and `(5,2)` survive.
+
+**Frontier invariant:** immediately before each `pollFirst`, the set contains exactly `State(distance[v],v)` for every discovered unsettled vertex `v`, and no state for any settled or unreachable vertex. Therefore no stale-state guard is needed. If old states are intentionally left in the set, add the same stale check as heap Dijkstra—but that is lazy duplication, not the ordered-set decrease-key variant.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Example 1 exposes the one operation that differs from heap Dijkstra.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+flowchart TD
+    A["frontier {(0,0)}"] --> B["settle 0; add (4,1) and (1,2)"]
+    B --> C["settle 2; candidate for 1 is 3"]
+    C --> D["erase (4,1); add (3,1)"]
+    D --> E["settle 1; result [0,3,1]"]
+```
+
+| Step | Removed minimum | Relaxation | Frontier after the step | `distance` | Why the invariant holds |
+|---:|---|---|---|---|---|
+| 0 | — | seed source | `{(0,0)}` | `[0,INF,INF]` | source is the only discovered unsettled vertex |
+| 1 | `(0,0)` | `0→1(4)`, `0→2(1)` | `{(1,2),(4,1)}` | `[0,4,1]` | each discovered unsettled vertex has one exact state |
+| 2a | `(1,2)` | `2→1(2)` gives `3<4` | temporarily `{(4,1)}` | `[0,4,1]` | old distance still matches old state before mutation |
+| 2b | — | erase `(4,1)`, assign `3`, add `(3,1)` | `{(3,1)}` | `[0,3,1]` | replacement is atomic from the invariant's perspective |
+| 3 | `(3,1)` | no improvement | `{}` | `[0,3,1]` | every reachable vertex is settled |
+
+For Example 2, after settling `0`, the frontier is `{(5,1),(5,2)}`. A comparator over distance alone would report those records equal, refuse the second insertion, and leave vertex `2` undiscovered despite its finite distance.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+private record Edge(int to, long weight) {}
+private record State(long distance, int vertex) {}
+
+private static final long INF = Long.MAX_VALUE;
+private static final Comparator<State> STATE_ORDER =
+        Comparator.comparingLong(State::distance)
+                .thenComparingInt(State::vertex);
+
+static long[] shortestPaths(int vertexCount, long[][] edges, int source,
+                            boolean undirected) {
+    validate(vertexCount, edges, source);
+    List<List<Edge>> graph = new ArrayList<>(vertexCount);
+    for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
+    for (long[] edge : edges) {
+        int from = Math.toIntExact(edge[0]);
+        int to = Math.toIntExact(edge[1]);
+        long weight = edge[2];
+        graph.get(from).add(new Edge(to, weight));
+        if (undirected && from != to) graph.get(to).add(new Edge(from, weight));
+    }
+
+    long[] distance = new long[vertexCount];
+    Arrays.fill(distance, INF);
+    distance[source] = 0L;
+    TreeSet<State> frontier = new TreeSet<>(STATE_ORDER);
+    frontier.add(new State(0L, source));
+
+    while (!frontier.isEmpty()) {
+        State current = frontier.pollFirst();
+        for (Edge edge : graph.get(current.vertex())) {
+            long candidate = Math.addExact(current.distance(), edge.weight());
+            if (candidate == INF) {
+                throw new ArithmeticException("Long.MAX_VALUE is reserved for unreachable");
+            }
+            if (candidate < distance[edge.to()]) {
+                if (distance[edge.to()] != INF) {
+                    boolean removed = frontier.remove(
+                            new State(distance[edge.to()], edge.to()));
+                    if (!removed) throw new AssertionError("missing frontier state");
+                }
+                distance[edge.to()] = candidate;
+                frontier.add(new State(candidate, edge.to()));
+            }
+        }
+    }
+    return distance;
+}
 ```
+
+`validate` rejects non-positive `vertexCount`, an out-of-range source or endpoint, null/malformed rows, and negative weights. See the executable companion for the complete validator and oracle suite.
+
+Executable checks: [`GraphDijkstraOrderedSetContracts.java`](../java/GraphDijkstraOrderedSetContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`frontier.remove(new State(distance[v], v));` must run **before** `distance[v]` changes. The set contains the old pair, not the new one. Reversing those actions searches for a state that is not present, leaves the obsolete pair behind, and breaks the one-state-per-unsettled-vertex invariant.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** `distance[source]=0` is the empty-path cost and the frontier contains exactly the source. All other vertices are undiscovered with `INF`, so the frontier invariant holds.
+2. **Safe settlement:** let `(d,u)` be the first state. Suppose a shorter path to `u` existed. On that path, take the first unsettled vertex `x` and its settled predecessor `p`. When `p` was settled, relaxation assigned `x` a tentative value no greater than that path prefix, which is no greater than the alleged shorter path to `u` because remaining weights are non-negative. The ordered set would then place `x` before `(d,u)`, a contradiction. Thus `d` is final.
+3. **Relaxation preservation:** a non-improving edge changes nothing. For an improvement to unsettled `v`, removing its exact old state and adding the new exact state restores one-to-one correspondence. Strict improvement cannot target an already settled vertex by the safe-settlement argument.
+4. **Termination:** each iteration settles one vertex and never reopens it, so there are at most `V` iterations. When the set is empty, every reachable vertex must already have been discovered and settled; otherwise the first edge crossing from settled to reachable-unsettled would have inserted it. Finite values are therefore shortest, while `INF` means unreachable.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- **Comparator identity:** compare both distance and vertex. Subtraction-based comparators such as `(int)(a.distance-b.distance)` can overflow; use `comparingLong` and `thenComparingInt`.
+- **Replacement order:** remove the exact finite old pair before assigning the new distance. A failed removal indicates an implementation invariant violation, not a harmless miss.
+- **Negative edges:** reject even if a particular negative edge looks unreachable; the method promises a validated Dijkstra domain, not partial validation based on traversal order.
+- **Overflow and sentinel collision:** use `Math.addExact`; also reject candidate `Long.MAX_VALUE` because `INF` is reserved. A judge that promises smaller constraints may safely use a bounded sentinel, but its contract must say so.
+- **Zero weights, parallel edges and self-loops:** all are valid. Strict `<` prevents equal-cost churn; parallel edges simply compete by relaxation.
+- **Disconnected graph:** the set empties with `INF` entries. Do not insert all vertices at `INF`, which would collide with the reserved sentinel and do needless work.
+- **Ownership:** never sort or rewrite the caller's edge rows. Build private adjacency lists.
+- **Undirected self-loop:** store it once; two copies would remain correct but waste a relaxation.
 
 ### Complexity — derive it instead of memorizing it
 
-**Heap Dijkstra typically O((V+E) log V), plus O(V+E) graph storage.**
+The set holds at most one state per vertex. Each vertex is removed once; each successful relaxation performs at most one `remove` and one `add`, each `O(log V)`. Every stored adjacency is scanned once when its tail settles. Time is `O((V+E) log V)` and auxiliary space is `O(V+E)` including adjacency, distances and at most `V` frontier states. For an undirected input table with `E` rows, adjacency stores at most `2E` entries, which does not change the bound.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Compared with lazy heap Dijkstra, both standard bounds simplify to `O((V+E) log V)` on ordinary graphs. The set can keep the frontier at `O(V)` instead of retaining up to `O(E)` stale heap records, but balanced-tree nodes, exact deletion and comparator work often have larger constants. Java's `PriorityQueue` is usually the simpler practical choice unless explicit replacement is the point of the lesson or frontier size matters.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[]` is the reusable certificate: it stores the best route discovered so far and prevents non-improving paths from entering the frontier. This is not recursive memoization. The set is a scheduler keyed by that certificate, and erasing the old key keeps scheduler state synchronized with the array.
 
-> **MEMORY TRICK —** DIJKSTRA = BEST TENTATIVE STATE FIRST.
+> **MEMORY TRICK —** TREE SET = ERASE OLD PAIR, THEN INSERT NEW PAIR.
+
+### Source consolidation and current primary references
+
+The selected G-33 source contributes the ordered-set replacement requirement, equal-tentative-pair example and comparator warning. Three earlier Markdown editions contained no matching ordered-set section, so no inferior generic snippet was copied and no duplicate guide was created. The exact edge-table ownership, sentinel/overflow policy, four adversarial examples, proof and executable randomized oracle are repository additions.
+
+- [Take U Forward — Dijkstra's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/dijkstras-algorithm) — current non-negative edge contract, minimum-frontier rule and stale-record heap comparison.
+- [Take U Forward practice — Dijkstra's algorithm](https://takeuforward.org/practice/dsa/dijkstra%27s-algorithm?tab=editorial) — current problem contract and negative-weight boundary.
+- [Oracle Java 21 — `TreeSet`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html) — comparator-defined identity plus guaranteed logarithmic `add`, `remove` and `contains`.
+- [Oracle Java 21 — `Comparator`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html) — total-order and equality-consistency requirements.
+- [Oracle Java 21 — `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)) — checked `long` addition.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Compare ordered set with a lazy priority queue: state count, deletion support, asymptotic bounds and practical constants.
+2. Reconstruct one shortest path by assigning `parent[v]=u` only on strict improvement; define a tie rule if a particular equal-cost path is required.
+3. Count shortest paths: on equality, add route counts without replacing the distance state; use the problem's modulus and confirm zero-weight-cycle semantics.
+4. Multi-source Dijkstra: seed every distinct source at distance `0`; the distance-then-vertex comparator retains all of them.
+5. Target-only query: stop when the target is polled, because that event settles its shortest distance.
+6. Integer weights in `{0,1}`: use 0-1 BFS and a deque for `O(V+E)` time. A DAG permits topological relaxation; negative edges require Bellman-Ford or another compatible algorithm.
+7. Dynamic edge updates: one completed Dijkstra run is not automatically reusable. Decreases and insertions may invalidate a whole settled region; choose a dynamic shortest-path method only when update/query volume justifies it.
 
 [↑ Back to Index](#navigation-and-index)
 
