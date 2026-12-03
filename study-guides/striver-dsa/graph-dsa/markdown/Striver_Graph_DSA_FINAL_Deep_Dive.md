@@ -4855,21 +4855,24 @@ The selected G-27 source establishes weighted-DAG single-source distances, negat
 ---
 
 <a id="g-28-shortest-path-in-unit-weight-graph"></a>
-## G-28. Shortest Path in Unit-Weight Graph
+## G-28. Shortest Path in an Undirected Unit-Weight Graph
 
 [← G-27](#g-27-shortest-path-in-a-dag) · [Index](#navigation-and-index) · [G-29 →](#g-29-word-ladder-i)
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Shortest Path in Unit-Weight Graph. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `V` vertices numbered `0..V-1`, undirected unit-weight edges `[u,v]`, and a source, return the minimum **number of edges** from the source to every vertex. Return `-1` exactly when no source-to-vertex path exists. This is single-source, all-destinations distance—not traversal order, one destination, a weighted problem, or an all-components sweep.
 
-### Three requirement-clarifying examples
+The repository method `unitWeightDistances(V, edges, source)` requires `V > 0`, validates the source and every two-endpoint row, accepts self-loops and parallel undirected edges, and never mutates the caller's edge array. Edge order may change which equal-length parent BFS would choose, but it cannot change the returned distances. The common Take U Forward practice version fixes the source at `0`; accepting an explicit source makes that hidden judge assumption visible.
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Input | Result | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `V=9, source=0, edges=[[0,1],[0,3],[1,2],[3,4],[4,5],[2,6],[5,6],[6,7],[6,8],[7,8]]` | `[0,1,2,1,2,3,3,4,4]` | competing routes are resolved by BFS layers |
+| 2 | `V=4, source=3, edges=[[0,3],[1,3]]` | `[1,1,-1,0]` | nonzero source and an unreachable vertex |
+| 3 | `V=6, source=0, edges=[[0,0],[0,1],[0,1],[1,2],[2,3],[1,3],[4,5]]` | `[0,1,2,2,-1,-1]` | self-loops and parallel edges do not reschedule a discovered vertex |
+| 4 | `V=7, source=4, edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[1,5],[5,6]]` | `[3,2,2,1,0,1,2]` | the visually longer-numbered direction is irrelevant in an undirected graph |
 
 ### Pattern recognition
 
@@ -4879,71 +4882,141 @@ The selected G-27 source establishes weighted-DAG single-source distances, negat
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every simple path from the source and keep the minimum edge count reaching each vertex. Cycles make unrestricted walk enumeration infinite; even after forbidding repeated vertices, a dense graph can contain exponentially many simple paths. A repeated relaxation baseline also works because every edge has cost one, but it can rescan all edges up to `V-1` times. Both baselines repeat work that BFS's distance layers make final at first discovery.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Build both adjacency directions for every input row. Do not deduplicate: self-loops and parallel edges are valid and harmless under the discovery guard.
+2. Fill `distance` with `-1`; set only `distance[source]=0` and enqueue the source.
+3. Remove from the front. For each neighbor still at `-1`, assign `distance[neighbor]=distance[current]+1` **before** adding it to the back.
+4. When the queue empties, every reached vertex has its shortest edge count and every remaining `-1` is outside the source component.
+
+**Layer invariant:** just before the first vertex at distance `d+1` is removed, every reachable vertex at distance at most `d` has already been discovered, and no vertex with distance greater than `d+1` has been discovered. Every new neighbor of a distance-`d` vertex therefore has a path of length `d+1`; if a shorter path existed, its predecessor would belong to an earlier layer and would already have discovered it.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Example 1 has distance rings `L0={0}`, `L1={1,3}`, `L2={2,4}`, `L3={6,5}`, `L4={7,8}`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+graph LR
+    N0["0 · d=0"] --- N1["1 · d=1"]
+    N0 --- N3["3 · d=1"]
+    N1 --- N2["2 · d=2"]
+    N3 --- N4["4 · d=2"]
+    N2 --- N6["6 · d=3"]
+    N4 --- N5["5 · d=3"]
+    N5 --- N6
+    N6 --- N7["7 · d=4"]
+    N6 --- N8["8 · d=4"]
+    N7 --- N8
+```
+
+| Pop | Queue after pop | Newly accepted neighbors | Queue after enqueue | Distance changes |
+|---:|---|---|---|---|
+| start | — | source `0` | `[0]` | `d[0]=0` |
+| `0` | `[]` | `1,3` | `[1,3]` | `d[1]=d[3]=1` |
+| `1` | `[3]` | `2` | `[3,2]` | `d[2]=2` |
+| `3` | `[2]` | `4` | `[2,4]` | `d[4]=2` |
+| `2` | `[4]` | `6` | `[4,6]` | `d[6]=3` |
+| `4` | `[6]` | `5` | `[6,5]` | `d[5]=3` |
+| `6` | `[5]` | `7,8`; `5` is already claimed | `[5,7,8]` | `d[7]=d[8]=4` |
+| `5,7,8` | drains to `[]` | none | `[]` | unchanged |
+
+The edge `5-6` demonstrates the invariant doing real work: although `5` is still queued when `6` is processed, it already owns distance `3`. The discovery-time assignment prevents a duplicate queue entry and preserves the first-discovery proof.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int[] unitWeightDistances(int vertices, int[][] edges, int source) {
+    if (vertices <= 0 || edges == null || source < 0 || source >= vertices) {
+        throw new IllegalArgumentException("invalid graph/source");
+    }
+    List<List<Integer>> graph = new ArrayList<>(vertices);
+    for (int vertex = 0; vertex < vertices; vertex++) graph.add(new ArrayList<>());
+    for (int[] edge : edges) {
+        if (edge == null || edge.length != 2
+                || edge[0] < 0 || edge[0] >= vertices
+                || edge[1] < 0 || edge[1] >= vertices) {
+            throw new IllegalArgumentException("edge must be [u,v] inside 0..V-1");
+        }
+        graph.get(edge[0]).add(edge[1]);
+        graph.get(edge[1]).add(edge[0]);
+    }
+
+    int[] distance = new int[vertices];
+    Arrays.fill(distance, -1);
+    Deque<Integer> queue = new ArrayDeque<>();
+    distance[source] = 0;
+    queue.addLast(source);
+    while (!queue.isEmpty()) {
+        int vertex = queue.removeFirst();
+        for (int neighbor : graph.get(vertex)) {
+            if (distance[neighbor] != -1) continue;
+            distance[neighbor] = distance[vertex] + 1;
+            queue.addLast(neighbor);
+        }
+    }
+    return distance;
+}
 ```
+
+Executable checks: [`GraphUnitWeightShortestPathContracts.java`](../java/GraphUnitWeightShortestPathContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`distance[neighbor] = distance[vertex] + 1` must occur **before** `queue.addLast(neighbor)`. The distance array is both answer and visited state: claiming a vertex at enqueue time guarantees one queue entry. Marking at dequeue time lets two parents in the same layer enqueue it repeatedly and destroys the clean “queue contains discovered, not-yet-processed vertices” invariant.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. Initially the source is the only discovered vertex, with exact distance `0`.
+2. FIFO order processes all distance-`d` vertices before any distance-`d+1` vertex.
+3. When an unseen neighbor is discovered from `u`, the edge gives a path of length `distance[u]+1`.
+4. A shorter path to that neighbor would end at a vertex from an earlier layer; that predecessor would already have discovered it. Therefore first discovery is shortest.
+5. Discovery-time assignment prevents later equal-or-longer routes from changing or rescheduling the vertex, while still scanning all its incident edges once when popped.
+6. Every vertex connected to the source has some finite shortest path; induction along that path discovers it. A vertex left at `-1` therefore has no source path.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- One vertex and no edges returns `[0]`; other valid vertices in an edgeless graph remain `-1`.
+- A self-loop returns to an already discovered vertex. Parallel edges repeat a constant-time check but do not create duplicate queue entries.
+- Disconnected components outside the source component remain `-1`; there is no outer component loop.
+- Any valid vertex may be the source. Do not silently hard-code `0` outside a judge adapter.
+- Each input row is one undirected edge, so both adjacency directions are required—even if the row order happens to point toward the source.
+- The result depends on connectivity and edge count, not adjacency order. Only a separately requested parent/path tie-break would need deterministic neighbor ordering.
+- The caller retains ownership of `edges`; validation and adjacency construction read it without sorting or rewriting it.
+- Reject null edges, row widths other than two, invalid endpoints, nonpositive `V`, and invalid sources.
+- An `int` distance is safe: a shortest simple path in a `V`-vertex unweighted graph uses at most `V-1` edges.
+- If costs stop being equal, first-discovery BFS is no longer justified; choose 0-1 BFS, Dijkstra, Bellman–Ford, or DAG relaxation from the weight contract.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Building adjacency costs `O(V+E)` and stores two entries per edge occurrence. Discovery-time marking enqueues each vertex at most once; popping vertices scans each stored adjacency entry once, including parallel edges and the two stored entries of a self-loop. Total time is `O(V+E)`. Adjacency uses `O(V+E)` space, while distance and queue use `O(V)`; the returned distance array is output.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[v] != -1` is the memoized fact “the shortest layer for `v` is already known.” Equal edge costs make that fact final on first discovery, so no heap, repeated relaxation, or separate visited array is needed.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected G-28 source supplies the all-destinations unit-weight contract, two compact examples and the FIFO warning. Three earlier Markdown editions and the parsed DOCX repeat the same Q2 layer diagram, enqueue-time distance assignment and three-row trace. This card retains that useful invariant without copying an older guide or creating a duplicate; the exact ownership/validation contract, four adversarial examples, proof, certificate checks and independent randomized oracle are repository additions.
+
+- [Take U Forward practice — Shortest path in an undirected graph with unit weights](https://takeuforward.org/practice/dsa/shortest-path-in-undirected-graph-with-unit-weights) — full-array source-`0` judge contract, official sample and `-1` unreachable convention.
+- [Take U Forward — Shortest Path in an Unweighted Undirected Graph Using BFS](https://takeuforward.org/blogs/data-structure-and-algorithm/shortest-path-in-an-unweighted-undirected-graph-using-bfs) — explicit-source formulation and level-order argument.
+- [GeeksforGeeks — Shortest Path in an Undirected and Unweighted Graph](https://www.geeksforgeeks.org/dsa/shortest-path-in-undirected-graph-having-unit-distance/) — independently maintained single-destination variant and exponential simple-path baseline.
+- [Princeton Algorithms 4/e — `BreadthFirstPaths`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/BreadthFirstPaths.html) — independent undirected shortest-edge-count implementation and `Theta(V+E)` construction bound.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque with amortized constant-time queue-end operations.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Reconstruct one shortest path: store `parent[v]=u` on first discovery, then walk backward from the target.
+2. Count shortest paths: keep `ways`; first discovery copies the parent's count, while an edge satisfying `distance[v]==distance[u]+1` adds another shortest-route count.
+3. Multiple sources: initialize each source to distance `0` and enqueue each once; the same proof finds distance to the nearest source.
+4. Stop at one destination: return when the destination is first discovered (or popped); the layer invariant proves optimality.
+5. Directed unit edges: store only `u→v`; the BFS proof is unchanged for source-reachable directed paths.
+6. Repeated queries: reuse immutable adjacency. Run BFS per source, cache selected source rows, or precompute all pairs only when graph size/query volume justifies `O(V(V+E))` work and `O(V²)` space.
+7. Return lexicographically smallest shortest path: sort adjacency or use an explicit tie rule; distance alone does not need that cost.
 
 [↑ Back to Index](#navigation-and-index)
 
