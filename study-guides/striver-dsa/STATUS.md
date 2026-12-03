@@ -875,4 +875,12 @@ Only G-25 at selected source lines 1387–1437 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **146**: 27 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-26 at source lines 1438–1488. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-26 Alien Dictionary enrichment — 2026-12-03 ET
+
+Only G-26 at selected source lines 1438–1488 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now fixes the exact `K`-symbol contract, adjacent first-difference inference, invalid-prefix rejection, unique-edge indegrees, isolated-symbol coverage, read-only ownership, cycle rejection and lexicographically smallest deterministic output. Four examples cover the official dictionary, an invalid prefix, an inferred cycle and absent symbols; an exact indegree/heap trace and dependency diagram expose why only the first difference creates an edge. Current Take U Forward, GeeksforGeeks and Oracle Java 21 references were verified on 2026-12-03. The older editions' useful compact Kahn pattern and edge-deduplication warning were retained, but their terse implementation was not copied or duplicated.
+
+`GraphAlienDictionaryContracts.java` passed 20 deterministic groups, a 50,000-word duplicate stress case, 20,000 seeded dictionaries and 80,000 exhaustive-permutation, certificate, nonmutation and duplicate-word checks under OpenJDK 21 source-file launch. All twenty-six Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 447,240-byte canonical Markdown at SHA-256 `c88087ab6904f25053627e5a49d90494724a67b4bcd42a1c073966b65365c127`; validation found 56 unique explicit anchors, 226 balanced fence markers, twenty-eight Mermaid sources, twenty-six resolved relative links, three script elements and parseable inline JavaScript. A second build was byte-identical. The deterministic synchronized HTML is 464,544 bytes at SHA-256 `4afe23179bf9b9969d8f164722d9b56ebd120c6610f85d0b35c6e5bdc6ccad74`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **145**: 26 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-27 at source lines 1489–1539. The selected source, wider intake and placeholder backlog remain incomplete.
+
 

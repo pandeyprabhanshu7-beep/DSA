@@ -4498,89 +4498,176 @@ The selected G-25 source establishes reverse-graph/Kahn as the official lesson b
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Alien Dictionary. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+You receive `words`, already sorted by an unknown alphabet, and `alphabetSize = K`. The symbols are exactly `'a'` through `'a' + K - 1`. Return all `K` symbols in an order consistent with the dictionary, or `""` when the observed ordering is impossible. The judge accepts any valid order; this guide uses the lexicographically smallest valid order so examples and tests are reproducible.
 
-### Three requirement-clarifying examples
+Two adjacent words reveal at most one fact. At their first different position, `left[i]` must precede `right[i]`; later characters reveal nothing because lexicographic comparison has already been decided. If every compared character is equal but the left word is longer, the dictionary is impossible: a longer word cannot precede its own prefix. Symbols absent from every word are still part of the `K`-symbol alphabet and must appear in the result.
 
-| # | Input / setup | Output / observation | Why it matters |
+The repository method `alienOrder(String[] words, int alphabetSize)` validates non-null words, `0 <= K <= 26`, and characters inside the declared alphabet. It does not mutate the input. `K = 0` with only empty words is a documented repository extension and returns `""`; the normal Take U Forward contract uses `1 <= K <= 26`.
+
+### Four requirement-clarifying examples
+
+| # | Input | Deterministic output | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `words=[baa, abcd, abca, cab, cad], K=4` | `bdac` | adjacent first differences produce `b→a`, `d→a`, `a→c`, `b→d` |
+| 2 | `words=[abc, ab], K=3` | `""` | invalid prefix must be rejected before topological sorting |
+| 3 | `words=[ab, bc, ca, aa], K=3` | `""` | inferred constraints `a→b→c→a` form a cycle |
+| 4 | `words=[aa, ab], K=4` | `abcd` | `c` and `d` are isolated but still belong in the answer |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** Build a character dependency graph, then topologically order it.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** Adjacent words define only the first-difference edge. A valid alien alphabet is exactly a topological order of all `K` symbols, provided no prefix contradiction exists.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Try every permutation of the `K` symbols, rank each symbol under that permutation, and check whether every adjacent pair is sorted. This is an excellent independent oracle for small `K`, but costs `O(K! · S)`, where `S` is the total number of compared characters. The executable companion uses precisely this exhaustive oracle for randomized alphabets of at most six symbols.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Create one vertex for every symbol `0..K-1`, including symbols never seen in a word.
+2. Compare only adjacent words. Scan to their first difference and add `leftChar → rightChar`. If no difference exists and the left word is longer, return `""`.
+3. Store outgoing neighbors in sets. The same precedence can be inferred more than once; increment indegree only when an edge is newly inserted.
+4. Seed a min-heap with every zero-indegree symbol. Repeatedly remove the smallest ready symbol, append it, and decrement each unique successor's indegree.
+5. If exactly `K` symbols were removed, the result is a valid—and, because of the heap, lexicographically smallest—topological order. Otherwise a directed cycle remains, so return `""`.
+
+**Loop invariant:** before every heap removal, the output contains exactly the already-removed vertices in a valid prefix, each stored indegree counts incoming edges from vertices not yet removed, and the heap contains every and only unremoved zero-indegree vertex. Removing any heap member is safe; choosing the smallest gives the smallest possible next character without sacrificing feasibility.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+For `[baa, abcd, abca, cab, cad]`, compare only adjacent pairs:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Pair | First difference | New edge | Indegrees `(a,b,c,d)` after insertion |
+|---|---|---|---|
+| `baa / abcd` | `b / a` | `b→a` | `(1,0,0,0)` |
+| `abcd / abca` | `d / a` | `d→a` | `(2,0,0,0)` |
+| `abca / cab` | `a / c` | `a→c` | `(2,0,1,0)` |
+| `cab / cad` | `b / d` | `b→d` | `(2,0,1,1)` |
+
+```mermaid
+graph LR
+    B["b"] --> A["a"]
+    B --> D["d"]
+    D --> A
+    A --> C["c"]
+```
+
+The heap trace makes the indegree invariant visible:
+
+| Step | Heap before pop | Pop/output | Indegree changes | Heap after updates |
+|---:|---|---|---|---|
+| 0 | `[b]` | — | initial indegrees `a=2,b=0,c=1,d=1` | `[b]` |
+| 1 | `[b]` | `b` | `a:2→1`, `d:1→0` | `[d]` |
+| 2 | `[d]` | `bd` | `a:1→0` | `[a]` |
+| 3 | `[a]` | `bda` | `c:1→0` | `[c]` |
+| 4 | `[c]` | `bdac` | none | `[]` |
+
+All four symbols were removed, so `bdac` is valid. In the cycle example no symbol initially has indegree zero, the heap is empty, and processed count `0 < K`; in the prefix example graph construction rejects the input before this phase.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static String alienOrder(String[] words, int alphabetSize) {
+    if (words == null || alphabetSize < 0 || alphabetSize > 26) {
+        throw new IllegalArgumentException("invalid dictionary/alphabet");
+    }
+
+    List<Set<Integer>> graph = new ArrayList<>(alphabetSize);
+    for (int symbol = 0; symbol < alphabetSize; symbol++) graph.add(new HashSet<>());
+    for (String word : words) {
+        if (word == null) throw new IllegalArgumentException("null word");
+        for (int i = 0; i < word.length(); i++) {
+            int symbol = word.charAt(i) - 'a';
+            if (symbol < 0 || symbol >= alphabetSize) {
+                throw new IllegalArgumentException("symbol outside alphabet");
+            }
+        }
+    }
+
+    int[] indegree = new int[alphabetSize];
+    for (int pair = 0; pair + 1 < words.length; pair++) {
+        String left = words[pair], right = words[pair + 1];
+        int limit = Math.min(left.length(), right.length());
+        int index = 0;
+        while (index < limit && left.charAt(index) == right.charAt(index)) index++;
+        if (index == limit) {
+            if (left.length() > right.length()) return "";
+            continue;
+        }
+        int from = left.charAt(index) - 'a';
+        int to = right.charAt(index) - 'a';
+        if (graph.get(from).add(to)) indegree[to]++; // count a unique edge once
+    }
+
+    PriorityQueue<Integer> ready = new PriorityQueue<>();
+    for (int symbol = 0; symbol < alphabetSize; symbol++) {
+        if (indegree[symbol] == 0) ready.add(symbol);
+    }
+    StringBuilder order = new StringBuilder(alphabetSize);
+    while (!ready.isEmpty()) {
+        int symbol = ready.remove();
+        order.append((char) ('a' + symbol));
+        for (int next : graph.get(symbol)) {
+            if (--indegree[next] == 0) ready.add(next);
+        }
+    }
+    return order.length() == alphabetSize ? order.toString() : "";
+}
 ```
+
+Executable checks: [`GraphAlienDictionaryContracts.java`](../java/GraphAlienDictionaryContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (graph.get(from).add(to)) indegree[to]++;` couples the adjacency set and indegree. Without the `add` result guard, repeated evidence for the same edge increments indegree several times but the set emits that edge once; the successor may then never reach zero and a valid dictionary is falsely reported cyclic.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Edge soundness:** lexicographic order of an adjacent pair is decided by its first differing characters, so every inserted edge is necessary. A prefix contradiction is impossible under every alphabet.
+2. **Edge sufficiency:** if all adjacent pairs satisfy their first-difference edge (or valid prefix relation), transitivity makes the whole list sorted; nonadjacent comparisons add no required constraint.
+3. **Kahn invariant:** the heap contains exactly unprocessed vertices with no remaining predecessor. Removing one preserves every emitted precedence; deleting its outgoing edges makes precisely the newly eligible vertices ready.
+4. **Success:** processing all `K` vertices yields a topological order satisfying every inferred edge and includes isolated symbols.
+5. **Failure:** if fewer than `K` vertices are processed, every remaining vertex has a remaining predecessor. Following predecessors in a finite graph reaches a cycle, so no alphabet can satisfy all constraints.
+6. **Lexicographic minimality:** at each position the heap exposes all feasible next vertices. Choosing its minimum is no larger than the next symbol of any other valid completion; induction gives the smallest valid full order.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty dictionary: there are no constraints, so deterministic output is all `K` symbols in normal order.
+- One or repeated word: again no new constraints; repeated words are legal.
+- Prefixes: `ab` before `abc` is legal; `abc` before `ab` is immediately invalid.
+- Duplicate inferred edge: `[aa, ab, ba, bb]` infers `a→b` repeatedly; indegree must still be one.
+- Cycle: valid pairwise comparisons can collectively imply an impossible alphabet.
+- Isolated/absent symbols: initialize all `K` vertices, not only symbols observed in `words`.
+- Ownership: the method reads but never sorts or rewrites the caller's array.
+- Validation: reject null words, `K > 26`, and characters outside `'a'..'a'+K-1`.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Let `S` be the total characters examined while comparing adjacent words, `K` the alphabet size, and `E` the number of unique inferred edges. Validation scans all input characters. Graph construction costs `O(S)` expected time with hash sets. Heap-based Kahn processing costs `O((K+E) log K)` in the conservative bound (`E` indegree updates and at most `K` heap insertions/removals); because `K <= 26`, this is effectively linear in the input. Space is `O(K+E)` plus the returned string.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems to memoize. The reusable state is the graph itself: its adjacency sets compress repeated evidence into one edge, and indegrees summarize how many unsatisfied prerequisites remain.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** PAIR → FIRST DIFFERENCE → EDGE; PREFIX/CYCLE → EMPTY.
+
+### Source consolidation and current primary references
+
+The selected G-26 source supplies the adjacent-word/first-difference contract, two examples and the prefix warning. Three earlier Markdown editions and the parsed DOCX repeat a compact Kahn implementation and the `wrt / wrf / er / ett / rftt` example. This card retains their useful edge-deduplication, isolated-symbol and cycle checks, but does not copy the older terse guide or create a duplicate. The exhaustive oracle, deterministic min-heap contract, proofs and adversarial checks are repository additions.
+
+- [Take U Forward — Alien Dictionary, Topological Sort (G-26)](https://takeuforward.org/data-structure/alien-dictionary-topological-sort-g-26) — official lesson and graph reduction.
+- [Take U Forward practice — Alien Dictionary](https://takeuforward.org/practice/dsa/alient-dictionary) — `N` sorted words, `K` starting symbols and `1 <= K <= 26` judge contract.
+- [GeeksforGeeks practice — Alien Dictionary](https://www.geeksforgeeks.org/problems/alien-dictionary/1) — first-difference ordering rule and validity-oriented judge contract.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — natural-order heap used for deterministic ready-symbol selection.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return any valid order: replace the min-heap with a FIFO queue and keep the same correctness proof, but output is no longer canonical.
+2. Return all valid alphabets or count them: backtrack over the current zero-indegree set, undoing indegrees; worst-case output is factorial.
+3. Determine uniqueness: during Kahn processing, the order is unique exactly when the ready set always contains one symbol.
+4. Explain why comparing every pair is unnecessary: sortedness is a local adjacent relation, and adjacent consistency implies global consistency.
+5. Support arbitrary Unicode symbols: coordinate-compress observed symbols and explicitly supply the full alphabet so absent symbols are not unknowable.
+6. Stream new words: each new adjacent pair can add an edge, but incremental cycle detection/topological maintenance is more involved than rebuilding for a bounded alphabet.
 
 [↑ Back to Index](#navigation-and-index)
 
