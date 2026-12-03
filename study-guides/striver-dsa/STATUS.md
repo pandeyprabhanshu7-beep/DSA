@@ -883,4 +883,12 @@ Only G-26 at selected source lines 1438–1488 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **145**: 26 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-27 at source lines 1489–1539. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-27 Shortest Path in a DAG enrichment — 2026-12-03 ET
+
+Only G-27 at selected source lines 1489–1539 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions. The accessible parsed DOCX did not expose a matching section. The canonical card now fixes weighted directed-DAG semantics, arbitrary-source support, exact unreachable state, negative/zero/parallel-edge behavior, read-only ownership, whole-graph cycle rejection and checked `long` arithmetic. Four examples cover a competing-path improvement, the six-vertex course example, negative weights and an unreachable negative component; an exact topological-relaxation trace and weighted dependency diagram expose why every predecessor is final before its destination is processed. Current Take U Forward, GeeksforGeeks, Princeton Algorithms 4/e and Oracle Java 21 references were verified on 2026-12-03. The older editions' compact relaxation loop and partial `A→B→C→D` trace were retained without creating a duplicate guide.
+
+`GraphDagShortestPathContracts.java` passed 20 deterministic groups, a 50,000-vertex chain, 20,000 seeded DAGs and 80,000 Bellman–Ford, exhaustive-path, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All twenty-seven Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 454,862-byte canonical Markdown at SHA-256 `7e12bee0e98210285d8725912f52818aa04c393faeaa8194a3d8668db57afd74`; validation found 56 unique explicit anchors, 228 balanced fence markers, twenty-nine Mermaid sources, twenty-seven resolved relative links, three script elements and parseable inline JavaScript. A second build was byte-identical. The deterministic synchronized HTML is 472,284 bytes at SHA-256 `ce4f9e9a76f4221b9b7d6307a5c56843db186e79cffe254e71338d09e688ee4f`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **144**: 25 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-28 at source lines 1540–1590. The selected source, wider intake and placeholder backlog remain incomplete.
+
 

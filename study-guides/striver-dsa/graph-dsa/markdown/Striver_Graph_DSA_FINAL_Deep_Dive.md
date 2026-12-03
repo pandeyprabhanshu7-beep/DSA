@@ -4680,89 +4680,175 @@ The selected G-26 source supplies the adjacent-word/first-difference contract, t
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Shortest Path in a DAG. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `V` vertices `0..V-1`, weighted directed edges `[from, to, weight]`, and a source, return the minimum path weight from the source to every vertex. The input must be a **directed acyclic graph**. Edge weights may be positive, zero, or negative: negative edges are safe here because a DAG has no cycle to revisit indefinitely.
 
-### Three requirement-clarifying examples
+The common Take U Forward/GeeksforGeeks judge fixes the source at `0` and prints `-1` for unreachable vertices. The repository method is deliberately more explicit: `dagShortestPaths(V, edges, source)` accepts any valid source and returns `Long.MAX_VALUE` for unreachable vertices, preserving the distinction between “unreachable” and a legitimate shortest distance of `-1`. A thin judge adapter can map only the sentinel to `-1`.
 
-| # | Input / setup | Output / observation | Why it matters |
+The method requires `V > 0`, validates every edge row and endpoint, rejects any cycle (even in a component unreachable from the source), does not mutate `edges`, and uses `long` distances plus checked addition.
+
+### Four requirement-clarifying examples
+
+| # | Input | Repository result | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `V=3, source=0, edges=[[0,1,2],[0,2,1],[2,1,-1]]` | `[0,0,1]` | a later topological predecessor improves vertex `1` |
+| 2 | `V=6, source=0, edges=[[0,1,2],[0,4,1],[4,5,4],[4,2,2],[1,2,3],[2,3,6],[5,3,1]]` | `[0,2,3,6,1,5]` | one forward topological pass resolves competing paths |
+| 3 | `V=4, source=0, edges=[[0,1,4],[0,2,5],[1,2,-2],[2,3,3]]` | `[0,4,2,5]` | negative edges need neither Dijkstra nor repeated passes in a DAG |
+| 4 | `V=5, source=1, edges=[[1,3,2],[0,2,-7],[2,4,1]]` | `[∞,0,∞,2,∞]` | unreachable negative edges must not be relaxed from infinity |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** Topological dynamic programming / ordered edge relaxation.
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** In topological order, every possible predecessor of `u` has already offered its best path before `u` sends distances forward. That is why each edge needs only one relaxation.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every directed path starting at the source, accumulate its weight, and keep the minimum total reaching each vertex. A DAG makes this finite, but the number of source-to-target paths can still be exponential (a layered DAG can double the path count at each layer). Bellman–Ford is a better general baseline at `O(VE)`, yet it repeats edge scans that acyclicity lets us avoid.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Build directed adjacency lists and indegrees from every edge occurrence. Parallel edges are legal and are counted/decremented consistently.
+2. Run Kahn's algorithm over **all** vertices to produce a topological order. If fewer than `V` vertices are removed, reject the input because it is not a DAG.
+3. Initialize every distance to `UNREACHABLE = Long.MAX_VALUE`, then set `distance[source] = 0`.
+4. Scan vertices once in topological order. Skip an unreachable vertex. For each outgoing edge `u→v(w)`, compute `candidate = distance[u] + w` with `Math.addExact`; if it is smaller, assign it to `distance[v]`.
+
+**Relaxation invariant:** immediately before topological vertex `u` is processed, `distance[u]` is the minimum weight of every source-to-`u` path. Any such path ends at a predecessor of `u`, and all predecessors occur earlier in topological order. After relaxing `u`'s outgoing edges, every path whose final processed internal vertex is `u` has been represented in its destination's best-known value.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+For Example 2, Kahn's algorithm can produce `[0,1,4,5,2,3]`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+graph TD
+    N0["0"] -->|"2"| N1["1"]
+    N0 -->|"1"| N4["4"]
+    N1 -->|"3"| N2["2"]
+    N4 -->|"2"| N2
+    N4 -->|"4"| N5["5"]
+    N2 -->|"6"| N3["3"]
+    N5 -->|"1"| N3
+```
+
+| Topological vertex | Distance before | Relaxations | Distance state `(0..5)` after |
+|---:|---:|---|---|
+| start | — | `d[0]=0` | `[0,∞,∞,∞,∞,∞]` |
+| `0` | `0` | `1:∞→2`, `4:∞→1` | `[0,2,∞,∞,1,∞]` |
+| `1` | `2` | `2:∞→5` | `[0,2,5,∞,1,∞]` |
+| `4` | `1` | `5:∞→5`, `2:5→3` | `[0,2,3,∞,1,5]` |
+| `5` | `5` | `3:∞→6` | `[0,2,3,6,1,5]` |
+| `2` | `3` | candidate `9` does not improve `3=6` | `[0,2,3,6,1,5]` |
+| `3` | `6` | no outgoing edges | `[0,2,3,6,1,5]` |
+
+Example 4 explains the infinity guard: vertices `0` and `2` occur in the topological order, but they are unreachable from source `1`. Relaxing `∞ + (-7)` would create nonsense or overflow; skipping them leaves vertices `0,2,4` unreachable.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static final long UNREACHABLE = Long.MAX_VALUE;
+record Edge(int to, long weight) {}
+
+static long[] dagShortestPaths(int vertices, long[][] edges, int source) {
+    if (vertices <= 0 || source < 0 || source >= vertices || edges == null) {
+        throw new IllegalArgumentException("invalid graph/source");
+    }
+    List<List<Edge>> graph = new ArrayList<>(vertices);
+    for (int vertex = 0; vertex < vertices; vertex++) graph.add(new ArrayList<>());
+    int[] indegree = new int[vertices];
+    for (long[] row : edges) {
+        if (row == null || row.length != 3
+                || row[0] < 0 || row[0] >= vertices
+                || row[1] < 0 || row[1] >= vertices) {
+            throw new IllegalArgumentException("edge must be [from,to,weight]");
+        }
+        int from = (int) row[0], to = (int) row[1];
+        graph.get(from).add(new Edge(to, row[2]));
+        indegree[to]++;
+    }
+
+    Deque<Integer> ready = new ArrayDeque<>();
+    for (int vertex = 0; vertex < vertices; vertex++) {
+        if (indegree[vertex] == 0) ready.addLast(vertex);
+    }
+    int[] order = new int[vertices];
+    int count = 0;
+    while (!ready.isEmpty()) {
+        int vertex = ready.removeFirst();
+        order[count++] = vertex;
+        for (Edge edge : graph.get(vertex)) {
+            if (--indegree[edge.to()] == 0) ready.addLast(edge.to());
+        }
+    }
+    if (count != vertices) throw new IllegalArgumentException("graph must be acyclic");
+
+    long[] distance = new long[vertices];
+    Arrays.fill(distance, UNREACHABLE);
+    distance[source] = 0;
+    for (int vertex : order) {
+        if (distance[vertex] == UNREACHABLE) continue;
+        for (Edge edge : graph.get(vertex)) {
+            long candidate = Math.addExact(distance[vertex], edge.weight());
+            if (candidate < distance[edge.to()]) distance[edge.to()] = candidate;
+        }
+    }
+    return distance;
+}
 ```
+
+Executable checks: [`GraphDagShortestPathContracts.java`](../java/GraphDagShortestPathContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (distance[vertex] == UNREACHABLE) continue;` is part of correctness, not merely an optimization. Without it, adding an edge weight to the sentinel can overflow or turn an unreachable vertex into a fake reachable path. The next key line is the strict improvement assignment; equality need not reschedule anything because each vertex is processed only after all predecessors.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. A topological order places every edge's source before its destination.
+2. The source has correct distance `0`; an unreachable earlier vertex is skipped, so it cannot invent a path.
+3. Assume all vertices before `u` have final shortest distances. Every source-to-`u` path ends with an edge `p→u`, and `p` appears earlier, so relaxing all earlier predecessors has considered every possible final edge into `u`. Thus `distance[u]` is final when `u` is reached.
+4. Relaxing all outgoing edges from final `distance[u]` offers every path ending with `u→v` to `v`, preserving the induction hypothesis for later vertices.
+5. After the final vertex, every source-rooted path has been considered at its last edge; each reachable entry is minimal, and each sentinel has no source path.
+6. If Kahn removes fewer than `V` vertices, a directed cycle exists, so the required DAG precondition is false and the method rejects rather than returning a misleading partial answer.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- One vertex and no edges returns `[0]`.
+- Disconnected vertices stay `UNREACHABLE`; judge adapters alone convert that sentinel to `-1`.
+- A legitimate distance of `-1` remains distinguishable inside the repository contract.
+- Negative and zero weights are legal; cycles are not, even if the cycle is unreachable from the source.
+- Parallel edges are legal. Each occurrence participates in indegree accounting and relaxation; the lighter route wins naturally.
+- Nonzero source is supported; do not assume vertex `0` unless using the judge adapter.
+- The input edge array is read-only and may arrive in any order.
+- Use `long`; `Math.addExact` deliberately surfaces a path-sum overflow instead of wrapping silently.
+- Validate row width and endpoints before building adjacency.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Building adjacency and indegrees is `O(V+E)`. Kahn's pass removes every vertex once and scans every edge once; the distance pass again scans each vertex and edge once. Total time is `O(V+E)`, not `O(VE)`. Adjacency, order, indegree, queue, and distances use `O(V+E)` space; the returned distance array is part of the output.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[v]` is the dynamic-programming summary: it memoizes the best value over all source-to-`v` paths. Topological order ensures the summary is complete before it is used, eliminating recursive path re-enumeration and repeated global relaxation.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** DAG = ORDER ONCE, RELAX ONCE; NEVER RELAX FROM INFINITY.
+
+### Source consolidation and current primary references
+
+The selected G-27 source establishes weighted-DAG single-source distances, negative-edge support, unreachable conversion and the “skip infinity” warning. Three earlier Markdown editions contain the same compact relaxation loop and a partial `A→B→C→D` trace; they add no stronger separate guide. Their useful invariant is retained here, while the exact sentinel contract, cycle validation, checked arithmetic, proofs, adversarial examples and independent executable oracles are repository additions. The accessible parsed DOCX did not expose a matching G-27 section, so no material is attributed to it.
+
+- [Take U Forward — Shortest Path in a Directed Acyclic Graph (G-27)](https://takeuforward.org/data-structure/shortest-path-in-directed-acyclic-graph-topological-sort-g-27) — official lesson and topological-relaxation method.
+- [Take U Forward practice — Shortest Path in DAG](https://takeuforward.org/practice/dsa/shortest-path-in-dag) — judge edge format and source-`0` contract.
+- [GeeksforGeeks practice — Shortest Path in Directed Acyclic Graph](https://www.geeksforgeeks.org/problems/shortest-path-in-undirected-graph/1) — `0..V-1`, `[u,v,wt]`, source `0`, and unreachable-result convention.
+- [Princeton Algorithms 4/e — `AcyclicSP`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/AcyclicSP.html) — independent single-source DAG implementation supporting positive, negative, and zero weights plus infinity for unreachable vertices.
+- [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow contract used by the repository implementation.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Reconstruct one shortest path: store `parent[v]=u` whenever relaxation strictly improves `distance[v]`, then walk parents backward.
+2. Count shortest paths: on improvement replace the count; on equal candidate add the predecessor's count, using the same topological order.
+3. Find longest paths in a DAG: replace `min`/infinity with `max`/negative infinity; unlike general graphs, acyclicity keeps it linear.
+4. Multiple sources: initialize each source to zero before the relaxation pass, or add a zero-weight super-source.
+5. Many source queries: reuse adjacency and topological order, but reset and relax one distance array per source; all-pairs may justify a different tradeoff.
+6. If cycles are allowed, explain why one pass fails and choose Dijkstra for nonnegative weights or Bellman–Ford when negative edges may occur.
 
 [↑ Back to Index](#navigation-and-index)
 
