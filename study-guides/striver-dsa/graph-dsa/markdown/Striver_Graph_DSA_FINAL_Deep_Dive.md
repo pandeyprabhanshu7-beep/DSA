@@ -5387,15 +5387,20 @@ The selected G-30 source explicitly identifies this as the complete-path queue b
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Optimized Word Ladder II. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Return every shortest transformation sequence from `beginWord` to `endWord`, where each step changes exactly one lowercase letter and every word after the beginning belongs to the dictionary. Return `[]` when the target cannot be reached; sequence order is unspecified.
 
-### Three requirement-clarifying examples
+G-31 keeps G-30's output contract but changes the internal state. BFS queues each **word once at its shortest distance**, records every predecessor that reaches it at that same distance, and then backtracks through the resulting shortest-path DAG. It must not queue complete path copies again.
 
-| # | Input / setup | Output / observation | Why it matters |
+The repository method requires non-null, non-empty, equal-length lowercase ASCII words, accepts duplicate list entries by deduplicating them, and does not mutate the caller's list. Common judges require distinct endpoints and unique list entries; this guide's documented extension returns `[[beginWord]]` for equal endpoints even with an empty dictionary.
+
+### Four requirement-clarifying examples
+
+| # | Input | Result, in any order | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `hit → cog`, words `hot,dot,dog,lot,log,cog` | two length-5 ladders through `dot→dog` and `lot→log` | equal-distance parents of `cog` must both survive |
+| 2 | `aaa → bbb`, words `aab,aba,abb,bba,bbb` | three paths: through `aab→abb`, `aba→abb`, and `aba→bba` | one DAG node may have several parents and several routes may merge again at the target |
+| 3 | `hit → cog`, words `hot,dot,dog,lot,log` | `[]` | the target itself must be in the dictionary |
+| 4 | `same → same`, empty dictionary | `[[same]]` | repository extension for an already-complete sequence |
 
 ### Pattern recognition
 
@@ -5405,71 +5410,179 @@ The selected G-30 source explicitly identifies this as the complete-path queue b
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+G-30's correct baseline queues full paths. If many routes share a prefix or merge at the same word, each queue entry repeats the whole history. A dictionary word may therefore appear at the end of many different queued paths, so frontier memory can grow with the number of partial routes rather than the number of words.
+
+The optimized question is: **what is the minimum reusable history needed to reconstruct every answer?** For a word reached at shortest depth `d`, retain its distance and every predecessor at depth `d-1`; longer arrivals can never participate in a shortest target path.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Deduplicate the dictionary. Handle equal endpoints, then reject an absent target.
+2. Set `distance[beginWord]=0` and queue only `beginWord`.
+3. For a mutation `next` from a word at distance `d`:
+   - if `next` has no distance, assign `d+1`, record the current word as its first parent, and enqueue `next` once;
+   - if `distance[next] == d+1`, append the current word as another shortest parent but do **not** enqueue `next` again;
+   - otherwise ignore the edge because it goes sideways, backward, or reaches `next` too late.
+4. The first discovery of `endWord` fixes `targetDistance`. Continue processing every queued word at depth `targetDistance-1` so all target parents are captured; stop before expanding the target layer.
+5. Backtrack from target to beginning through `parents`, adding/removing one word around each recursive branch. Each root-to-target path in the reversed DAG becomes one answer.
+
+**BFS/DAG invariant:** every key in `distance` has its true shortest distance; `parents[v]` contains exactly the processed predecessors `u` with `distance[u]+1=distance[v]`. A word is queued only on first discovery, so repeated prefixes are stored as DAG edges rather than repeated lists.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Example 2 creates this shortest-path DAG:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+graph TD
+    AAA["aaa"] --> AAB["aab"]
+    AAA --> ABA["aba"]
+    AAB --> ABB["abb"]
+    ABA --> ABB
+    ABA --> BBA["bba"]
+    ABB --> BBB["bbb"]
+    BBA --> BBB
+```
+
+| BFS event | Distance action | Parent action | Queue consequence |
+|---|---|---|---|
+| start at `aaa` | `distance[aaa]=0` | none | enqueue `aaa` |
+| `aaa` generates `aab`,`aba` | assign both distance 1 | parent is `aaa` | enqueue each word once |
+| `aab` generates `abb` | assign distance 2 | `parents[abb]=[aab]` | enqueue `abb` |
+| `aba` also generates `abb` | known distance is the required 2 | append `aba` | do **not** enqueue `abb` again |
+| `aba` generates `bba` | assign distance 2 | `parents[bba]=[aba]` | enqueue `bba` |
+| `abb` then `bba` generate `bbb` | first assign distance 3, then confirm the same distance | `parents[bbb]=[abb,bba]` | enqueue target once; finish every depth-2 word |
+| backtrack from `bbb` | no distance changes | choose each parent recursively | emit three distinct length-4 ladders |
+
+The parent map stores seven shortest edges, not three complete paths with repeated copies of `aaa` and `aba`. The optimization becomes more valuable as the shortest-path DAG shares longer prefixes and suffixes.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<List<String>> findLadders(String beginWord, String endWord,
+                                      List<String> wordList) {
+    validateWords(beginWord, endWord, wordList);
+    List<List<String>> answers = new ArrayList<>();
+    if (beginWord.equals(endWord)) return List.of(List.of(beginWord));
+
+    Set<String> dictionary = new HashSet<>(wordList);
+    if (!dictionary.contains(endWord)) return answers;
+
+    Map<String, Integer> distance = new HashMap<>();
+    Map<String, List<String>> parents = new HashMap<>();
+    Deque<String> queue = new ArrayDeque<>();
+    distance.put(beginWord, 0);
+    queue.addLast(beginWord);
+    int targetDistance = Integer.MAX_VALUE;
+
+    while (!queue.isEmpty()) {
+        String word = queue.removeFirst();
+        int currentDistance = distance.get(word);
+        if (currentDistance >= targetDistance) break;
+        int nextDistance = currentDistance + 1;
+
+        char[] letters = word.toCharArray();
+        for (int position = 0; position < letters.length; position++) {
+            char original = letters[position];
+            for (char replacement = 'a'; replacement <= 'z'; replacement++) {
+                if (replacement == original) continue;
+                letters[position] = replacement;
+                String next = new String(letters);
+                if (!dictionary.contains(next)) continue;
+
+                Integer knownDistance = distance.get(next);
+                if (knownDistance == null) {
+                    distance.put(next, nextDistance);
+                    parents.computeIfAbsent(next, ignored -> new ArrayList<>()).add(word);
+                    queue.addLast(next);             // exactly once
+                    if (next.equals(endWord)) targetDistance = nextDistance;
+                } else if (knownDistance == nextDistance) {
+                    parents.computeIfAbsent(next, ignored -> new ArrayList<>()).add(word);
+                }
+            }
+            letters[position] = original;
+        }
+    }
+
+    if (targetDistance != Integer.MAX_VALUE) {
+        backtrack(endWord, beginWord, parents, new ArrayDeque<>(), answers);
+    }
+    return answers;
+}
+
+static void backtrack(String word, String beginWord,
+                      Map<String, List<String>> parents,
+                      Deque<String> path, List<List<String>> answers) {
+    path.addFirst(word);
+    if (word.equals(beginWord)) {
+        answers.add(List.copyOf(path));
+    } else {
+        for (String parent : parents.getOrDefault(word, List.of())) {
+            backtrack(parent, beginWord, parents, path, answers);
+        }
+    }
+    path.removeFirst();
+}
 ```
+
+Executable checks: [`GraphWordLadderOptimizedContracts.java`](../java/GraphWordLadderOptimizedContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`else if (knownDistance == nextDistance)` preserves an additional shortest parent without scheduling duplicate BFS work. Replacing it with `knownDistance != null` admits longer/backward edges and can create cycles; omitting it loses valid shortest sequences.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. The beginning has distance 0, and FIFO processing examines words in nondecreasing distance.
+2. First discovery of `v` from depth `d` assigns `d+1`; no unprocessed route can be shorter because every depth below `d` is already complete.
+3. Every later predecessor accepted for `v` has depth `d` and therefore creates another route of the same shortest length. All other arrivals are correctly rejected.
+4. When the target is first discovered at depth `K`, FIFO order guarantees every word at depth `K-1` is processed before any depth-`K` word is removed, so the complete shortest parent set of the target is recorded.
+5. Parent edges always reduce distance by exactly one when traversed backward; the recorded graph is acyclic and every backtracking branch reaches the beginning after exactly `K` steps.
+6. Thus backtracking emits only valid shortest ladders. Conversely, every shortest ladder uses only consecutive distance layers, so all of its edges were recorded and its branch is emitted.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Reject null, empty, unequal-length or non-lowercase inputs under this repository contract.
+- Handle equal endpoints before checking target membership; common judge constraints exclude this extension.
+- An absent or disconnected target returns `[]`. `beginWord` need not be in the dictionary.
+- Deduplicate dictionary entries internally and never mutate `wordList`.
+- Restore each mutated character before advancing to the next position; otherwise one edge may change multiple letters.
+- Queue a word only on first discovery, but keep every parent whose distance is exactly one smaller.
+- Finish the whole predecessor layer after finding the target. Stopping on first target discovery loses other shortest parents.
+- Backtracking state must be branch-local through add/recurse/remove. Store a snapshot such as `List.copyOf(path)` in the result.
+- Recursive enumeration can be deep and the number of answers can be large; output cost cannot be optimized away.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+Let `N` be the number of distinct dictionary words, `L` word length, `A=26`, `R` the number of words expanded before the target cutoff, `D` the number of retained shortest-parent edges, `K` the shortest sequence length and `S` the number of returned sequences.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Each reached word is queued at most once and generates `A·L` candidates. Constructing and hashing a Java length-`L` string costs `O(L)`, so BFS candidate work is `O(R·A·L²)` plus `O(D)` parent appends. Backtracking and copying answers costs `O(S·K)`, which is unavoidable output work.
+
+Dictionary character storage is `O(N·L)`; distances and queue use `O(R)` references/entries; the parent DAG uses `O(D)` references; recursion uses `O(K)`; returned output uses `O(S·K)`. Unlike G-30's `O(P·K)` queue of complete partial paths, the BFS frontier here is bounded by distinct reached words.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance` is the memo table that merges all equal word states while preserving the only future-relevant fact: shortest depth. `parents` retains the alternative histories required for output without copying their common prefixes through BFS. For repeated queries over one immutable dictionary, a wildcard-pattern index can memoize neighbor lookup; distances and parents remain per query.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected G-31 source explicitly requires BFS distances/parents plus DFS backtracking. The three earlier Markdown editions and parsed DOCX independently supply the same shortest-path-DAG invariant and equal-parent warning; their useful implementation pattern is consolidated here rather than creating another guide or leaking it backward into G-30. The exact validation/ownership contract, branch-and-merge example, full trace, Java string-cost model, proof and independent explicit-graph oracle are repository additions.
+
+- [Take U Forward practice — Word Ladder II](https://takeuforward.org/practice/dsa/word-ladder-ii?tab=editorial) — current all-shortest-sequences contract, lowercase/equal-length rules, target membership and order independence.
+- [LeetCode 126 — Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) — independent statement, classic two-route example, distinct-endpoint/unique-word constraints and output bound.
+- [Oracle Java 21 — `HashMap`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html) — expected map operations and `computeIfAbsent` multi-value-map pattern used for parents.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used for the BFS queue and reversible backtracking path.
+- [Oracle Java 21 — `List`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html) — `List.copyOf` snapshot semantics for completed answers.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Store forward children instead of parents and backtrack from the beginning; the retained edge condition remains `distance[next]=distance[word]+1`.
+2. Count rather than enumerate ladders: accumulate `ways[next]` on equal-distance discoveries and omit parent lists.
+3. Preindex wildcard patterns such as `h*t` to trade preprocessing/storage for faster neighbor discovery; consume buckets carefully so equal-layer edges are not lost.
+4. Use bidirectional BFS: preserve frontier orientation when recording edges, and finish the entire meeting layer before reconstruction.
+5. Cap output at `M`: stop DFS only under an explicit truncation contract; the result no longer represents all shortest sequences.
+6. Weighted substitutions: replace BFS with a suitable nonnegative/negative weighted shortest-path method and retain every equal-optimal predecessor.
+7. Avoid recursion limits: enumerate the parent DAG with explicit backtracking frames while preserving add/remove path ownership.
 
 [↑ Back to Index](#navigation-and-index)
 
