@@ -4097,89 +4097,186 @@ The selected source contributes the core Kahn processed-count observation. Older
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Course Schedule I & II. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+There are `numCourses` courses labeled `0..numCourses-1`. Each prerequisite row `[course, prerequisite]` means **prerequisite must come first**, so build the directed edge `prerequisite → course`.
 
-### Three requirement-clarifying examples
+- **Course Schedule I:** return whether every course can be completed.
+- **Course Schedule II:** return one ordering containing every course, or an empty array when completion is impossible.
 
-| # | Input / setup | Output / observation | Why it matters |
+This card's reusable API validates the pair matrix, accepts `numCourses == 0`, permits repeated rows when counted consistently, and never mutates the input. FIFO plus ascending seed order makes its answer deterministic, although judges accept any valid topological order.
+
+| Requirement | Contract used here |
+|---|---|
+| pair meaning | `[a,b]` becomes `b → a`, never `a → b` |
+| feasibility | all `numCourses` vertices must be processed |
+| ordering | every course appears exactly once and each prerequisite precedes its dependent |
+| impossible case | Part I returns `false`; Part II returns `[]` |
+| isolated courses | included even when absent from every pair |
+| ownership | prerequisite rows are read-only |
+
+### Four requirement-clarifying examples
+
+| # | Input | Part I | One Part II result | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=2`, `[[1,0]]` | `true` | `[0,1]` | pair direction is prerequisite `0` to course `1` |
+| 2 | `n=4`, `[[1,0],[2,0],[3,1],[3,2]]` | `true` | `[0,1,2,3]` | a course waits for **all** prerequisites |
+| 3 | `n=2`, `[[1,0],[0,1]]` | `false` | `[]` | a dependency cycle makes both contracts fail |
+| 4 | `n=5`, `[[1,0],[3,2]]` | `true` | `[0,2,4,1,3]` | disconnected chains and isolated course `4` still belong in the answer |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** normalize prerequisite pairs, then run Kahn's topological sort once for both outputs.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** `indegree[course]` is the number of its still-unfinished prerequisites; zero means the course is currently legal to take.
+
+The problem is not two unrelated algorithms. Part I asks whether a complete topological order exists; Part II asks for that order.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Generate every permutation of the `V` courses and scan all `E` prerequisite pairs until one permutation places every `b` before its `a`. This is `O(V!·(V+E))` time and obscures the real structure: at each step only courses with no unresolved prerequisite are legal.
+
+A repeated-scan improvement removes any currently legal course but recomputes unresolved prerequisites from scratch, costing up to `O(V(V+E))`. Kahn caches those counts in `indegree[]` and updates only the edges affected by the course just taken.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate every `[course, prerequisite]` row and create `prerequisite → course`.
+2. Count each course's incoming prerequisite occurrences.
+3. Seed a FIFO queue with every course whose indegree is zero, including isolated courses.
+4. Remove a ready course, append it to the order, and decrement every dependent's indegree.
+5. Enqueue a dependent exactly when its last unresolved prerequisite disappears.
+6. If exactly `V` courses were written, Part I is `true` and Part II returns the order; otherwise Part I is `false` and Part II returns `[]`.
+
+**Prefix invariant:** after `written` removals, `order[0..written)` contains distinct courses whose prerequisites all occur earlier in that prefix. For every unprocessed course, `indegree` equals its number of incoming edges from unprocessed prerequisites; the queue contains precisely the known zero-indegree courses.
+
+```mermaid
+graph TD
+    c0["0: ready"] --> c1["1: waits for 0"]
+    c0 --> c2["2: waits for 0"]
+    c1 --> c3["3: waits for 1 and 2"]
+    c2 --> c3
+```
+
+The two incoming edges to course `3` explain the central rule: finishing either `1` or `2` alone is insufficient.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 2 with pairs `[[1,0],[2,0],[3,1],[3,2]]`, which become edges `0→1`, `0→2`, `1→3`, `2→3`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Removed | Indegree changes | Queue after changes | Order prefix |
+|---:|---:|---|---|---|
+| seed | — | initial `[0,1,1,2]` | `[0]` | `[]` |
+| 1 | `0` | course `1: 1→0`; course `2: 1→0` | `[1,2]` | `[0]` |
+| 2 | `1` | course `3: 2→1` | `[2]` | `[0,1]` |
+| 3 | `2` | course `3: 1→0` | `[3]` | `[0,1,2]` |
+| 4 | `3` | none | `[]` | `[0,1,2,3]` |
+
+Because `written == 4`, Part I returns `true` and Part II returns the order. If the last pair were `[0,3]`, every course would eventually retain positive residual indegree; queue exhaustion before four writes would yield `false` and `[]`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+record CoursePlan(boolean canFinish, int[] order) {}
+
+static CoursePlan planCourses(int numCourses, int[][] prerequisites) {
+    validate(numCourses, prerequisites);
+    List<List<Integer>> dependents = new ArrayList<>(numCourses);
+    for (int course = 0; course < numCourses; course++) {
+        dependents.add(new ArrayList<>());
+    }
+
+    int[] indegree = new int[numCourses];
+    for (int[] pair : prerequisites) {
+        int course = pair[0], prerequisite = pair[1];
+        dependents.get(prerequisite).add(course); // prerequisite → course
+        indegree[course]++;
+    }
+
+    Deque<Integer> ready = new ArrayDeque<>();
+    for (int course = 0; course < numCourses; course++) {
+        if (indegree[course] == 0) ready.addLast(course);
+    }
+
+    int[] order = new int[numCourses];
+    int written = 0;
+    while (!ready.isEmpty()) {
+        int prerequisite = ready.removeFirst();
+        order[written++] = prerequisite;
+        for (int course : dependents.get(prerequisite)) {
+            if (--indegree[course] == 0) ready.addLast(course);
+        }
+    }
+    boolean complete = written == numCourses;
+    return new CoursePlan(complete, complete ? order : new int[0]);
+}
 ```
+
+The companion includes full reusable-input validation, independent cycle oracles and both output checks: [`GraphCourseScheduleContracts.java`](../java/GraphCourseScheduleContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+dependents.get(prerequisite).add(course); // pair [course, prerequisite]
+```
+
+Reversing this edge can accidentally produce plausible-looking orders that violate the input contract. Kahn's algorithm is correct only for the graph you build; pair normalization must be stated before any indegree is counted.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** every pair contributes exactly one edge `prerequisite → course`, so indegree equals the full unresolved-prerequisite count; all and only legal first courses are seeded.
+2. **Safe append:** a dequeued course has residual indegree zero, so every prerequisite is already in the prefix. Appending it preserves the prefix invariant.
+3. **Exact update:** finishing course `u` resolves exactly the outgoing requirements `u→v`; decrementing those heads once preserves residual counts and queues `v` only after its final requirement clears.
+4. **Complete result:** if `V` courses are written, the prefix is a permutation satisfying every pair, so both returned outputs are correct.
+5. **Impossible result:** if the queue empties early, every remaining course has an incoming edge from the finite residual graph. Following those predecessors repeats a course, proving a cycle and therefore no complete ordering.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `numCourses == 0`: reusable API returns `true` and `[]`; LeetCode's public constraints start at one course;
+- one isolated course: return `true` and `[0]`;
+- courses absent from all pairs: seed them too—they must appear in Part II;
+- self-dependency `[a,a]`: immediate directed cycle;
+- repeated identical rows: redundant semantically but safe when counted and decremented per occurrence;
+- disconnected dependency components: one cyclic component makes the whole schedule impossible;
+- multiple valid orders: validate precedence rather than comparing with one hard-coded array;
+- malformed pairs: reject null rows, non-two-element rows and endpoints outside `0..numCourses-1`;
+- ownership: mutate private adjacency/indegree/order state, never the pair matrix;
+- long chains: iterative Kahn avoids recursion-depth failure.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
+Validation and graph construction scan `V` courses and `E` pairs. Each course enters/leaves the queue at most once, and each stored dependency is decremented once.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `Θ(V+E)`.
+- **Auxiliary space:** `O(V+E)` for adjacency, indegrees, queue and output.
+- **Part I only:** still `O(V+E)` auxiliary space with this representation, though the output array can be replaced by a counter.
+- **Part II output:** `Θ(V)` is required for a successful returned order.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping recursive subproblems. `indegree[]` is the cached unresolved-prerequisite count that eliminates repeated scans. Cache a completed plan only while the course catalog and prerequisite set are immutable; adding or removing one requirement invalidates the affected indegrees and may change feasibility globally.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** PAIR `[COURSE, PRE]` BECOMES EDGE `PRE → COURSE`; COUNT `V` FOR YES, RETURN THE PREFIX FOR ORDER.
+
+### Validation strategy
+
+The companion checks 20 deterministic contract groups, including zero/one course, isolated courses, self-dependencies, duplicate rows, disconnected components, a 50,000-course chain and a long closing dependency. It then generates 20,000 seeded directed prerequisite multigraphs. Every trial compares feasibility with (1) independent three-state DFS and (2) transitive-closure self-reachability, validates the returned order or required empty result, verifies input preservation, and checks relabeling invariance: 80,000 randomized oracle/preservation/metamorphic checks.
+
+The selected source correctly distinguishes Part I's boolean from Part II's order and highlights pair direction. Three earlier Markdown editions and the parsed DOCX contribute the compact zero-indegree trace and `done == n` test; those facts are retained, but their Part-I-only snippet is not duplicated. This card unifies both outputs, adds isolated-course coverage, reusable validation, proof and adversarial executable checks.
+
+### Current primary references
+
+- [LeetCode 207 — Course Schedule](https://leetcode.com/problems/course-schedule/) — boolean feasibility contract and `[course, prerequisite]` pair meaning.
+- [LeetCode 210 — Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) — any-valid-order and empty-on-impossible contract.
+- [Take U Forward — Course Schedule I](https://takeuforward.org/blogs/data-structure-and-algorithm/course-schedule-i) — current prerequisite-cycle formulation.
+- [Take U Forward practice — Course Schedule II](https://takeuforward.org/practice/dsa/course-schedule-ii) — current order-returning formulation.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used for the FIFO ready frontier.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return the lexicographically smallest valid course order: use a min-heap instead of FIFO, increasing queue operations to `O(log V)`.
+2. Determine whether the order is unique: the ready frontier must contain exactly one course before every removal.
+3. Return a semester count when all currently ready courses can run in parallel: process Kahn by layers.
+4. Return one cycle explaining failure: Kahn alone gives a residual region; run DFS there and reconstruct an active-path cycle.
+5. Support course durations or earliest finish times: topological order remains the dependency spine, followed by DAG dynamic programming.
+6. Handle online prerequisite updates: a one-shot plan is stale; dynamic topological ordering or recomputation is required.
 
 [↑ Back to Index](#navigation-and-index)
 
