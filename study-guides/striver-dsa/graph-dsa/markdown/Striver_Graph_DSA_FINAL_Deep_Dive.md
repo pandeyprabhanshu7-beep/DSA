@@ -5195,15 +5195,20 @@ The selected G-29 source supplies the one-letter rule, target-in-dictionary cont
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Word Ladder II. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `beginWord`, `endWord`, and a dictionary, return **every shortest** transformation sequence. Consecutive words must differ at exactly one character; every word after the beginning—including the end—must belong to the dictionary. Return an empty outer list if no sequence exists. Output order is not part of the problem contract.
 
-### Three requirement-clarifying examples
+This G-30 lesson deliberately teaches the baseline that places **complete paths** in a FIFO queue. It is correct and exposes the crucial level-removal invariant, but it copies common prefixes and can consume substantial memory. G-31 keeps the same output contract while replacing queued paths with distances/parents and backtracking; do not collapse the two lessons into a duplicate parent-DAG implementation here.
 
-| # | Input / setup | Output / observation | Why it matters |
+The repository method `findLadders(beginWord, endWord, wordList)` requires non-null, non-empty, equal-length lowercase ASCII words, accepts duplicate list entries by deduplicating them, and never mutates the caller's list. Common judges promise distinct endpoints and unique dictionary entries; as a documented repository extension, equal endpoints return `[[beginWord]]` even when the dictionary is empty.
+
+### Four requirement-clarifying examples
+
+| # | Input | Result, in any order | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `begin="hit"`, `end="cog"`, words `hot,dot,dog,lot,log,cog` | `[[hit,hot,dot,dog,cog], [hit,hot,lot,log,cog]]` | both equal-length routes must survive their shared layers |
+| 2 | Same endpoints, words `hot,dot,dog,lot,log` | `[]` | the target itself must be in the dictionary |
+| 3 | `begin=end="same"`, empty dictionary | `[[same]]` | repository extension for an already-complete sequence; common judge constraints exclude it |
+| 4 | `begin="red"`, `end="tax"`, words `ted,tex,red,tax,tad,den,rex,pee` | three length-4 paths: through `ted→tad`, `ted→tex`, and `rex→tex` | several partial paths may merge at one word and still represent distinct answers |
 
 ### Pattern recognition
 
@@ -5213,71 +5218,163 @@ The selected G-29 source supplies the one-letter rule, target-in-dictionary cont
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+An unrestricted DFS can enumerate valid simple transformations, but it does not know the minimum length until it explores all alternatives; the number of paths can be exponential. Running Word Ladder I once, finding only the shortest length, and then trying all sequences of that length repeats the same reachability work. The G-30 baseline instead makes each queue state a complete path, so BFS order both proves minimum length and preserves route history without a separate parent structure.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the word contract. Handle equal endpoints, copy `wordList` into `unused`, reject an absent target, and remove the beginning if present.
+2. Enqueue the one-word path `[beginWord]`. For the last word of each removed path, generate every one-character lowercase mutation.
+3. If a candidate is still in `unused`, append it to a **new path copy**, enqueue that path, and record the candidate in `usedThisLevel`.
+4. When the first path of a larger size is removed, the preceding BFS layer is complete. Only then remove all `usedThisLevel` words from `unused` and clear the level set.
+5. The first target path fixes `shortestDepth`. Continue accepting other target paths of exactly that depth, do not expand any path at that depth, and stop before processing a deeper path.
+
+**Why removal is delayed:** suppose `dog` and `log` are both in the same layer and both lead to `cog`. Removing `cog` when `dog` first generates it would erase the equally short route through `log`. Keeping it available until every path in the current layer has generated successors preserves all equal-depth parents. Removing the whole level before the next depth then rejects longer revisits and cycles.
+
+**Queue invariant:** paths are removed in nondecreasing length. At the start of path length `d`, `unused` contains exactly the dictionary words not reached by any path of length at most `d`; words first reached from length-`d` paths remain available to every other length-`d` path and are removed together before length `d+1` expands.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+The useful implicit shortest-path DAG for Example 1 has two branches. G-30 does **not** materialize this graph; it emerges from queued path copies.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+graph TD
+    HIT["hit"] --> HOT["hot"]
+    HOT --> DOT["dot"]
+    HOT --> LOT["lot"]
+    DOT --> DOG["dog"]
+    LOT --> LOG["log"]
+    DOG --> COG["cog"]
+    LOG --> COG
+```
+
+| Depth being popped | Representative queue state | Paths generated | Level-boundary removal | Answer state |
+|---:|---|---|---|---|
+| 1 | `[hit]` | `[hit,hot]` | none yet; `hot` enters `usedThisLevel` | none |
+| 2 | `[hit,hot]` | paths ending `dot`, `lot` | remove `{hot}` before expanding depth 2 | none |
+| 3 | paths ending `dot`, `lot` | paths ending `dog`, `log` | remove `{dot,lot}` before expanding depth 3 | none |
+| 4 | path ending `dog` | `[hit,hot,dot,dog,cog]` | `cog` stays available for every other depth-4 path | none until target path is popped |
+| 4 | path ending `log` | `[hit,hot,lot,log,cog]` | still no early deletion of `cog` | none |
+| 5 | both target paths | no expansion | remove `{dog,log,cog}` on entry to depth 5 | record both paths; `shortestDepth=5` |
+
+The central mutation is the transition from depth 4 to 5: `cog` is removed only after both depth-4 routes have enqueued it. A later depth-5 non-target path is not expanded once the shortest target depth is known, and any already-enqueued depth-6 path terminates the loop.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<List<String>> findLadders(String beginWord, String endWord,
+                                      List<String> wordList) {
+    validateWords(beginWord, endWord, wordList); // non-null, equal length, lowercase
+    List<List<String>> answers = new ArrayList<>();
+    if (beginWord.equals(endWord)) {
+        answers.add(List.of(beginWord));
+        return answers;
+    }
+
+    Set<String> unused = new HashSet<>(wordList);
+    if (!unused.contains(endWord)) return answers;
+    unused.remove(beginWord);
+
+    Deque<List<String>> queue = new ArrayDeque<>();
+    queue.addLast(List.of(beginWord));
+    Set<String> usedThisLevel = new HashSet<>();
+    int currentDepth = 1;
+    int shortestDepth = Integer.MAX_VALUE;
+
+    while (!queue.isEmpty()) {
+        List<String> path = queue.removeFirst();
+        if (path.size() > currentDepth) {
+            unused.removeAll(usedThisLevel); // every previous-layer path contributed
+            usedThisLevel.clear();
+            currentDepth = path.size();
+        }
+        if (path.size() > shortestDepth) break;
+
+        String word = path.get(path.size() - 1);
+        if (word.equals(endWord)) {
+            shortestDepth = path.size();
+            answers.add(List.copyOf(path));
+            continue;
+        }
+        if (path.size() >= shortestDepth) continue;
+
+        char[] letters = word.toCharArray();
+        for (int position = 0; position < letters.length; position++) {
+            char original = letters[position];
+            for (char replacement = 'a'; replacement <= 'z'; replacement++) {
+                if (replacement == original) continue;
+                letters[position] = replacement;
+                String next = new String(letters);
+                if (!unused.contains(next)) continue;
+                List<String> nextPath = new ArrayList<>(path);
+                nextPath.add(next);
+                queue.addLast(nextPath);
+                usedThisLevel.add(next);
+            }
+            letters[position] = original;
+        }
+    }
+    return answers;
+}
 ```
+
+Executable checks: [`GraphWordLadderPathsContracts.java`](../java/GraphWordLadderPathsContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`unused.removeAll(usedThisLevel)` belongs at the **depth boundary**, not inside neighbor generation. Immediate removal is correct for G-29's single length but loses equal shortest paths here. Never removing words, by contrast, allows longer cycles and a combinatorial queue explosion.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. `[beginWord]` is the only length-1 path, and FIFO appends ensure nondecreasing path lengths.
+2. Every enqueued extension changes exactly one character and accepts only a dictionary member, so every queued path is valid.
+3. During one layer, a newly reached word remains in `unused`; therefore every same-depth path can create its own equal-length extension to that word.
+4. At the next layer boundary, bulk removal is safe: any future route to those words is longer, while all shortest predecessor paths have already enqueued their extensions.
+5. Consequently the first target path has minimum length. FIFO order places every other target path of that same length before any deeper path, so recording that complete layer returns all and only shortest sequences.
+6. Once a deeper path appears, no later path can be shorter or equal, so termination cannot omit a valid answer.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- An absent `endWord` returns `[]`, except for the documented equal-endpoint extension handled first.
+- `beginWord` need not be in the dictionary. Remove it if present so a transformation cannot cycle back to the start.
+- Duplicate list entries are deduplicated in the internal set; the caller's list remains unchanged and output paths stay unique.
+- All words must be non-null, non-empty, equal length and lowercase ASCII. A different alphabet needs an explicit generator.
+- Skip the original character and restore it after each position. Failing to restore can create illegal two-character transitions.
+- Do not return one arbitrary route. Do not include valid but longer routes after a shortest target depth is known.
+- Result ordering is unspecified. Tests should compare sets of sequences unless a platform explicitly imposes order.
+- Do not share one mutable `ArrayList` between queue entries; each branch needs its own path snapshot. `List.copyOf` freezes recorded answers.
+- This baseline may exceed memory even when the output is manageable because it stores repeated prefixes. That is a design limitation, not a correctness defect; G-31 addresses it.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+Let `N` be distinct dictionary words, `L` word length, `A=26`, `K` the shortest sequence length, `P` the number of complete partial paths enqueued before the cutoff, and `S` the number of returned shortest sequences. The baseline cannot be bounded by `N` queue states because the same word may appear at the end of several different path histories.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Each expanded partial path generates `A·L` candidate strings; constructing and hashing a Java length-`L` string costs `O(L)`. Candidate work is therefore `O(P·A·L²)`. Copying each accepted path costs up to `O(K)` references, adding `O(P·K)`; materializing the output costs `O(S·K)` word references. Peak queue storage is `O(P·K)` references plus the referenced strings, while dictionary/level sets use `O(N·L)` character storage. In a highly branching graph, `P` can be exponential—exactly why the next lesson builds a compact shortest-path DAG.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`unused` memoizes completed BFS layers, but G-30 intentionally does **not** merge equal-depth path histories: two paths ending at `cog` are two answers. The repeated prefixes in those queue entries motivate G-31's distance-and-parent DAG, which memoizes each word's shortest depth while retaining all equal-depth parent edges. For repeated queries, an immutable wildcard-pattern index can share neighbor lookup, but the per-query path/visited state must remain separate.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected G-30 source explicitly identifies this as the complete-path queue baseline and requires level-delayed deletion. Three earlier Markdown editions and the parsed DOCX instead emphasize the parent-DAG optimization that belongs to G-31; their same-layer-parent warning is retained here, but their optimized implementation is not copied into the wrong card or duplicated. The exact ownership/validation contract, four adversarial examples, complete queue trace, Java string/copy cost model, proof and independent explicit-graph oracle are repository additions.
+
+- [Take U Forward practice — Word Ladder II](https://takeuforward.org/practice/dsa/word-ladder-ii?tab=editorial) — current all-shortest-sequences contract, lowercase/equal-length rules, empty-list behavior and order independence.
+- [LeetCode 126 — Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) — independent statement, classic two-route example, `beginWord` dictionary exception and bounded total output constraint.
+- [Oracle Java 21 — `List`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html) — `List.copyOf` snapshot semantics used for recorded paths.
+- [Oracle Java 21 — `HashSet`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html) — expected constant-time membership/removal under well-dispersed hashing.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque backing FIFO complete-path traversal.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Reduce repeated path copies: BFS records shortest distances and every equal-depth parent, then DFS backtracks from end to beginning—the G-31 lesson.
+2. Generate neighbors faster: preindex wildcard patterns such as `h*t`, but avoid rescanning the same bucket without losing same-level parents.
+3. Bidirectional search: meeting-frontier parent direction and reconstruction become more delicate because every shortest sequence must be oriented consistently.
+4. Count shortest sequences only: store `distance[word]` and `ways[word]`; first discovery copies the parent's count and equal-depth discovery adds to it.
+5. Return at most `M` ladders: stop backtracking after a documented cap; do not claim the truncated list contains all answers.
+6. Weighted substitutions: FIFO layers no longer define shortest cost. Use an appropriate weighted shortest-path algorithm and retain every equal-optimal predecessor.
+7. Dynamic dictionaries: version or rebuild the wildcard index; mixing query state across dictionary revisions can create invalid paths.
 
 [↑ Back to Index](#navigation-and-index)
 
