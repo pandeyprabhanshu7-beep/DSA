@@ -5597,6 +5597,8 @@ The selected G-31 source explicitly requires BFS distances/parents plus DFS back
 
 **Problem.** Given a weighted directed or undirected graph, a source `s`, and **non-negative edge weights**, compute the minimum total weight from `s` to every vertex. A vertex that cannot be reached keeps an infinity sentinel (or is converted to `-1` if the platform requires it).
 
+**Repository contract.** Vertices are exactly `0..vertexCount-1`; each edge row is `[from,to,weight]`; parallel edges, self-loops and zero weights are legal; `undirected=true` adds the reverse direction; the source and every endpoint must be in range; weights must be non-negative; the edge table is read-only. Results use `long`, reserve `Long.MAX_VALUE` for unreachable vertices and fail with `ArithmeticException` if a reachable sum overflows or equals that reserved sentinel. A judge with bounded `int` weights can use a smaller documented INF, but must not silently wrap a path sum.
+
 Before coding, write:
 
 ```text
@@ -5607,18 +5609,28 @@ STATE     = (best-known distance, vertex)
 GOAL      = minimum source-to-vertex total cost
 ```
 
-**Verified source note.** Take U Forward's current Dijkstra lesson states the same non-negative-weight requirement and uses a min-heap; its optimized version also skips outdated heap entries. CP-Algorithms likewise defines Dijkstra for non-negative edge weights. Extra proofs, dry runs, and Java engineering notes below are added study material.
+**Verified source note.** The selected G-32 source identifies the priority-queue variant, the non-negative-weight gate, relaxation and the standard heap bound. Take U Forward's current lesson and practice statement independently confirm the min-heap, stale-entry and unreachable-output behavior. The older Graph editions add the useful “heap entries are routes, not unique vertices” warning, but their `int` snippets are not copied because they omit reusable validation and checked `long` arithmetic. The exact ownership/overflow contract, four-case test matrix, full trace, proof and executable oracle below are repository additions.
 
 ### Four requirement-clarifying examples
 
 | # | Graph / source | Result | What it teaches |
 |---:|---|---|---|
 | 1 | `0-1(4), 0-2(1), 2-1(2)`, source 0 | `[0,3,1]` | first discovery is not necessarily final; 1 improves from 4 to 3 |
-| 2 | `0-1(2), 1-2(3)` plus isolated 3 | `[0,2,5,INF]` | unreachable vertices remain unreachable |
-| 3 | parallel choices `0-1(10), 0-2(2), 2-1(2)` | `dist[1]=4` | relaxation replaces a worse tentative route |
+| 2 | undirected `0-1(1), 0-2(6), 1-2(3)`, source 2 | `[4,3,0]` | an undirected edge must be stored in both directions |
+| 3 | directed `0→1(9), 0→1(2), 1→1(0), 1→2(3)` plus isolated 3 | `[0,2,5,INF]` | parallel edges, a zero self-loop and disconnection are all legal |
 | 4 | `0→1(5), 0→2(2), 2→1(-4)` | **do not use Dijkstra** | negative edges break the greedy finalization argument |
 
 ### Visual model
+
+```mermaid
+flowchart LR
+    S0((0)) -->|4| S1((1))
+    S0 -->|1| S2((2))
+    S2 -->|2| S1
+    S1 -. "old (4,1) skipped" .-> X[stale heap state]
+```
+
+The solid arcs are graph edges. The dotted arc is not an edge: it visualizes the obsolete heap entry left behind after vertex 1 improves from distance 4 to 3.
 
 ```text
           4
@@ -5717,34 +5729,38 @@ The important observation is that **heap entries are routes, not unique vertices
 import java.util.*;
 
 final class DijkstraGuide {
+    static final long INF = Long.MAX_VALUE;
     record Edge(int to, long weight) {}
-    record State(long distance, int node) {}
+    record State(long distance, int vertex) {}
 
-    static long[] shortestPaths(List<List<Edge>> graph, int source) {
-        int n = graph.size();
-        long INF = Long.MAX_VALUE / 4;
+    static long[] shortestPaths(int vertexCount, long[][] edges,
+                                int source, boolean undirected) {
+        validate(vertexCount, edges, source);
+        List<List<Edge>> graph = new ArrayList<>(vertexCount);
+        for (int u = 0; u < vertexCount; u++) graph.add(new ArrayList<>());
+        for (long[] edge : edges) {
+            int from = Math.toIntExact(edge[0]);
+            int to = Math.toIntExact(edge[1]);
+            graph.get(from).add(new Edge(to, edge[2]));
+            if (undirected && from != to) graph.get(to).add(new Edge(from, edge[2]));
+        }
 
-        long[] dist = new long[n];
+        long[] dist = new long[vertexCount];
         Arrays.fill(dist, INF);
         dist[source] = 0L;
-
-        PriorityQueue<State> pq =
-                new PriorityQueue<>(Comparator.comparingLong(State::distance));
+        PriorityQueue<State> pq = new PriorityQueue<>(
+                Comparator.comparingLong(State::distance)
+                        .thenComparingInt(State::vertex));
         pq.offer(new State(0L, source));
 
         while (!pq.isEmpty()) {
             State cur = pq.poll();
-
-            // Java PriorityQueue has no decrease-key: discard the old route.
-            if (cur.distance() != dist[cur.node()]) {
-                continue;
-            }
-
-            for (Edge edge : graph.get(cur.node())) {
-                // With INF chosen safely below Long.MAX_VALUE and cur reachable,
-                // this addition has headroom for normal interview constraints.
-                long candidate = cur.distance() + edge.weight();
-
+            if (cur.distance() != dist[cur.vertex()]) continue; // stale route
+            for (Edge edge : graph.get(cur.vertex())) {
+                long candidate = Math.addExact(cur.distance(), edge.weight());
+                if (candidate == INF) {
+                    throw new ArithmeticException("reserved unreachable sentinel");
+                }
                 if (candidate < dist[edge.to()]) {
                     dist[edge.to()] = candidate;
                     pq.offer(new State(candidate, edge.to()));
@@ -5753,8 +5769,26 @@ final class DijkstraGuide {
         }
         return dist;
     }
+
+    private static void validate(int n, long[][] edges, int source) {
+        if (n <= 0 || source < 0 || source >= n || edges == null) {
+            throw new IllegalArgumentException("invalid graph/source");
+        }
+        for (long[] edge : edges) {
+            if (edge == null || edge.length != 3
+                    || edge[0] < 0 || edge[0] >= n
+                    || edge[1] < 0 || edge[1] >= n
+                    || edge[2] < 0) {
+                throw new IllegalArgumentException("invalid [from,to,weight]");
+            }
+        }
+    }
 }
 ```
+
+Executable checks: [`GraphDijkstraPriorityQueueContracts.java`](../java/GraphDijkstraPriorityQueueContracts.java)
+
+The executable companion compares the heap result with independent repeated edge relaxation, checks input nonmutation and edge-order invariance, and applies a positive-weight scaling metamorphic property. Its fail-closed overflow policy is intentionally stronger than the bounded judge snippets in the source editions.
 
 ### Why Dijkstra is correct
 
@@ -5777,7 +5811,7 @@ So the usual bound is **`O((V+E) log V)`**, often simplified to **`O(E log V)`**
 
 - **Negative edge:** switch algorithms; Dijkstra's proof no longer applies.
 - **Disconnected vertex:** leave as INF, then translate to `-1` only if required by the problem.
-- **Large path sums:** use `long`, not `int`.
+- **Large path sums:** use `long` and checked addition. Reserving an infinity sentinel requires rejecting a real sum equal to that sentinel.
 - **Stale heap entries:** skip them before scanning neighbors.
 - **Undirected graph:** add both directions; directed graph: add only the stated direction.
 - **Multiple equal shortest paths:** distance alone is unchanged; if the question asks for counts, maintain `ways[]`.
@@ -5789,6 +5823,14 @@ So the usual bound is **`O((V+E) log V)`**, often simplified to **`O(E log V)`**
 This is not recursive memoization, but `dist[]` is reusable solved-state knowledge: a relaxation is accepted only if it improves the best known state. The stale-entry check prevents obsolete routes from repeating adjacency work. For repeated shortest-path queries from the **same source**, cache the computed `dist[]`; for many different sources, reconsider whether an all-pairs strategy or preprocessing fits the constraints.
 
 > **MEMORY TRICK —** **POP CHEAPEST → SKIP STALE → RELAX NEIGHBORS.**
+
+### Source consolidation and current primary references
+
+- [Take U Forward — Dijkstra's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/dijkstras-algorithm) — current baseline/heap comparison, stale-entry rule, Java implementation and complexity.
+- [Take U Forward practice — Dijkstra's algorithm](https://takeuforward.org/practice/dsa/dijkstra%27s-algorithm?tab=editorial) — exact undirected edge-table statement, constraints, samples and unreachable convention.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — comparator ordering, least-element head and logarithmic `offer`/`poll` operations; iteration order is not heap order.
+- [Oracle Java 21 — `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)) — checked `long` addition and overflow exception contract.
+- [Oracle Java 21 — `List`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html) — list indexing and unmodifiable-copy semantics relevant when adapting the edge-table builder to collection inputs.
 
 ### Interview follow-ups and variations
 
