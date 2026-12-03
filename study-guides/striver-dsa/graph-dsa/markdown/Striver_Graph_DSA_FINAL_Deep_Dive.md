@@ -5029,15 +5029,20 @@ The selected G-28 source supplies the all-destinations unit-weight contract, two
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Word Ladder I. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `beginWord`, `endWord`, and a dictionary, return the number of **words** in a shortest valid transformation sequence. One move changes exactly one character; every word after the beginning—including `endWord`—must be in the dictionary. Return `0` when no such sequence exists. Thus `hit → hot → dot → dog → cog` has length `5`, not four moves.
 
-### Three requirement-clarifying examples
+The repository method `ladderLength(beginWord, endWord, wordList)` requires non-null, non-empty, equal-length lowercase ASCII words. It accepts duplicate dictionary entries by deduplicating them, never mutates the caller's list, and allows `beginWord` to appear in that list. Common judges promise distinct endpoints and unique entries; as a documented repository extension, equal endpoints return `1` even when the dictionary is empty.
 
-| # | Input / setup | Output / observation | Why it matters |
+Model only the useful implicit graph: each valid word is a vertex and two vertices share an unweighted edge exactly when their strings differ at one position. Building all `N²` pairwise edges is unnecessary. Generate at most `26L` candidates from a dequeued length-`L` word and retain only unused dictionary members.
+
+### Four requirement-clarifying examples
+
+| # | Input | Result | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `begin="hit"`, `end="cog"`, words `hot,dot,dog,lot,log,cog` | `5` via `hit→hot→dot→dog→cog` (also a route through `lot,log`) | answer counts words; BFS may choose either equal shortest route |
+| 2 | Same endpoints, words `hot,dot,dog,lot,log` | `0` | the target itself must be in the dictionary |
+| 3 | `begin=end="same"`, empty dictionary | `1` | repository extension for an already-complete sequence; common judge constraints exclude it |
+| 4 | `begin="red"`, `end="tax"`, words `ted,tex,red,tax,tad,den,rex,pee` | `4`, via `red→ted→tad→tax` or `red→ted→tex→tax` | dictionary order and the chosen equal shortest route do not change the length |
 
 ### Pattern recognition
 
@@ -5047,71 +5052,137 @@ The selected G-28 source supplies the all-destinations unit-weight contract, two
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Materialize a graph by comparing every pair of dictionary words, connect pairs with Hamming distance one, add the beginning as needed, then run BFS. This is correct and is a useful independent oracle, but pair construction costs `O(N²L)` time and `O(N²)` edges in the worst case. Enumerating transformation sequences directly is worse: cycles permit infinite walks, and even simple-path enumeration can be exponential. The optimized method keeps BFS but generates only possible one-character neighbors.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the equal-length lowercase contract. If the endpoints are equal, return the repository-defined length `1`.
+2. Copy `wordList` into `unused`. If `endWord` is absent, no legal sequence can finish, so return `0`. Remove `beginWord` if present.
+3. Enqueue `(beginWord,1)`. For each removed state, try every position and every lowercase replacement except the existing character.
+4. Construct the candidate string. `unused.remove(candidate)` is both the membership test and the one-time claim. If it succeeds, this is the candidate's first—and therefore shortest—BFS discovery.
+5. Return `currentLength+1` when the claimed candidate is the target; otherwise enqueue it. Restore the changed character before moving to the next position. Return `0` if the queue drains.
+
+**Layer invariant:** before any sequence-length-`d+1` state is removed, every reachable dictionary word with shortest sequence length at most `d` has been claimed, and every queued word has its minimum sequence length. Removal from `unused` at discovery time ensures that one word cannot be scheduled by two parents in the same layer.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+For Example 1, only useful implicit edges are shown; generated strings absent from `unused` never become graph state.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+graph TD
+    HIT["hit · 1"] --> HOT["hot · 2"]
+    HOT --> DOT["dot · 3"]
+    HOT --> LOT["lot · 3"]
+    DOT --> DOG["dog · 4"]
+    LOT --> LOG["log · 4"]
+    DOG --> COG["cog · 5"]
+    LOG --> COG
+```
+
+| Pop / layer | Queue after pop | Newly claimed from `unused` | Queue after enqueue | Why the claim is final |
+|---|---|---|---|---|
+| start | — | remove `hit` if present | `[(hit,1)]` | the start sequence contains one word |
+| `hit / 1` | `[]` | `hot` | `[(hot,2)]` | every one-edit length-2 state is discovered before length 3 |
+| `hot / 2` | `[]` | `dot`, `lot` | `[(dot,3),(lot,3)]` | both are equal-layer states; dictionary order affects only queue order |
+| `dot / 3` | `[(lot,3)]` | `dog` | `[(lot,3),(dog,4)]` | `dog` cannot have an undiscovered shorter parent |
+| `lot / 3` | `[(dog,4)]` | `log` | `[(dog,4),(log,4)]` | the entire length-3 layer precedes length 4 |
+| `dog / 4` | `[(log,4)]` | `cog` | return `5` | first target discovery is a shortest sequence |
+
+If `log` were popped first, it could claim `cog` instead. Immediate removal makes the other parent fail its later `remove("cog")`; Word Ladder I needs only the distance. Word Ladder II must preserve all equal-layer parents and therefore uses a different state policy.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+private record Step(String word, int length) {}
+
+static int ladderLength(String beginWord, String endWord, List<String> wordList) {
+    validateWords(beginWord, endWord, wordList); // equal length, lowercase, non-null
+    if (beginWord.equals(endWord)) return 1;
+
+    Set<String> unused = new HashSet<>(wordList);
+    if (!unused.contains(endWord)) return 0;
+    unused.remove(beginWord);
+
+    Deque<Step> queue = new ArrayDeque<>();
+    queue.addLast(new Step(beginWord, 1));
+    while (!queue.isEmpty()) {
+        Step current = queue.removeFirst();
+        char[] letters = current.word().toCharArray();
+        for (int position = 0; position < letters.length; position++) {
+            char original = letters[position];
+            for (char replacement = 'a'; replacement <= 'z'; replacement++) {
+                if (replacement == original) continue;
+                letters[position] = replacement;
+                String next = new String(letters);
+                if (!unused.remove(next)) continue; // membership test + one-time claim
+                int nextLength = current.length() + 1;
+                if (next.equals(endWord)) return nextLength;
+                queue.addLast(new Step(next, nextLength));
+            }
+            letters[position] = original;
+        }
+    }
+    return 0;
+}
 ```
+
+Executable checks: [`GraphWordLadderContracts.java`](../java/GraphWordLadderContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (!unused.remove(next)) continue;` combines expected-constant-time membership testing with discovery-time marking. Removing only when dequeued would let `dot` and `lot`, or `dog` and `log`, schedule the same word repeatedly. A separate `contains` followed by `remove` is correct in this single-threaded method but performs two hash operations and makes the claim invariant less explicit.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. The queue starts with exactly `beginWord` at sequence length `1`, so its stored length is minimal.
+2. FIFO order removes all states of length `d` before any state of length `d+1`.
+3. Every generated accepted candidate differs at exactly one position and belongs to the dictionary; appending it therefore produces a valid sequence of length `d+1`.
+4. If that candidate had a shorter valid sequence, its predecessor would be in an earlier BFS layer and would already have removed it from `unused`. Thus a successful removal fixes its shortest length.
+5. A claimed target can be returned immediately because no later queue state has smaller length. If the queue empties, all dictionary states reachable from the beginning have been claimed, so an unclaimed target is unreachable.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `endWord` absent from the dictionary means `0`; do this check before BFS, except for the documented equal-endpoint extension.
+- `beginWord` need not be in the dictionary. If present, remove it before traversal so a cycle cannot rediscover it.
+- Duplicate dictionary entries are harmless after the defensive `HashSet` copy; the caller's list remains unchanged.
+- All words must be non-null, non-empty, equal length and lowercase ASCII. Parameterize the alphabet instead of silently applying `'a'..'z'` to a Unicode/general-alphabet variant.
+- Skip the original replacement character. Even without the skip, the unused-set guard preserves correctness, but the attempt cannot represent a legal one-character change.
+- Restore `letters[position]` after trying its replacements; otherwise candidates for the next position may differ in two characters.
+- Count words, not moves: the start has length `1`. A move count would be the returned value minus one for a nonempty ladder.
+- `int` is safe under normal list-backed contracts: a shortest simple ladder uses at most the number of distinct dictionary words plus the start.
+- Immediate one-time claiming is right for one shortest length. It is insufficient for enumerating every shortest sequence, which must retain equal-depth predecessor information.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+Let `N` be the number of distinct dictionary words, `L` the word length, and `A=26` the alphabet size. At most `N` dictionary words are claimed and dequeued. Each dequeued word tries `A·L` replacements. In this Java implementation, constructing and hashing each length-`L` candidate costs `O(L)`, so the explicit worst-case bound is **`O(N·A·L²)`**, not merely `O(N·A·L)`. The shorter bound assumes candidate construction/hash work is constant or absorbed by a fixed small `L`.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The unused set, queue, and surviving generated strings occupy `O(N·L)` character storage at peak; the mutable candidate buffer uses `O(L)`. Hash operations are expected constant time after the string's hash is computed, assuming well-dispersed buckets. The baseline explicit pair graph costs `O(N²L)` comparison time before BFS and can store `O(N²)` edges.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`unused` is the visited structure in negative form: membership means “valid but not yet solved,” and successful removal memoizes the first BFS distance without storing a separate map. For many queries against one immutable dictionary, precompute wildcard buckets such as `h*t → hot,hit`; share the index, but keep per-query distance/visited state. Bidirectional BFS often reduces explored states for one large query while preserving the same unweighted shortest-path argument.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected G-29 source supplies the one-letter rule, target-in-dictionary contract, classic `hit→cog` result and BFS direction. Three earlier Markdown editions and the parsed DOCX repeat the same implicit-word-graph idea, layer trace, lowercase mutation loop and discovery-time removal. This card retains those useful invariants without copying an older guide or creating a duplicate; the ownership/validation extension, four adversarial examples, explicit Java string-cost bound, proof and dual independent randomized oracles are repository additions.
+
+- [Take U Forward — Word Ladder I: Shortest Transformation Length](https://takeuforward.org/blogs/data-structure-and-algorithm/word-ladder) — current statement, BFS construction, discovery-time dictionary removal and explicit `O(N·L·26·L)` Java-like string-cost analysis.
+- [Take U Forward practice — Word Ladder I](https://takeuforward.org/practice/dsa/word-ladder-i?subject=dsa-concept-revision) — distinct endpoints, lowercase/equal-length dictionary contract and `0` for no sequence.
+- [LeetCode 127 — Word Ladder](https://leetcode.com/problems/word-ladder/) — independent judge contract, classic `hit→cog` examples, unique-word constraints and bidirectional-search classification.
+- [Oracle Java 21 — `HashSet`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html) — expected constant-time `contains`/`remove` under well-dispersed hashing and deduplicating collection semantics.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) — queue-end operations used by the `ArrayDeque`-backed BFS.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one ladder: store a parent when a word is first claimed, then reconstruct from target to beginning.
+2. Return every shortest ladder: keep all parents from the preceding layer and delay destructive pruning appropriately; first-parent removal loses valid answers.
+3. Bidirectional BFS: expand the smaller frontier from the beginning and target, detect intersection, and combine depths. Both endpoints still need compatible dictionary semantics.
+4. Wildcard buckets: index patterns such as `h*t` to enumerate existing neighbors instead of generating all alphabet replacements; clear/mark buckets carefully to avoid repeated scans.
+5. Weighted transformations: if substitutions have different costs, FIFO layers no longer prove optimality; use Dijkstra or another algorithm matching the weight contract.
+6. General alphabets: accept an explicit finite alphabet or index actual dictionary patterns; do not iterate Java `char` values and pretend that covers Unicode code points.
+7. Repeated queries: reuse an immutable wildcard index or connected-component metadata, but use fresh query-local visited state because source and target change.
 
 [↑ Back to Index](#navigation-and-index)
 
