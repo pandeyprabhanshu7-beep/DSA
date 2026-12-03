@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-03T02:50:43-05:00",
+      "last_read_at": "2026-12-03T04:20:52-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the four accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-27 at source lines 163-1539 are promoted; G-28 at lines 1540-1590 is the next bounded section."
+      "selection": "Selected after comparing the four accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-28 at source lines 163-1590 are promoted; G-29 at lines 1593-1641 is the next bounded section."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-03T02:50:43-05:00",
+      "last_processed_at": "2026-12-03T04:20:52-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -478,17 +478,18 @@
         "G-24 Course Schedule I and II — source lines 1336-1386; exact pair direction and dual-output contract, four examples, indegree trace and dependency diagram, Java BFS, proof and DFS/closure/metamorphic checks",
         "G-25 Eventual Safe States using reverse graph and Kahn — source lines 1387-1437; universal-path and ascending-output contract, four examples, reverse-outdegree trace and residual-cycle diagram, Java BFS, proof and DFS/closure/metamorphic checks",
         "G-26 Alien Dictionary — source lines 1438-1488; exact K-symbol contract, four examples, first-difference heap trace and dependency diagram, deterministic Java Kahn ordering, prefix/cycle proof and exhaustive/metamorphic checks",
-        "G-27 Shortest Path in a DAG — source lines 1489-1539; exact weighted-DAG and sentinel contract, four examples, topological relaxation trace and weighted diagram, checked-long Java implementation, proof and Bellman-Ford/path/metamorphic checks"
+        "G-27 Shortest Path in a DAG — source lines 1489-1539; exact weighted-DAG and sentinel contract, four examples, topological relaxation trace and weighted diagram, checked-long Java implementation, proof and Bellman-Ford/path/metamorphic checks",
+        "G-28 Shortest Path in an Undirected Unit-Weight Graph — source lines 1540-1590; exact undirected edge-pair and unreachable contract, four examples, FIFO distance-ring trace and diagram, discovery-time Java BFS, proof and Floyd-Warshall/certificate/metamorphic checks"
       ],
-      "last_successful_commit": "696be5e81ddc0837c1c9db38c4405296995e7181",
-      "validation": "G-27 at selected source lines 1489-1539 was promoted after comparison with three earlier Graph Markdown editions; the accessible parsed DOCX exposed no matching section. Their compact relaxation loop and partial A-to-D trace were retained without duplicating the guide. Current Take U Forward, GeeksforGeeks, Princeton Algorithms 4/e and Oracle Java 21 references were verified. GraphDagShortestPathContracts passed 20 deterministic groups, a 50,000-vertex chain, 20,000 seeded DAGs and 80,000 Bellman-Ford, exhaustive-path, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty-seven Graph companions passed. Reader validation passed exact 454,862-byte Markdown recovery at SHA-256 7e12bee0e98210285d8725912f52818aa04c393faeaa8194a3d8668db57afd74, 56 unique explicit anchors, 228 balanced fence markers, twenty-nine Mermaid sources, twenty-seven resolved relative links, three script elements and deterministic HTML SHA-256 ce4f9e9a76f4221b9b7d6307a5c56843db186e79cffe254e71338d09e688ee4f. Content commit 696be5e81ddc0837c1c9db38c4405296995e7181; all six connector-created blob hashes matched local Git blobs. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 144.",
-      "next_action": "Process exactly G-28 Shortest Path in an undirected unit-weight graph at selected source lines 1540-1590 after the next fair-domain check; keep the canonical in-place guide.",
+      "last_successful_commit": "3f6f7cec95bb97e5b5e55c08714c93e776759651",
+      "validation": "G-28 at selected source lines 1540-1590 was promoted after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. Their useful layer invariant, queue trace and enqueue-time assignment were retained without duplicating the guide. Current Take U Forward, GeeksforGeeks, Princeton Algorithms 4/e and Oracle Java 21 references were verified. GraphUnitWeightShortestPathContracts passed 20 deterministic groups, a 50,000-vertex chain, 20,000 seeded undirected multigraphs and 80,000 Floyd-Warshall, certificate, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty-eight Graph companions passed. Reader validation passed exact 462,165-byte Markdown recovery at SHA-256 274de8b0cb68a9f593f44784f312543b6d6a618d8951997068998e3691ac66da, 56 unique explicit anchors, 230 balanced fence markers, thirty Mermaid sources, twenty-eight resolved relative links, three script elements and deterministic HTML SHA-256 fb00cd86f0f61fe19249ccc172b64e5b42d953531f603d8122057a79ea637ea0. Content commit 3f6f7cec95bb97e5b5e55c08714c93e776759651; all six connector-created blob hashes matched local Git blobs. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 143.",
+      "next_action": "Process exactly G-29 Word Ladder I at selected source lines 1593-1641 after the next fair-domain check; keep the canonical in-place guide.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "7e12bee0e98210285d8725912f52818aa04c393faeaa8194a3d8668db57afd74"
+        "canonical_markdown_sha256_after": "274de8b0cb68a9f593f44784f312543b6d6a618d8951997068998e3691ac66da"
       }
     },
     {
@@ -1219,7 +1220,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Graph G-1 through G-27 at selected source lines 163-1539 are promoted. After the next fair-domain check, G-28 lines 1540-1590 is the exact Graph continuation; retain the wider intake and 144 placeholders.",
+    "next_action": "Graph G-1 through G-28 at selected source lines 163-1590 are promoted. After the next fair-domain check, G-29 lines 1593-1641 is the exact Graph continuation; retain the wider intake and 143 placeholders.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1480,14 +1481,15 @@
     "Graph G-24: exact prerequisite-pair direction and dual-output contract, four examples, indegree trace and dependency diagram, Java BFS, proof and DFS/closure/metamorphic checks",
     "Graph G-25: universal-path and ascending-output contract, four examples, reverse-outdegree trace and residual-cycle diagram, Java BFS, proof and DFS/closure/metamorphic checks",
     "Graph G-26: exact K-symbol contract, four examples, first-difference heap trace and dependency diagram, deterministic Java Kahn ordering, prefix/cycle proof and exhaustive/metamorphic checks",
-    "Graph G-27: exact weighted-DAG and sentinel contract, four examples, topological relaxation trace and weighted diagram, checked-long Java implementation, proof and Bellman-Ford/path/metamorphic checks"
+    "Graph G-27: exact weighted-DAG and sentinel contract, four examples, topological relaxation trace and weighted diagram, checked-long Java implementation, proof and Bellman-Ford/path/metamorphic checks",
+    "Graph G-28: exact undirected edge-pair and unreachable contract, four examples, FIFO distance-ring trace and diagram, discovery-time Java BFS, proof and Floyd-Warshall/certificate/metamorphic checks"
     ],
-  "processed_section": "Graph G-27 Shortest Path in a DAG at selected source lines 1489-1539 only; G-1 through G-27 are promoted",
-  "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and G-27 was bounded to lines 1489-1539 after comparison with three earlier Graph Markdown editions; the accessible parsed DOCX exposed no matching section. GraphDagShortestPathContracts passed 20 deterministic groups, a 50,000-vertex chain, 20,000 seeded DAGs and 80,000 Bellman-Ford, exhaustive-path, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty-seven Graph companions passed. Reader validation passed exact 454,862-byte Markdown recovery, SHA-256 7e12bee0e98210285d8725912f52818aa04c393faeaa8194a3d8668db57afd74, 56 explicit anchors, 228 fences, twenty-nine Mermaid sources, twenty-seven relative links, three script elements and deterministic HTML SHA-256 ce4f9e9a76f4221b9b7d6307a5c56843db186e79cffe254e71338d09e688ee4f. Content commit 696be5e81ddc0837c1c9db38c4405296995e7181. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 144.",
+  "processed_section": "Graph G-28 Shortest Path in an Undirected Unit-Weight Graph at selected source lines 1540-1590 only; G-1 through G-28 are promoted",
+  "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and G-28 was bounded to lines 1540-1590 after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. GraphUnitWeightShortestPathContracts passed 20 deterministic groups, a 50,000-vertex chain, 20,000 seeded undirected multigraphs and 80,000 Floyd-Warshall, certificate, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch; all twenty-eight Graph companions passed. Reader validation passed exact 462,165-byte Markdown recovery, SHA-256 274de8b0cb68a9f593f44784f312543b6d6a618d8951997068998e3691ac66da, 56 explicit anchors, 230 fences, thirty Mermaid sources, twenty-eight relative links, three script elements and deterministic HTML SHA-256 fb00cd86f0f61fe19249ccc172b64e5b42d953531f603d8122057a79ea637ea0. Content commit 3f6f7cec95bb97e5b5e55c08714c93e776759651. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 143.",
   "estimated_next_tokens": 7500,
-  "estimate_method": "Heuristic reserve for one bounded Graph G-28 source section or fair-domain alternative; no reliable account-quota telemetry was exposed.",
-  "last_successful_commit": "696be5e81ddc0837c1c9db38c4405296995e7181",
-  "last_processed_at": "2026-12-03T02:50:43-05:00",
-  "next_batch_decision": "Graph G-27 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, G-28 lines 1540-1590 is the exact selected-source continuation. The wider 144-placeholder backlog remains open."
+  "estimate_method": "Heuristic reserve for one bounded Graph G-29 source section or fair-domain alternative; no reliable account-quota telemetry was exposed.",
+  "last_successful_commit": "3f6f7cec95bb97e5b5e55c08714c93e776759651",
+  "last_processed_at": "2026-12-03T04:20:52-05:00",
+  "next_batch_decision": "Graph G-28 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, G-29 lines 1593-1641 is the exact selected-source continuation. The wider 143-placeholder backlog remains open."
   }
 }
