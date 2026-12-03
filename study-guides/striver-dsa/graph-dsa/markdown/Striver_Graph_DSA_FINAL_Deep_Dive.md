@@ -4289,89 +4289,203 @@ The selected source correctly distinguishes Part I's boolean from Part II's orde
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Eventual Safe States — Reverse Graph/Kahn. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph with vertices `0..V-1`, `graph[u]` lists the destinations of every arc `u → v`. A vertex is **terminal** when it has no outgoing arcs. Return, in ascending vertex order, exactly the vertices from which **every** possible directed path eventually reaches a terminal vertex.
 
-### Three requirement-clarifying examples
+This is the same result contract as G-20, but the proof direction is different. G-20 asks, “can a DFS from this source reach a cycle?” G-25 starts from facts already known to be safe—terminal vertices—and propagates safety backward through the reversed graph.
 
-| # | Input / setup | Output / observation | Why it matters |
+**Contract used by this guide**
+
+- `graph` and every adjacency row must be non-null; every destination must lie in `0..V-1`.
+- Self-loops and parallel arcs are allowed. Parallel arcs are counted and removed consistently; they do not change the final classification.
+- The method never mutates the input adjacency arrays.
+- The repository extension permits `V = 0` and returns an empty array; linked practice platforms require at least one vertex.
+- Output is ascending, independent of the order in which safe vertices leave the queue.
+
+### Four requirement-clarifying examples
+
+| # | Directed adjacency | Safe vertices | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,2],[2,3],[5],[0],[5],[],[]]` | `[2,4,5,6]` | Official sample: `0,1,3` can reach a cycle; `2,4` flow only to terminal `5`, and `6` is terminal. |
+| 2 | `[[1],[2],[0,3],[]]` | `[3]` | An exit to terminal `3` does not rescue `2`, because another possible path remains in `0→1→2→0`. |
+| 3 | `[[1,2],[3],[3],[]]` | `[0,1,2,3]` | In a DAG, reverse elimination eventually removes every vertex. |
+| 4 | `[[1,1],[],[2],[1,2]]` | `[0,1]` | Parallel safe arcs both disappear; a self-loop keeps `2` and predecessor `3` unsafe. |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** reverse the graph and run Kahn on **remaining original outdegree**.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** A vertex becomes certified safe exactly when every one of its original outgoing choices has already been certified safe and removed.
+
+The usual Kahn algorithm removes original **indegree-zero** vertices to build a topological order. Here, terminal vertices have original **outdegree zero**. Reversing every arc lets a removed safe vertex notify its original predecessors.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each start vertex, enumerate all possible paths with a path-local set. A repeated vertex exposes a cycle-reaching path, while every branch ending at a terminal vertex certifies the source. This mirrors the universal-path definition but can enumerate exponentially many paths in a branching DAG and repeats the same suffix reasoning from many starts.
+
+A repeated global scan is better: mark terminals safe, then repeatedly mark any vertex whose outgoing neighbors are all safe. It is correct, but rescanning every row for up to `V` rounds costs `O(V(V+E))`. Reverse Kahn caches the only changing fact—the number of outgoing arcs not yet discharged—in `remaining[]`.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the entire adjacency representation.
+2. Set `remaining[u] = graph[u].length` and, for every original arc `u → v`, append `u` to `reverse[v]`.
+3. Seed a FIFO queue with all vertices whose `remaining` count is zero—the original terminal vertices.
+4. Remove a safe vertex `v`. For each original predecessor `p` in `reverse[v]`, decrement `remaining[p]` once for the original arc `p → v`.
+5. Enqueue `p` exactly when its final unresolved outgoing arc disappears.
+6. Queue order is not the output order. Scan the `safe[]` membership array by vertex ID to produce ascending output.
+
+**Invariant.** After any number of removals, `remaining[u]` equals the number of outgoing arc occurrences from `u` to vertices not yet removed. Every queued or removed vertex is safe, and every vertex whose count just reached zero has only safe outgoing choices.
+
+```mermaid
+flowchart LR
+    u0["0 unsafe"] --> u1["1 unsafe"]
+    u0 --> u2["2 safe"]
+    u1 --> u2
+    u1 --> u3["3 unsafe"]
+    u3 --> u0
+    u2 --> u5["5 terminal"]
+    u4["4 safe"] --> u5
+    u6["6 terminal"]
+```
+
+In the reversed graph, removal starts at `5` and `6`. It propagates to `2` and `4`, but the residual cycle `0→1→3→0` never loses all outgoing arcs.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. Initial original outdegrees are `[2,2,1,1,1,0,0]`, so the queue starts as `[5,6]`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Removed safe vertex | Original predecessors updated | Queue afterward | Safe evidence so far |
+|---:|---:|---|---|---|
+| seed | — | none | `[5,6]` | terminals `5,6` |
+| 1 | `5` | `2: 1→0`, `4: 1→0` | `[6,2,4]` | `2,4` now have only removed-safe successors |
+| 2 | `6` | none | `[2,4]` | isolated terminal processed |
+| 3 | `2` | `0: 2→1`, `1: 2→1` | `[4]` | neither predecessor is safe yet |
+| 4 | `4` | none | `[]` | elimination stops |
+
+Residual counts for `0,1,3` are positive. They are not arbitrary leftovers: each can follow a residual arc forever, and in a finite graph that implies reachability to a directed cycle. Scanning `safe[]` in ascending order returns `[2,4,5,6]`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+static int[] eventualSafeNodesKahn(int[][] graph) {
+    validateDirectedGraph(graph);
+    int vertices = graph.length;
+    List<List<Integer>> reverse = new ArrayList<>(vertices);
+    for (int vertex = 0; vertex < vertices; vertex++) reverse.add(new ArrayList<>());
+
+    int[] remaining = new int[vertices];
+    for (int from = 0; from < vertices; from++) {
+        remaining[from] = graph[from].length;
+        for (int to : graph[from]) reverse.get(to).add(from);
+    }
+
+    Deque<Integer> ready = new ArrayDeque<>();
+    for (int vertex = 0; vertex < vertices; vertex++) {
+        if (remaining[vertex] == 0) ready.addLast(vertex);
+    }
+
+    boolean[] safe = new boolean[vertices];
+    while (!ready.isEmpty()) {
+        int removed = ready.removeFirst();
+        safe[removed] = true;
+        for (int predecessor : reverse.get(removed)) {
+            if (--remaining[predecessor] == 0) ready.addLast(predecessor);
+        }
+    }
+
+    int count = 0;
+    for (boolean value : safe) if (value) count++;
+    int[] answer = new int[count];
+    int next = 0;
+    for (int vertex = 0; vertex < vertices; vertex++) {
+        if (safe[vertex]) answer[next++] = vertex;
+    }
+    return answer;
+}
+
+static void validateDirectedGraph(int[][] graph) {
+    if (graph == null) throw new IllegalArgumentException("graph must be non-null");
+    for (int vertex = 0; vertex < graph.length; vertex++) {
+        if (graph[vertex] == null) {
+            throw new IllegalArgumentException("adjacency rows must be non-null");
+        }
+        for (int neighbor : graph[vertex]) {
+            if (neighbor < 0 || neighbor >= graph.length) {
+                throw new IllegalArgumentException("neighbor outside 0..V-1");
+            }
+        }
+    }
+}
 ```
+
+The executable companion is [`GraphEventualSafeKahnContracts.java`](../java/GraphEventualSafeKahnContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (--remaining[predecessor] == 0) ready.addLast(predecessor);`
 
-### Correctness checklist
+The decrement discharges one original outgoing arc whose destination is now known safe. Enqueuing on `== 0`—not `<= 0`, and not after the first safe child—implements the universal **every outgoing choice** requirement. It also handles duplicate arcs correctly because the reversed list contains one predecessor entry per original occurrence.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Correctness argument
+
+**Soundness.** Initially, only terminal vertices are queued, and they are safe. Assume every previously removed vertex is safe. When `remaining[p]` becomes zero, every outgoing arc from `p` leads to a removed safe vertex. Therefore every path from `p` takes one arc to a safe vertex and eventually terminates, so enqueuing `p` is sound.
+
+**Completeness.** Let `u` be safe. No path from `u` reaches a cycle, so the finite subgraph reachable from `u` is acyclic and every maximal path ends at a terminal vertex. Remove its terminals first. Working backward by reverse topological depth, every successor of `u` is eventually removed, so `remaining[u]` reaches zero and `u` is enqueued.
+
+**Why leftovers are unsafe.** At termination, every unremoved vertex has at least one arc to another unremoved vertex. Repeatedly following such arcs in a finite residual graph must repeat a vertex, producing a reachable directed cycle. Thus every leftover vertex has a nonterminating possible path and is unsafe. The final ascending scan therefore returns exactly the required safe set.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty extension returns `[]`; a terminal singleton returns `[0]`; a self-loop singleton returns `[]`.
+- A vertex with one terminal route and one cyclic route is unsafe—the quantifier is **every path**.
+- Disconnected components require seeding every terminal vertex, not choosing one source.
+- Parallel arcs must be counted in both `remaining` and `reverse`; inconsistent deduplication can enqueue too early or never enqueue.
+- Queue removal order does not guarantee sorted output; scan membership by vertex ID or sort the collected list.
+- Validate all endpoints before constructing `reverse`, preventing partial work from escaping on malformed input.
+- The method is iterative and handles long chains without recursion depth risk.
+- Input rows remain unchanged; repeated calls are deterministic in membership and ascending output.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
+Validation scans `V` rows and `E` adjacency entries. Building the reversed graph scans each arc once. Each vertex enters and leaves the queue at most once, and each reversed arc causes exactly one decrement.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `O(V+E)`.
+- **Auxiliary space:** `O(V+E)` for the reversed adjacency lists, counts, queue and membership.
+- **Output:** up to `O(V)` ascending vertex IDs.
+- **Input mutation:** none.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`remaining[u]` is a compact cached summary of all unresolved outgoing choices. The algorithm does not repeatedly rescan `graph[u]` to ask whether every neighbor is safe; each safe removal updates exactly the affected predecessors. For an immutable graph, store the final `safe[]` membership when many queries follow. Dynamic edge updates can invalidate transitive predecessors, so one-shot counts cannot be patched locally without additional dependency maintenance.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** REVERSE THE ARROWS; PEEL TERMINALS; WHAT PEELS IS SAFE.
+
+### Validation strategy and source comparison
+
+The companion runs 20 deterministic groups covering the empty extension, terminal and self-loop singletons, both official examples, DAGs, cycles with exits, mixed branches, disconnected components, parallel arcs, malformed input, a 50,000-vertex safe path and a long closing cycle. It then generates 20,000 seeded directed multigraphs. Every trial compares Kahn membership with independent four-state DFS and transitive-closure cycle reachability, checks input nonmutation and verifies vertex-relabeling invariance: 80,000 randomized checks.
+
+The selected G-25 source establishes reverse-graph/Kahn as the official lesson but contains only two examples and a generic trace. Three earlier Markdown editions and the parsed DOCX share the same compact implementation and partial `5→2` trace. This card retains their correct outdegree-elimination idea while adding the exact universal-path contract, duplicate-edge accounting, a full residual-cycle trace, proof and independent executable oracles. G-20 remains the canonical DFS treatment rather than being duplicated here.
+
+### Current primary references
+
+- [Take U Forward — Find Eventual Safe States: BFS / Topological Sort (G-25)](https://takeuforward.org/data-structure/find-eventual-safe-states-bfs-topological-sort-g-25) — official reverse-graph/Kahn lesson.
+- [Take U Forward practice — Find eventual safe states](https://takeuforward.org/practice/dsa/find-eventual-safe-states) — directed adjacency, universal-path and ascending-output contract.
+- [LeetCode 802 — Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/) — canonical examples, terminal definition, self-loop allowance and constraints.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable FIFO deque with amortized constant-time end operations.
+- [Princeton Algorithms 4/e — `DirectedCycle`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/DirectedCycle.html) — independent DFS cycle oracle and linear graph-traversal bounds.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement the same contract with four-state DFS and explain why `ACTIVE` and durable `UNSAFE` cannot be collapsed carelessly.
+2. Return unsafe vertices instead: scan for `!safe[vertex]`; they are exactly vertices that can reach a directed cycle.
+3. Return the elimination round for each safe vertex—the maximum number of edges before termination can be derived by DAG dynamic programming.
+4. Return one nonterminating witness for each unsafe region: run DFS in the residual graph and reconstruct a cycle.
+5. If memory is tight and reverse edges cannot be stored, compare repeated scans or DFS; the `O(V+E)` Kahn bound relies on predecessor access.
+6. For streaming edge insertions, explain why adding one arc can make a previously safe vertex and many transitive predecessors unsafe.
 
 [↑ Back to Index](#navigation-and-index)
 
