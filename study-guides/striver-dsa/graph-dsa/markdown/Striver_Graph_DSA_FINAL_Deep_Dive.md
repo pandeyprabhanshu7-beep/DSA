@@ -3908,89 +3908,183 @@ The selected G-22 source supplies two examples and the high-level indegree rule.
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Directed Cycle via Kahn. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed graph whose vertices are `0..V-1`, return whether **any** component contains a directed cycle. This card accepts an adjacency-array multigraph: each stored neighbor is one directed arc occurrence. Parallel arcs are legal, a self-loop is a cycle, and the input is validated but never mutated.
 
-### Three requirement-clarifying examples
+| Requirement | Contract used here |
+|---|---|
+| input | non-null `int[][]`; every row is non-null; every endpoint is in `0..V-1` |
+| graph | directed and possibly disconnected; parallel arcs and self-loops are allowed |
+| output | `true` iff at least one directed cycle exists |
+| empty graph | acyclic, so return `false` |
+| ownership | adjacency rows remain unchanged |
+| decisive state | number of vertices removed by Kahn's zero-indegree process |
 
-| # | Input / setup | Output / observation | Why it matters |
+The result asks only for existence—not a topological order and not the vertices that form a cycle. A vertex left unprocessed may merely depend on a cycle, so the residual set is a cycle-affected region, not automatically a cycle witness.
+
+### Four requirement-clarifying examples
+
+| # | Adjacency array | Result | Contract exposed |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[], [], [3], [1], [0,1], [0,2]]` | `false`; all 6 vertices process | a DAG can have several valid zero-indegree choices |
+| 2 | `[[1], [2], [0]]` | `true`; initial ready queue is empty | every vertex of a directed triangle has positive indegree |
+| 3 | `[[1], [], [3], [2], [2]]` | `true`; only `0,4,1` process | a disconnected/partly processable graph still contains a cycle |
+| 4 | `[[1,1], []]` | `false`; indegree of `1` falls `2→1→0` | parallel arcs are safe when counted and removed per occurrence |
 
 ### Pattern recognition
 
-**Primary pattern:** Dependency ordering
+**Primary pattern:** Kahn's zero-indegree elimination plus processed-count complement.
 
-> **KEY INTUITION —** A DAG can be ordered so every prerequisite precedes every dependent.
+> **KEY INTUITION —** A finite directed graph is acyclic exactly when repeatedly removing zero-indegree vertices can remove all vertices.
+
+Choose this pattern when dependencies are naturally directed and the question asks feasibility or cycle existence. Choose three-state DFS instead when an explicit back-edge witness or recursion-stack reasoning is more natural.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Repeatedly scan all unremoved vertices, recompute each current indegree by scanning every surviving arc, and remove one zero-indegree vertex. If a full scan finds none while vertices remain, report a cycle. This mirrors the theorem but can rescan `Θ(V+E)` data for each of `V` removals: `O(V(V+E))` time.
+
+Kahn's algorithm stores the exact recomputed fact—current indegree—and updates it only along arcs leaving the vertex just removed.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Count indegree once for every stored arc occurrence.
+2. Enqueue every vertex whose indegree is zero.
+3. Remove one ready vertex, increment `processed`, and conceptually delete all its outgoing arcs.
+4. Decrement each neighbor once per deleted arc; enqueue it exactly when its indegree becomes zero.
+5. When the queue empties, return `processed != V`.
+
+**Residual-indegree invariant:** after `processed` removals, `indegree[v]` equals the number of incoming arc occurrences to unprocessed vertex `v` whose tail is also unprocessed. The queue contains precisely the currently known unprocessed vertices with residual indegree zero.
+
+```mermaid
+graph TD
+    z0((0)) --> z1((1))
+    z4((4)) --> z2((2))
+    z2 --> z3((3))
+    z3 --> z2
+```
+
+Vertices `0` and `4` begin ready. Removing them eventually releases `1`, but `2` and `3` retain one incoming arc from each other. Queue exhaustion after three removals proves that the graph is cyclic.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 3, `[[1], [], [3], [2], [2]]`. Initial indegrees are `[0,1,2,1,0]` and ready vertices are queued in label order.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Removed | Arc update | Indegrees after update | Ready queue | Processed |
+|---:|---:|---|---|---|---:|
+| seed | — | count all five arc occurrences | `[0,1,2,1,0]` | `[0,4]` | 0 |
+| 1 | `0` | `0→1`: `1→0`, so enqueue `1` | `[0,0,2,1,0]` | `[4,1]` | 1 |
+| 2 | `4` | `4→2`: `2→1` | `[0,0,1,1,0]` | `[1]` | 2 |
+| 3 | `1` | no outgoing arcs | unchanged | `[]` | 3 |
+| stop | — | queue empty, but `3 != 5` | residual `2↔3` | `[]` | 3 |
+
+The algorithm returns `true`. Notice that processing order does not affect the boolean: any ready choice deletes only arcs from an actually zero-indegree vertex, preserving the same theorem.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static boolean hasDirectedCycle(int[][] graph) {
+    validate(graph);
+    int[] indegree = new int[graph.length];
+    for (int[] row : graph) {
+        for (int neighbor : row) indegree[neighbor]++;
+    }
+
+    Deque<Integer> ready = new ArrayDeque<>();
+    for (int vertex = 0; vertex < graph.length; vertex++) {
+        if (indegree[vertex] == 0) ready.addLast(vertex);
+    }
+
+    int processed = 0;
+    while (!ready.isEmpty()) {
+        int vertex = ready.removeFirst();
+        processed++;
+        for (int neighbor : graph[vertex]) {
+            if (--indegree[neighbor] == 0) ready.addLast(neighbor);
+        }
+    }
+    return processed != graph.length;
+}
+
+private static void validate(int[][] graph) {
+    if (graph == null) throw new IllegalArgumentException("graph must be non-null");
+    for (int vertex = 0; vertex < graph.length; vertex++) {
+        if (graph[vertex] == null) {
+            throw new IllegalArgumentException("adjacency rows must be non-null");
+        }
+        for (int neighbor : graph[vertex]) {
+            if (neighbor < 0 || neighbor >= graph.length) {
+                throw new IllegalArgumentException("neighbor outside 0..V-1");
+            }
+        }
+    }
+}
 ```
+
+The executable companion supplies the imports, independent oracles, long-path safety checks and seeded randomized validation: [`GraphDirectedCycleKahnContracts.java`](../java/GraphDirectedCycleKahnContracts.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+return processed != graph.length;
+```
+
+Every DAG admits at least one zero-indegree vertex, so a DAG residual cannot strand the queue. Conversely, if vertices remain but none has residual indegree zero, following incoming residual arcs forever must repeat a vertex in this finite graph, producing a directed cycle.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** counting every stored arc makes each indegree equal its full incoming-occurrence count; all and only zero-indegree vertices are seeded.
+2. **Preservation:** removing `u` deletes exactly its outgoing occurrences, so decrementing their heads once maintains residual indegrees. A head is enqueued at the unique transition to zero.
+3. **Progress:** every queued vertex is removed once; no indegree can transition to zero twice, so the loop terminates after at most `V` removals.
+4. **All processed implies acyclic:** removal order places each arc tail before its head, giving a topological order; a graph with a directed cycle cannot have one.
+5. **Residual implies a cycle:** if the queue empties early, every residual vertex has a residual predecessor. Repeated predecessor selection in a finite set repeats a vertex and therefore closes a directed cycle.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- empty graph and isolated vertices: all process, so return `false`;
+- singleton with no arc: acyclic; singleton with `0→0`: cyclic;
+- disconnected graph: seed zero-indegree vertices in every component, not only from vertex `0`;
+- parallel arcs: count and decrement every occurrence consistently;
+- self-loops: contribute one indegree that can never be removed from outside;
+- a DAG feeding a cycle and a cycle feeding a tail: both are cyclic, but leftover vertices need not all lie on cycles;
+- malformed adjacency: reject null graph/rows and out-of-range endpoints before counting;
+- input ownership: mutate the private indegree array, never adjacency rows;
+- very deep graph: this iterative method avoids recursion-depth risk.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E) after graph construction.**
+Validation and indegree construction each scan `V` rows and `E` arc occurrences. Each vertex is enqueued/dequeued at most once, and outgoing arcs are scanned only when their tail is removed.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** `Θ(V+E)`; even a no-cycle answer must inspect the supplied representation.
+- **Auxiliary space:** `O(V)` for indegrees and the queue.
+- **Input storage:** `Θ(V+E)`, excluded from auxiliary space.
+- **Parallel arcs:** already included in `E` because occurrences, not distinct endpoint pairs, are counted.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The indegree array is the minimal cached state that replaces repeated full-graph rescans; ordinary recursive memoization adds no value. For repeated queries on an unchanged graph, cache the boolean or strongly connected components. If arcs change, cached indegrees and the answer become stale; dynamic cycle detection needs a more specialized maintenance strategy.
 
-> **MEMORY TRICK —** TOPO = PREREQUISITES BEFORE DEPENDENTS.
+> **MEMORY TRICK —** PROCESSED LESS THAN `V` MEANS A DIRECTED CYCLE SURVIVED.
+
+### Validation strategy
+
+The companion checks 20 deterministic contract groups, including empty/singleton graphs, self-loops, parallel arcs, disconnected cycles, a 50,000-vertex path and a long back edge. It also generates 20,000 seeded directed multigraphs. Every trial cross-checks Kahn's result against (1) an independent three-state DFS oracle and (2) transitive-closure self-reachability, verifies nonmutation, and checks vertex-relabeling invariance: 80,000 randomized oracle/preservation/metamorphic checks.
+
+The selected source contributes the core Kahn processed-count observation. Older editions embed the same observation inside their topological-sort or Course Schedule material rather than a stronger standalone card; their concise invariant was retained, while this version adds explicit multigraph semantics, a residual proof, reusable validation, adversarial traces and independent executable checks instead of duplicating a guide.
+
+### Current primary references
+
+- [A. B. Kahn, “Topological sorting of large networks,” CACM 5(11), 1962](https://doi.org/10.1145/368996.369025) — original zero-indegree elimination method.
+- [Take U Forward practice — Detect a cycle in a directed graph using BFS](https://takeuforward.org/practice/dsa/detect-a-cycle-in-a-directed-graph-using-bfs) — current directed-cycle/Kahn problem contract.
+- [LeetCode 207 — Course Schedule](https://leetcode.com/problems/course-schedule/) — canonical dependency-cycle feasibility application.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used for the FIFO frontier.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return a cycle witness: Kahn identifies that a cycle exists but not one exact cycle; run DFS on the residual subgraph or use an SCC algorithm.
+2. Return a topological order when acyclic: record each removed vertex; this is G-22.
+3. Return all vertices that actually lie on cycles: leftover-after-Kahn is too broad; compute SCCs and keep nontrivial SCCs plus self-loops.
+4. Find the lexicographically smallest topological order: replace FIFO with a min-heap; the cycle test remains `processed != V`.
+5. Handle prerequisite pairs: normalize `[course, prerequisite]` to `prerequisite → course` before counting indegrees.
+6. Compare DFS: both are `Θ(V+E)`; three-state DFS can expose a back-edge witness, while Kahn makes dependency readiness explicit and stays iterative.
 
 [↑ Back to Index](#navigation-and-index)
 

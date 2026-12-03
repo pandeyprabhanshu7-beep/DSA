@@ -851,4 +851,12 @@ Only G-22 at selected source lines 1234–1284 was promoted in this bounded pass
 
 Fresh live-placeholder audit is **149**: 30 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-23 at source lines 1285–1335. The selected source, wider intake and placeholder backlog remain incomplete.
 
+## Graph G-23 Directed Cycle via Kahn enrichment — 2026-12-02 ET
+
+Only G-23 at selected source lines 1285–1335 was promoted in this bounded pass after comparison with three earlier Graph Markdown editions and the parsed DOCX workbook. The canonical card now defines directed-multigraph input, empty/self-loop/parallel-arc semantics, full-component coverage, read-only ownership, residual indegrees and the exact `processed != V` return contract. Four examples distinguish a DAG, an all-cycle initial frontier, a partly processable disconnected graph and consistent per-occurrence parallel arcs; a residual-cycle diagram and exact indegree/queue trace expose why early queue exhaustion proves a cycle without claiming that every leftover vertex lies on one. Current Kahn 1962, Take U Forward, LeetCode and Oracle Java 21 references were verified on 2026-12-02. The selected source and older editions' useful processed-count invariant was retained, while their generic visited-state wording was replaced with a proof and precise Kahn state.
+
+`GraphDirectedCycleKahnContracts.java` passed 20 deterministic groups, a 50,000-vertex path and long back edge, 20,000 seeded directed-multigraph trials and 80,000 DFS, transitive-closure, nonmutation and vertex-relabeling checks under OpenJDK 21 source-file launch. All twenty-three Graph companions passed. Standalone `javac` was unavailable. The reader recovered the exact 423,116-byte canonical Markdown at SHA-256 `8ff1606fc4d6edec96818b4d63337b3eff7096fd399b1ac6972478046c5c5efa`; validation found 56 unique explicit anchors, 218 balanced fence markers, twenty-five Mermaid sources, twenty-three resolved relative links and parseable inline JavaScript. A second build was byte-identical. The deterministic synchronized HTML is 440,064 bytes at SHA-256 `0764c6106ca4b35395ea67dc32c44d7788ba07445a7bcd5665d994cd29f7df59`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **148**: 29 graph, 18 stack/queue, 27 linked list, 47 trees/BST and 27 hashing. The next exact selected-source boundary is G-24 at source lines 1336–1386. The selected source, wider intake and placeholder backlog remain incomplete.
+
 
