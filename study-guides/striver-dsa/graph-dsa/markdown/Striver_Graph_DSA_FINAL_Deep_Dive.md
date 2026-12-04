@@ -6216,89 +6216,164 @@ The selected G‑34 source defines this as the priority-queue rationale and comp
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Shortest Path with Path Reconstruction. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Implement the exact **Take U Forward G‑35 lesson contract**:
 
-### Three requirement-clarifying examples
+- vertices are numbered `1..n`;
+- every input row `[u,v,w]` is a positive-weight **undirected** edge;
+- source is fixed at `1`, destination is fixed at `n`;
+- return `[totalWeight, 1, ..., n]`, or exactly `[-1]` when `n` is unreachable.
 
-| # | Input / setup | Output / observation | Why it matters |
+This output is not merely a distance. Dijkstra supplies the minimum distance, while `parent[v]` records the predecessor responsible for each strict improvement. Following parents from `n` back to `1`, then reversing, produces the certificate path.
+
+Do not silently substitute the current GeeksforGeeks problem reached by the historical source link: that page now accepts arbitrary `src` and `dest`, returns only vertices, and demands the lexicographically smallest shortest path. That is a related but materially different contract. Under this selected lesson, any minimum-weight route is valid unless a separate tie rule is added.
+
+The executable companion validates the 1-based domain, positive weights, read-only edge ownership, `long` distances, reserved `Long.MAX_VALUE` sentinel and checked addition. Parallel edges and positive self-loops are legal.
+
+### Four requirement-clarifying examples
+
+| # | Input / setup | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=5`, edges `1-2(2),2-5(5),2-3(4),1-4(1),4-3(3),3-5(1)` | `[5,1,4,3,5]` | current official sample; first item is weight, not a vertex |
+| 2 | `n=2`, no edges | `[-1]` | unreachable has one sentinel item and no partial path |
+| 3 | `n=1`, no edges | `[0,1]` | source already equals destination; empty path has weight zero |
+| 4 | `n=4`, edges `1-2(7),1-2(1),2-2(5),2-3(1),3-4(2),1-4(9)` | `[4,1,2,3,4]` | the lighter parallel edge wins; a positive self-loop cannot improve a shortest path |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** Dijkstra plus one predecessor per strict improvement
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** `distance[v]` proves the cost; `parent[v]` remembers the edge that achieved that cost.
+
+```mermaid
+flowchart LR
+    A["1 / d=0"] -->|"1"| B["4 / parent=1"]
+    A -->|"2"| C["2 / parent=1"]
+    B -->|"3"| D["3 / parent=4"]
+    D -->|"1"| E["5 / parent=3"]
+    C -. "candidate 7, replaced" .-> E
+```
+
+The solid parent edges form the returned route. The dotted edge created an earlier tentative parent for `5`; the later strict improvement replaces it.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every simple path from `1` to `n`, sum each path, and retain the lightest. This is a useful correctness oracle on tiny graphs, but the number of simple paths is exponential and each candidate also stores up to `O(V)` vertices.
+
+Running ordinary Dijkstra and returning only `distance[n]` is efficient but incomplete: many paths can share the same numeric total, and a distance array alone does not reveal which edges formed the chosen route. Copying a full path into every heap state repairs the output but causes avoidable copying. One `parent[]` entry per vertex is the minimal reusable history.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Build both directions of every validated edge. Initialize all distances to `INF`, `parent[v]=v`, then set `distance[1]=0` and offer `(0,1)`.
+2. Poll the smallest `(storedDistance,vertex)`. Skip it when the stored value differs from `distance[vertex]`; it is a superseded lazy-heap entry.
+3. For each incident edge, compute the checked candidate. Only when it is **strictly smaller** update both fields together: `distance[to]=candidate` and `parent[to]=vertex`, then offer the new state.
+4. The first non-stale poll of `n` is final because all weights are positive. Stop without scanning outgoing edges from `n`.
+5. If `distance[n]` is still `INF`, return `[-1]`. Otherwise walk `n,parent[n],...` until `1`, reverse those vertices, and prepend `distance[n]`.
+
+**Coupled invariant:** whenever `parent[v] != v`, the edge `(parent[v],v)` produced the current finite `distance[v]` at some successful relaxation. A later improvement changes the distance and parent atomically, so the two arrays never describe different candidate routes.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1; omitted entries remain `INF` with self-parent.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Non-stale poll | Successful updates | Relevant parent state | Heap after updates |
+|---:|---|---|---|---|
+| 0 | — | `d[1]=0` | `p[1]=1` | `(0,1)` |
+| 1 | `(0,1)` | `d[2]=2`, `d[4]=1` | `p[2]=1`, `p[4]=1` | `(1,4),(2,2)` |
+| 2 | `(1,4)` | `d[3]=4` | `p[3]=4` | `(2,2),(4,3)` |
+| 3 | `(2,2)` | `d[5]=7`; candidate `d[3]=6` loses | `p[5]=2` | `(4,3),(7,5)` |
+| 4 | `(4,3)` | improve `d[5]:7→5` | `p[5]:2→3` | `(5,5),(7,5)` |
+| 5 | `(5,5)` | destination settled; stop | chain `5←3←4←1` | obsolete `(7,5)` need not be polled |
+
+Reverse the chain to `1,4,3,5` and prepend `d[5]=5`, yielding `[5,1,4,3,5]`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+long[] distance = new long[n + 1];
+Arrays.fill(distance, INF);
+int[] parent = new int[n + 1];
+for (int vertex = 1; vertex <= n; vertex++) parent[vertex] = vertex;
+distance[1] = 0L;
+
+PriorityQueue<State> frontier = new PriorityQueue<>(
+        Comparator.comparingLong(State::distance)
+                .thenComparingInt(State::vertex));
+frontier.offer(new State(0L, 1));
+
+while (!frontier.isEmpty()) {
+    State current = frontier.poll();
+    if (current.distance() != distance[current.vertex()]) continue;
+    if (current.vertex() == n) break;
+
+    for (Edge edge : graph.get(current.vertex())) {
+        long candidate = checkedCandidate(current.distance(), edge.weight());
+        if (candidate < distance[edge.to()]) {
+            distance[edge.to()] = candidate;
+            parent[edge.to()] = current.vertex();
+            frontier.offer(new State(candidate, edge.to()));
+        }
+    }
+}
 ```
+
+Reconstruction is iterative and guarded by at most `n` parent visits, then the collected list is reversed and prefixed with `distance[n]`.
+
+Executable checks: [`GraphShortestPathReconstructionContracts.java`](../java/GraphShortestPathReconstructionContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`parent[edge.to()] = current.vertex();` belongs inside the same strict-improvement branch as the distance assignment. Updating a parent for a losing or equal candidate can disconnect the reconstructed chain from the distance it claims to certify.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Dijkstra distances:** the non-stale heap head is the least tentative distance. With positive weights, once a vertex is polled non-stale, no later route can improve it.
+2. **Parent witness:** every parent assignment accompanies a real edge relaxation, so it witnesses the new candidate route. Strict improvements preserve only the best discovered cost.
+3. **Chain termination:** for every non-source vertex on the final chain, `distance[parent[v]] < distance[v]` because its connecting edge is positive. Distances therefore decrease while walking backward; the chain cannot cycle and must reach `1`.
+4. **Path weight:** expanding the parent equalities along the chain telescopes from `distance[n]` to `distance[1]=0`, so the reconstructed edge weights sum to `distance[n]`.
+5. **Optimality:** when `n` is polled non-stale, Dijkstra's settlement proof makes `distance[n]` the global shortest-path weight. The parent witness is therefore a shortest path, and prepending that weight satisfies the exact output contract.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `n=1` returns `[0,1]` before any edge is needed.
+- unreachable `n` returns exactly `[-1]`; do not return `[INF]` or a partial parent chain.
+- the selected lesson requires **positive** weights. Zero would not invalidate Dijkstra distances, but it breaks the strict parent-distance descent used by this reconstruction proof and is outside this exact contract; negative weights invalidate Dijkstra.
+- parallel edges are legal. A positive self-loop never strictly improves its own vertex.
+- use strict `<`. Equal candidates do not replace a parent; this contract permits any shortest route. A lexicographically smallest route needs an explicit tie algorithm, not an undocumented `<=` change.
+- the source and destination are fixed at `1` and `n`; do not expose arbitrary endpoints while claiming this exact exercise.
+- use checked `long` addition and reserve `Long.MAX_VALUE` for unreachable. The companion rejects a candidate that overflows or collides with the sentinel.
+- input rows are read-only; build owned adjacency entries.
+- stop only when `n` is **polled non-stale**, never when it is first discovered.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+Building the undirected adjacency lists is `O(V+E)`. In the lazy Java heap, each successful relaxation offers a pair and each pair is polled at most once, giving the explicit bound `O((V+E) log E)`; on a simple graph `log E=O(log V)`, yielding the conventional `O((V+E) log V)` statement. Reconstruction visits at most `V` parents and reverses at most `V` vertices, so it adds `O(V)` time.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Adjacency, distances, parents, heap and output require `O(V+E)` space for the lazy implementation. The returned path itself is `O(V)` and is part of the requested output, not avoidable working memory.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[]` prevents inferior routes from becoming current state; `parent[]` stores only the witness for the current winner. It is not necessary to retain every candidate path or copy a list into the heap.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** RELAX THE COST; REMEMBER THE EDGE.
+
+### Source consolidation and current primary references
+
+The selected source fixes the Take U Forward `1→n`, weight-prefixed output contract. The three earlier Graph workbooks contain no matching Dijkstra-parent section; their Q35 is the unrelated Eulerian-itinerary problem, so none was copied. The historical GeeksforGeeks link now resolves to a different arbitrary-endpoint, path-only, lexicographic contract; it is retained below only to make that drift explicit. The checked-long implementation, parent-chain guard and independent certificate tests are repository additions.
+
+- [Take U Forward — Print Shortest Path](https://takeuforward.org/blogs/data-structure-and-algorithm/print-shortest-path) — current selected lesson contract, parent-array reconstruction, stale-entry handling and complexity.
+- [Take U Forward practice — Print Shortest Path](https://takeuforward.org/practice/dsa/print-shortest-path-) — weight-prefixed result and driver-validation note.
+- [GeeksforGeeks — current Shortest Path in an Undirected Graph](https://www.geeksforgeeks.org/problems/shortest-path-in-weighted-undirected-graph/1) — related but incompatible path-only, arbitrary-endpoint, lexicographic variant.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — least-element head and logarithmic `offer`/`poll` operations.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return only vertices, only distance, or `[weight,path...]`; explain why these are different APIs even with the same Dijkstra run.
+2. Support arbitrary `src`/`dest` without smuggling in the fixed `1→n` assumptions.
+3. Return the lexicographically smallest shortest path. Explain why heap vertex tie-breaking alone does not generally compare whole path prefixes.
+4. Retain every shortest parent and enumerate all shortest routes; describe the output-sensitive cost and possible exponential result count.
+5. Reconstruct a route in BFS, DAG relaxation or Bellman–Ford by changing the distance engine while preserving the parent-witness idea.
+6. Stop early at destination settlement and prove why discovery-time stopping is unsafe.
+7. Handle many path queries: compare repeated Dijkstra, one-source predecessor trees and all-pairs preprocessing.
 
 [↑ Back to Index](#navigation-and-index)
 
