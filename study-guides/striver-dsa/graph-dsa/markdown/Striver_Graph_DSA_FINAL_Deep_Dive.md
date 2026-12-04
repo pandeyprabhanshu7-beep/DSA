@@ -7217,15 +7217,20 @@ The selected corrected source supplies the destination-count goal, modulus and t
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Bellman-Ford. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a directed weighted graph with vertices `0..V-1`, edges `[from,to,weight]`, and a valid source, compute the shortest distance from that source to every vertex even when edge weights are negative. Also report whether a **negative-weight cycle reachable from the source** exists. If such a cycle exists, finite shortest distances for the cycle and every vertex reachable from it are not defined; the boolean is therefore the authoritative result.
 
-### Three requirement-clarifying examples
+This reusable contract accepts self-loops, parallel directed edges, disconnected graphs, arbitrary `int` weights and any source vertex. It returns `Long.MAX_VALUE` for an unreachable vertex and keeps the edge array read-only. The current GeeksforGeeks judge instead encodes unreachable as `100000000` and returns `[-1]` for a negative cycle; adapt only that output wrapper, not the relaxation proof.
 
-| # | Input / setup | Output / observation | Why it matters |
+A cycle in a disconnected component does **not** invalidate this single-source query. The reachability guard before addition is what enforces that distinction.
+
+### Four requirement-clarifying examples
+
+| # | Directed edges and source | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `V=3`, `src=0`, `0→1(1), 1→2(-2), 0→2(4)` | distances `[0,1,-1]`, cycle `false` | a negative edge makes the direct `0→2` route suboptimal without creating a negative cycle |
+| 2 | `V=3`, `src=0`, `0→1(1), 1→2(-2), 2→1(-1)` | cycle `true` | the reachable cycle has total weight `-3`, so repeated walks keep lowering its labels |
+| 3 | `V=4`, `src=0`, `0→1(2), 2→3(-5), 3→2(1)` | distances `[0,2,∞,∞]`, cycle `false` | the negative cycle exists but is unreachable from this source |
+| 4 | `V=1`, `src=0`, no edges | distances `[0]`, cycle `false` | the empty path is the source's zero-cost shortest path |
 
 ### Pattern recognition
 
@@ -7235,71 +7240,144 @@ The selected corrected source supplies the destination-count goal, modulus and t
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate all source-rooted walks and keep the minimum cost reaching each vertex. That procedure does not even terminate when a reachable negative cycle exists: every trip around the cycle creates a cheaper walk. Restricting enumeration to simple paths makes the set finite, but a graph can contain exponentially many simple paths and the restriction itself loses the evidence needed to identify a negative cycle.
+
+Bellman-Ford replaces path enumeration with dynamic relaxation. Any finite shortest route can be chosen simple when no reachable negative cycle improves it, so it uses at most `V-1` edges. Repeated complete edge scans cover those edge budgets in polynomial time.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Fill `distance` with infinity and set only `distance[source]=0`.
+2. Repeat a complete scan of every directed edge at most `V-1` times.
+3. For edge `u→v(w)`, do nothing when `u` is unreachable. Otherwise compute `candidate=distance[u]+w` using widened, checked arithmetic and lower `distance[v]` when the candidate is better.
+4. Stop early if a full pass changes nothing: the labels are already a fixed point.
+5. Scan all edges once more. An improvement from a reachable `u` proves that some reachable negative cycle can still lower a distance.
+
+**Pass invariant:** after complete pass `i`, `distance[v]` is no greater than the cost of every source-to-`v` path containing at most `i` edges, and every finite label is the cost of an actual source-rooted walk. In-place scanning may discover a longer path earlier when its edges happen to be ordered favorably; that only accelerates convergence and never invalidates the guarantee.
+
+```mermaid
+flowchart LR
+    S["0 source"] -->|1| A["1"]
+    A -->|-2| B["2"]
+    B -->|-1| A
+    U["3 unreachable"] -->|-5| W["4"]
+    W -->|1| U
+```
+
+The `1↔2` cycle is reachable from source `0` and has weight `-3`, so it invalidates finite shortest distances there. The separate `3↔4` cycle would be ignored in a source-`0` query because no finite label ever reaches either endpoint.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use `0→1(4), 0→2(5), 1→2(-2), 2→3(3)` with deliberately adverse scan order `(2,3),(1,2),(0,2),(0,1)`. `∞` means unreachable.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Full pass | Labels after the pass | What changed |
+|---:|---|---|
+| initial | `[0,∞,∞,∞]` | only the empty path to source `0` is known |
+| 1 | `[0,4,5,∞]` | late edges from `0` discover vertices `1` and `2`; earlier scan positions are not revisited |
+| 2 | `[0,4,2,8]` | `2→3` first uses old distance `5`, then `1→2` improves vertex `2` to `2` |
+| 3 | `[0,4,2,5]` | the improved distance to `2` now reaches `3`; this is the third and last required pass for `V=4` |
+| extra scan | unchanged | no reachable edge improves, so no reachable negative cycle exists |
+
+With the reverse favorable order, all four distances settle during the first pass. Correctness must not depend on that speed difference.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static Result bellmanFord(int vertexCount, int[][] edges, int source) {
+    validate(vertexCount, edges, source);
+    long[] distance = new long[vertexCount];
+    Arrays.fill(distance, Long.MAX_VALUE);
+    distance[source] = 0L;
+
+    for (int pass = 1; pass < vertexCount; pass++) {
+        boolean changed = false;
+        for (int[] edge : edges) {
+            int from = edge[0], to = edge[1];
+            if (distance[from] == Long.MAX_VALUE) continue;
+            long candidate = Math.addExact(distance[from], (long) edge[2]);
+            if (candidate < distance[to]) {
+                distance[to] = candidate;
+                changed = true;
+            }
+        }
+        if (!changed) break;
+    }
+
+    boolean reachableNegativeCycle = false;
+    for (int[] edge : edges) {
+        int from = edge[0], to = edge[1];
+        if (distance[from] == Long.MAX_VALUE) continue;
+        if (Math.addExact(distance[from], (long) edge[2]) < distance[to]) {
+            reachableNegativeCycle = true;
+            break;
+        }
+    }
+    return new Result(distance, reachableNegativeCycle);
+}
 ```
+
+Executable checks: [`GraphBellmanFordContracts.java`](../java/GraphBellmanFordContracts.java). For cycle extraction, predecessor handling and a second worked trace, continue to the existing [Bellman-Ford deep dive](bellman-ford-deep-dive.md) and its [matching reader](../html/bellman-ford-deep-dive.html).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (distance[from] == Long.MAX_VALUE) continue;` is part of the algorithm, not only an overflow guard. Removing it lets an unreachable edge manufacture a fake finite label from the infinity sentinel and can make an unreachable negative cycle appear relevant to the selected source.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** `distance[source]=0` represents the empty path. Infinity correctly represents every other vertex when zero edges are allowed.
+2. **Achievability:** a relaxation appends one real directed edge to a walk whose finite cost is already represented, so every finite label remains the cost of an actual source-rooted walk.
+3. **Edge-budget induction:** assume all paths of at most `i-1` edges are covered before pass `i`. A path of at most `i` edges ends with some `u→v`; its prefix has at most `i-1` edges, so scanning that edge makes `distance[v]` no larger than the full path cost. In-place updates can only add valid earlier discoveries.
+4. **Shortest distances:** without a reachable negative cycle, a shortest route can remove every repeated nonnegative cycle and become simple, hence use at most `V-1` edges. The pass invariant therefore covers it, while achievability prevents a label from being smaller than the true optimum.
+5. **Cycle detection:** if the extra pass improves a reachable label, concatenate predecessor witnesses and the improving edge. A walk with at least `V` edges repeats a vertex; because it beats all `V-1`-edge optima, some repeated cycle has negative total weight and is reachable. Conversely, traversing any reachable negative cycle enough times must create another improvement, so the extra scan finds one.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `V=1` and no edges returns `[0]`; a reachable negative self-loop is detected by the extra scan;
+- an unreachable negative cycle must not set the source-specific flag;
+- a directed zero-weight or positive cycle does not invalidate shortest distances;
+- parallel edges are legal; ordinary relaxation naturally keeps the cheaper useful edge;
+- an undirected negative edge represented by two directed edges creates an immediate reachable negative cycle of weight `2w`;
+- use strict `<`, not `<=`; equality is not an improvement and must not signal a zero cycle;
+- edge order changes how many passes do work, not the final answer;
+- keep infinity distinct and guard it before addition;
+- `long` protects totals beyond `int`, while `Math.addExact` fails loudly if a widened contract can still overflow;
+- validate source and endpoints before indexing, and keep the caller's edge rows unchanged;
+- if a reachable negative cycle exists, do not present the returned intermediate numeric labels as shortest distances;
+- to report affected vertices rather than one flag, seed every vertex relaxed on pass `V` and traverse forward from those seeds.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(VE) time; O(V) distance state.**
+There are at most `V-1` main passes and one detection pass. Each scans all `E` edges in constant time, so the worst-case running time is `O(VE)`. Early termination can reduce an already stable instance to `O(kE)` for `k<V`, but it does not improve the worst-case bound.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The distance array uses `O(V)` auxiliary space. The edge list is input rather than additional algorithm storage. Adding predecessors for route or cycle reconstruction requires another `O(V)` array.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[v]` is the reusable summary of every source-rooted walk considered so far. Repeated edge scans are still necessary because improving one summary may enable a later edge. For many queries on a static graph, compare one Bellman-Ford run per source with Johnson's reweighting (sparse all-pairs) or Floyd-Warshall (dense all-pairs); one source's labels cannot simply be reused as another source's answer.
 
 > **MEMORY TRICK —** NEGATIVE EDGES → RELAX ALL EDGES REPEATEDLY.
 
+### Validation strategy
+
+The companion runs 20 deterministic groups covering the selected example, reachable and unreachable negative cycles, self-loops, parallel edges, zero cycles, arbitrary sources, disconnection, totals above `int`, adverse edge order, nonmutation, validation failures and a 50,000-vertex chain. It then checks 20,000 seeded small directed multigraphs, including loops and negative edges. An independent Floyd-Warshall implementation supplies the distance and reachable-cycle oracle; every trial also checks input ownership and edge-order invariance, for 80,000 randomized checks.
+
+### Source consolidation and current primary references
+
+The selected corrected v3 source supplies the two core examples and correctly limits cycle detection to cycles reachable from the chosen source. Three older accessible Markdown editions and the corroborating DOCX contain the useful `V-1`-passes/extra-scan invariant, negative-edge diagram, infinity guard and `O(VE)` analysis. Those ideas were retained, but their compact unchecked-addition snippet was not copied. The exact reusable contract, checked `long` arithmetic, immutable result/input boundaries, independent Floyd-Warshall oracle and randomized order checks are repository additions. The separate canonical Bellman-Ford deep dive remains linked instead of being duplicated.
+
+- [GeeksforGeeks practice — Bellman Ford](https://www.geeksforgeeks.org/problems/distance-from-the-source-bellman-ford-algorithm/0) — current directed edge-list judge contract, source input, unreachable sentinel and negative-cycle output wrapper.
+- [Algorithms for Competitive Programming — Bellman-Ford](https://cp-algorithms.com/graph/bellman_ford.html) — relaxation proof, early stopping and the explicit reachable-negative-cycle criterion after one extra phase.
+- [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one shortest route by storing `parent[v]=u` on strict improvement, then reverse the destination-to-source chain.
+2. Extract one negative cycle by remembering the last pass-`V` relaxed vertex, following parents `V` times to enter the cycle, then walking parents until it repeats.
+3. Mark every vertex whose distance is `-∞`: seed vertices improved on pass `V`, then traverse all directed edges forward.
+4. Detect a negative cycle anywhere in the graph by using a super-source with zero edges to every vertex (equivalently initialize every distance to zero).
+5. Preserve exact `i`-edge layers instead of in-place updates when the request limits stops or edge count; G-38 uses that bounded variant.
+6. Reconstruct actual numeric distances only when no reachable negative cycle can lead to the requested vertex.
+7. For nonnegative weights, compare `O(VE)` Bellman-Ford with heap Dijkstra's `O((V+E)log V)`.
+8. For all-pairs queries, compare repeated Bellman-Ford, Johnson's algorithm and G-42 Floyd-Warshall under sparse versus dense limits.
 
 [↑ Back to Index](#navigation-and-index)
 
