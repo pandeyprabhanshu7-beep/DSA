@@ -6887,15 +6887,22 @@ The selected corrected source fixes the `k`-stops/`k+1`-edges contract but suppl
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Minimum Multiplications to Reach End. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given positive integer multipliers `arr`, a `start` residue and an `end` residue, one operation chooses any `m` in `arr` and changes the current value `x` to:
 
-### Three requirement-clarifying examples
+`next = (x * m) mod 100000`.
 
-| # | Input / setup | Output / observation | Why it matters |
+Return the minimum number of operations needed to reach `end`, or `-1` when it is unreachable. The modulus is part of the selected Take U Forward contract: the possible states are exactly `0..99999`, regardless of how many multiplication sequences exist.
+
+Model each residue as a vertex. For every multiplier, residue `x` has a directed unit-cost edge to `(x*m)%100000`. The graph is implicit, cyclic and finite. The input array is read-only; duplicate multipliers merely create duplicate transitions. The executable companion accepts any positive Java `int` multiplier and widens before multiplication, while the current platform constraints use `1..10000`.
+
+### Four requirement-clarifying examples
+
+| # | Input | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `arr=[2,5,7]`, `start=3`, `end=30` | `2` via `3→6→30` | two different multipliers form the shortest sequence |
+| 2 | `arr=[3,4,65]`, `start=7`, `end=66175` | `4` via `7→21→63→4095→66175` | the modulo-`100000` wrap on the last multiplication is essential |
+| 3 | `arr=[2,5,7]`, `start=30`, `end=30` | `0` | the empty sequence wins before any queue work |
+| 4 | `arr=[2,4]`, `start=3`, `end=5` | `-1` | after the first step every reachable residue is even, so the odd target is unreachable |
 
 ### Pattern recognition
 
@@ -6903,73 +6910,130 @@ The selected corrected source fixes the `k`-stops/`k+1`-edges contract but suppl
 
 > **KEY INTUITION —** In a unit-cost state graph all states at distance d are processed before d+1, so first discovery is shortest.
 
+```mermaid
+flowchart LR
+    S["3"] -->|"×2"| A["6"]
+    S -->|"×5"| B["15"]
+    S -->|"×7"| C["21"]
+    A -->|"×5"| T["30 target"]
+    B -->|"×2"| T
+```
+
+The drawn edges omit `%100000` only because these products are already smaller. Every real transition reduces to one of the fixed residue vertices.
+
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Depth-first enumeration can try every multiplier sequence, but it neither discovers minimum length in order nor terminates safely without remembering residues. Branching factor `N=arr.length` gives up to `N^d` sequences of depth `d`, and modulo arithmetic quickly creates cycles such as `x→x`.
+
+A depth-limited exhaustive search can serve tiny test cases, but the right compression is to retain only the first distance assigned to each residue. All future arrivals to that same residue have the same legal outgoing transitions and are no shorter, so they cannot improve any continuation.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Allocate `distance[100000]`, fill it with `-1`, set `distance[start]=0`, and enqueue `start`.
+2. Remove the queue head. For every positive multiplier, compute the next residue after widening the product to `long`.
+3. If that residue already has a distance, ignore it. Otherwise set `distance[next]=distance[current]+1` **before** appending it.
+4. Return immediately when the newly discovered residue is `end`; FIFO layering makes that first distance minimal.
+5. If the queue empties, every reachable residue has been processed and the target is unreachable.
+
+**Queue invariant:** residues are removed in nondecreasing distance order; each enqueued residue is unique and its stored distance is the length of a real multiplication sequence. The queue contains the discovered but not yet expanded boundary between completed BFS layers.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. Multiplier order is `[2,5,7]`; duplicate discoveries are not enqueued again.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Checkpoint | Removed | Newly claimed residues | Queue after processing | Distance fact |
+|---:|---:|---|---|---|
+| 0 | — | start `3` | `[3]` | `distance[3]=0` |
+| 1 | `3` | `6,15,21` | `[6,15,21]` | all are one multiplication away |
+| 2a | `6`, try `×2` | `12` | `[15,21,12]` | `12` first appears at distance `2` |
+| 2b | `6`, try `×5` | `30` | return | `30` is first discovered at distance `2` |
+
+The queued states `15` and `21` also belong to distance `1`; none can produce a one-step route to `30` that was missed, because every one-step neighbor of `3` was claimed together at checkpoint 1.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+final int MODULUS = 100_000;
+if (start == end) return 0;
+
+int[] distance = new int[MODULUS];
+Arrays.fill(distance, -1);
+ArrayDeque<Integer> queue = new ArrayDeque<>();
+distance[start] = 0;
+queue.addLast(start);
+
+while (!queue.isEmpty()) {
+    int current = queue.removeFirst();
+    for (int multiplier : multipliers) {
+        int next = (int) (((long) current * multiplier) % MODULUS);
+        if (distance[next] != -1) continue;
+
+        distance[next] = distance[current] + 1;
+        if (next == end) return distance[next];
+        queue.addLast(next);
+    }
+}
+return -1;
 ```
+
+Executable checks: [`GraphMinimumMultiplicationsContracts.java`](../java/GraphMinimumMultiplicationsContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`distance[next] = distance[current] + 1;` runs before `queue.addLast(next)`. Claim-on-enqueue guarantees one queue entry per residue; marking on removal would allow many parents from the same layer to enqueue the same state repeatedly.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. `start` has a real zero-operation sequence, so its initial distance is correct.
+2. If `current` has a certified sequence of length `d`, multiplying by one chosen array value creates a real sequence of length `d+1` to `next`; every assigned distance is therefore achievable.
+3. FIFO BFS removes all distance-`d` residues before any distance-`d+1` residue. Thus when an unvisited `next` is first reached, no shorter sequence to it can remain undiscovered.
+4. Later routes to the same residue have the same future transitions and length at least its first distance, so discarding them cannot remove a better route to any target.
+5. Therefore first discovery of `end` is the minimum operation count. If the queue empties, closure under every multiplier has been explored, so returning `-1` is correct.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `start==end` returns `0` before exploring self-loops;
+- `start` and `end` must already be residues in `0..99999`; do not silently change the stated inputs with another modulus;
+- reject null/empty arrays and non-positive multipliers under this contract;
+- duplicate multipliers cannot change reachability or distance, though deduplicating them can reduce work;
+- multiplier `1` creates only self-loops and cannot help reach a different target;
+- modulo cycles are expected; the distance array is both shortest-distance storage and the visited set;
+- claim on enqueue, not dequeue, to prevent duplicate frontier states;
+- widen before multiplication; the official current bounds fit in `int`, but the reusable positive-`int` contract deliberately remains safe if a multiplier grows;
+- do not use Dijkstra or a heap: every multiplication costs exactly one operation;
+- keep `multipliers` read-only;
+- returning on first **discovery** is safe only because BFS uses unit-cost edges.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+Let `M=100000` and `N=arr.length`. Each residue is enqueued and removed at most once. Processing it tries exactly `N` implicit outgoing transitions, so time is `O(M*N)` in the worst case. This is the implicit-graph form of `O(V+E)`, where `V=M` and `E≤M*N`.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The distance array and queue each hold at most `M` integers, so auxiliary space is `O(M)`. No adjacency list with up to one billion explicit edges is built.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[residue]` is the complete reusable fact because future choices depend only on the current residue, not on the multiplication history. If the contract also constrained which multipliers may be reused or bounded the product before reduction, residue alone would no longer be a complete state.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected corrected source and current Take U Forward practice page agree on modulus `100000`, unit-cost multiplication steps and `-1` for unreachable targets. Three earlier accessible Markdown workbooks supplied a useful residue-graph diagram, claim-on-enqueue BFS and exact complexity; the DOCX contains no matching section. Their compact snippet was not copied because it omits validation and hard-codes the platform boundary. The current GeeksforGeeks page linked by the historical source has since changed to a materially different modulus-`1000` problem, so it is documented as source drift rather than merged. Widened arithmetic, immutable-input checks, a parameterized small-modulus relaxation oracle and order/duplicate metamorphic tests are repository additions.
+
+- [Take U Forward practice — Minimum Multiplications to Reach End](https://takeuforward.org/practice/dsa/minimum-multiplications-to-reach-end) — selected modulus-`100000` contract, examples and current bounds.
+- [GeeksforGeeks — Minimum Multiplications to Reach End](https://www.geeksforgeeks.org/problems/minimum-multiplications-to-reach-end/1) — current modulus-`1000` variant; useful only to document the incompatible contract drift.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — concrete FIFO deque with amortized constant-time endpoint operations.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one shortest multiplication sequence by storing the predecessor residue and chosen multiplier at first discovery.
+2. Count shortest sequences by accumulating equal-layer arrivals; first define whether equal-valued duplicate array entries represent distinct choices.
+3. Change the modulus to a runtime input `M`; validation, state-array sizes and complexity become `O(M*N)`.
+4. Allow multiplier `0`; residue `0` becomes an absorbing state, but ordinary BFS remains correct.
+5. Allow negative multipliers; use mathematical floor-mod normalization before indexing.
+6. Give multipliers different operation costs; replace FIFO BFS with Dijkstra over the same implicit residue graph.
+7. Add division operations only when their integer/modular semantics are specified; modular inverses exist only for values coprime to the modulus.
+8. Answer many targets for one `(start,arr)` by completing one BFS and reusing its entire distance array.
 
 [↑ Back to Index](#navigation-and-index)
 
