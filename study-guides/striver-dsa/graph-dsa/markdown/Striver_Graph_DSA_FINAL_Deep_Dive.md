@@ -6386,89 +6386,161 @@ The selected source fixes the Take U Forward `1→n`, weight-prefixed output con
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Shortest Path in Binary Maze. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a non-empty rectangular `0/1` matrix and 0-based coordinates `source=[row,column]` and `destination=[row,column]`, return the minimum number of **moves** from source to destination under this exact contract:
 
-### Three requirement-clarifying examples
+- `1` means walkable and `0` means blocked;
+- one move changes the row or column by one: up, right, down or left;
+- source and destination are arbitrary in-bounds cells;
+- return `-1` when either endpoint is blocked or no legal route exists;
+- valid `source == destination` returns `0` moves.
 
-| # | Input / setup | Output / observation | Why it matters |
+This is not the similarly named LeetCode binary-matrix problem used by older workbooks: that variant uses a square matrix, `0` as open, eight directions, fixed corners and counts cells rather than moves. Swapping in that code changes all five parts of the contract.
+
+The executable companion rejects null, empty, ragged and non-binary matrices plus malformed/out-of-range coordinates. It keeps the maze and coordinate arrays read-only and stores visitation in a separate distance matrix.
+
+### Four requirement-clarifying examples
+
+| # | Input / setup | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,1,1,1],[1,1,0,1],[1,1,1,1],[1,1,0,0],[1,0,0,1]]`, source `(0,1)`, destination `(2,2)` | `3` | current official sample; the route contains three edges |
+| 2 | `[[1,1],[0,1]]`, `(0,0)→(1,1)` | `2` | diagonal contact is not a move; go right then down |
+| 3 | `[[1]]`, `(0,0)→(0,0)` | `0`; for `[[0]]`, `-1` | endpoint eligibility is checked before the same-cell shortcut |
+| 4 | `[[1,0,1],[1,0,1],[1,0,1]]`, `(0,0)→(2,2)` | `-1` | a blocked column separates two walkable components |
 
 ### Pattern recognition
 
-**Primary pattern:** BFS layers
+**Primary pattern:** implicit unweighted graph plus BFS discovery distance
 
-> **KEY INTUITION —** In a unit-cost state graph all states at distance d are processed before d+1, so first discovery is shortest.
+> **KEY INTUITION —** Each walkable cell is a vertex and each legal orthogonal move is a unit edge; BFS therefore visits cells in nondecreasing move count.
+
+```mermaid
+flowchart LR
+    A["(0,1) d=0"] --> B["(1,1) d=1"]
+    B --> C["(2,1) d=2"]
+    C --> D["(2,2) d=3"]
+    X["(1,2) blocked"]
+```
+
+The blocked cell is not a vertex in the implicit graph. No explicit adjacency list is necessary; the four direction offsets generate edges on demand.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+A depth-first search can enumerate simple routes while marking and unmarking cells. It eventually finds a minimum if every route is explored, but branching by up to four moves across `R*C` cells is exponential in the worst case. DFS also needs per-path visited state to avoid cycles.
+
+Building a separate graph with one node object per walkable cell and four edges per cell is correct but adds `O(RC)` representation noise. The grid already answers both vertex eligibility and neighbor generation in constant time.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Validate the rectangular binary maze and both coordinates.
+2. If either endpoint is `0`, return `-1`. If the two valid coordinates match, return `0`.
+3. Fill `distance[][]` with `-1`, set the source to `0`, and append it to a FIFO queue.
+4. Remove from the front. For each of four offsets, reject out-of-bounds, blocked or already-discovered cells.
+5. Assign `distance[next]=distance[current]+1` **before** appending. That assignment is both the shortest distance and the visited mark.
+6. If the newly discovered cell is the destination, return its distance. If the queue empties, return `-1`.
+
+**Queue invariant:** immediately before a removal, every queued cell has its shortest distance assigned, and queue distances are nondecreasing from front to back. Each cell enters at most once.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1 with direction order up, right, down, left:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Checkpoint | Queue before work | New distance assignments | Why |
+|---:|---|---|---|
+| 0 | `[(0,1)]` | `d[0][1]=0` | valid source is discovered before enqueue |
+| 1 | remove `(0,1)` | `(0,2)=1`, `(1,1)=1`, `(0,0)=1` | all three legal unseen neighbors are one move away |
+| 2 | process distance-1 cells | `(0,3)=2`, `(1,0)=2`, `(2,1)=2` | `(1,2)` is blocked; repeats are skipped |
+| 3 | remove earlier distance-2 cells | `(1,3)=3`, `(2,0)=3` | BFS has not yet reached the target but cannot skip to distance 4 |
+| 4 | remove `(2,1)` | `(2,2)=3`; return `3` | first discovery of destination is globally shortest |
+
+The algorithm counts edges. The displayed route `(0,1)→(1,1)→(2,1)→(2,2)` visits four cells but uses three moves.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+int[][] directions = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
+int[][] distance = new int[rows][columns];
+for (int[] row : distance) Arrays.fill(row, -1);
+
+distance[sourceRow][sourceColumn] = 0;
+ArrayDeque<int[]> queue = new ArrayDeque<>();
+queue.addLast(new int[]{sourceRow, sourceColumn});
+
+while (!queue.isEmpty()) {
+    int[] current = queue.removeFirst();
+    for (int[] direction : directions) {
+        int nextRow = current[0] + direction[0];
+        int nextColumn = current[1] + direction[1];
+        if (!inside(nextRow, nextColumn, rows, columns)
+                || maze[nextRow][nextColumn] == 0
+                || distance[nextRow][nextColumn] != -1) continue;
+
+        distance[nextRow][nextColumn] =
+                distance[current[0]][current[1]] + 1;
+        if (nextRow == destinationRow && nextColumn == destinationColumn) {
+            return distance[nextRow][nextColumn];
+        }
+        queue.addLast(new int[]{nextRow, nextColumn});
+    }
+}
 ```
+
+Executable checks: [`GraphBinaryMazeShortestDistanceContracts.java`](../java/GraphBinaryMazeShortestDistanceContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`distance[nextRow][nextColumn] = distance[current[0]][current[1]] + 1;` must happen before queue insertion. Delaying the visited mark until removal permits several parents in the same layer to enqueue the same cell, wasting work and weakening the once-per-cell bound.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. The valid source is assigned distance `0`, the length of its empty route.
+2. Assume a removed cell has shortest distance `d`. Every accepted neighbor has a real route of length `d+1`, so its assigned value is achievable.
+3. FIFO processes every distance-`d` cell before any distance-`d+1` cell. If an undiscovered neighbor had a shorter route than `d+1`, its predecessor would have appeared in an earlier layer and discovered it already, contradiction.
+4. Marking at discovery preserves the first and therefore shortest value; later routes cannot improve a unit-edge BFS distance.
+5. Thus the first destination discovery is its minimum move count. If no discovery occurs before queue exhaustion, every source-reachable walkable cell has been processed, so destination is unreachable.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- validate a non-null, non-empty, rectangular matrix; reject ragged rows and values outside `{0,1}`;
+- coordinates are exactly two 0-based integers and must be in bounds;
+- check blocked endpoints before the source-equals-destination shortcut;
+- only four orthogonal moves are legal; diagonals do not connect components;
+- `1` is open and `0` is blocked, the opposite of the common eight-direction variant;
+- the answer counts moves, so a valid same-cell query is `0`, not `1`;
+- keep the maze read-only; a separate `distance` array makes ownership explicit;
+- mark on enqueue, not dequeue;
+- arbitrary rectangular dimensions and arbitrary endpoints are part of the contract;
+- returning on destination discovery is safe only because every transition costs exactly one.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(states + transitions), usually O(V+E) or O(RC).**
+There are `R*C` possible cells. Each is discovered and enqueued at most once, removed at most once, and checks exactly four offsets. Therefore time is `O(R*C)` rather than `O(R*C*4)` asymptotically.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The distance matrix and worst-case queue each use `O(R*C)` auxiliary space. The maze remains unchanged. A level-counter implementation can avoid storing a distance per cell only by keeping another visited matrix, so its asymptotic space is the same.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[row][column]` combines the two facts needed later: whether this cell is already claimed and the minimum number of moves used to claim it. A separate Boolean visited matrix would duplicate the first fact.
 
 > **MEMORY TRICK —** BFS = RINGS OF EQUAL EDGE COUNT.
 
+### Source consolidation and current primary references
+
+The selected source and current primary pages agree on the four-direction, `1`-walkable, arbitrary-endpoint, move-count contract. The older Mermaid/Java/DOCX workbooks instead cover the eight-direction `0`-walkable corner-to-corner variant and mutate their grids; those useful but incompatible materials were not merged. The rectangular validation, read-only ownership and independent whole-grid relaxation/metamorphic checks are repository additions.
+
+- [Take U Forward — Shortest Distance in a Binary Maze Using BFS](https://takeuforward.org/blogs/data-structure-and-algorithm/shortest-distance-binary-maze) — exact movement, eligibility, endpoint and discovery-distance contract.
+- [GeeksforGeeks — Shortest Distance in a Binary Maze](https://www.geeksforgeeks.org/problems/shortest-path-in-a-binary-maze-1655453161/1) — current platform statement, constraints and expected `O(R*C)` bounds.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) — FIFO queue equivalence of append-at-tail and remove-from-head operations.
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — concrete non-null deque used by the companion.
+
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Change to eight directions, `0`-walkable fixed corners and cell-count length; list every contract change before editing code.
+2. Return an actual shortest route by adding parent coordinates and reconstructing as in G‑35.
+3. Count the number of shortest routes by combining BFS distance with equal-distance accumulation.
+4. Assign costs `0` and `1` to moves and replace FIFO with a deque-based 0-1 BFS.
+5. Assign arbitrary non-negative move costs and replace BFS with Dijkstra.
+6. Answer many queries on one static maze: compare repeated BFS with component checks and more expensive distance preprocessing.
+7. Mutate the grid to mark visited only when the caller explicitly transfers ownership; otherwise preserve it.
 
 [↑ Back to Index](#navigation-and-index)
 
