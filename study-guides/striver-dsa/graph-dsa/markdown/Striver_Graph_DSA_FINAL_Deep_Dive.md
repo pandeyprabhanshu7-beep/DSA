@@ -7390,89 +7390,152 @@ The selected corrected v3 source supplies the two core examples and correctly li
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Floyd-Warshall. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+**Exact current judge contract.** The input is a nonempty square `int[][] dist` for a **directed** graph. `dist[i][i] = 0`; an off-diagonal `100_000_000` means that no direct edge exists; every other entry is an edge weight. Negative edges are legal, but the judge guarantees no negative cycle. Replace every cell in place with the shortest distance from `i` to `j`, leaving `100_000_000` for an unreachable pair.
+
+The lesson is broader than that wrapper: it asks for all-pairs shortest paths by admitting vertices `0, 1, …, V-1` as possible internal vertices one at a time. The companion [GraphFloydWarshallContracts.java](../java/GraphFloydWarshallContracts.java) converts the sentinel to a true `long` infinity, owns its result, guards both unreachable operands, uses checked addition, and reports whether any final diagonal is negative. Its exact judge adapter performs the required in-place conversion and rejects a result that cannot fit the judge's `int` matrix.
+
+Do not mix contracts. Some older versions use `-1` for “no edge”; the current problem page uses `10^8`, so `-1` is now a valid negative edge. A matrix also has only one cell per ordered pair, so parallel-edge minimization must happen before this algorithm receives the matrix.
 
 ### Three requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[0,3,INF],[INF,0,1],[INF,INF,0]]` | `dist[0][2]` becomes `4` through vertex `1` | selected-source example and central relaxation |
+| 2 | `0→1=5, 1→2=3, 2→3=1, 0→3=10` | `0→3` becomes `9`; `3→0` remains `INF` | direction matters and improvements can compose across phases |
+| 3 | `[[0,INF,INF],[INF,0,2],[INF,INF,0]]` | row `0` remains `[0,INF,INF]` | infinity is not a large edge that may participate in arithmetic |
+| 4 | extension only: `0→1=1, 1→2=-2, 2→0=-2` | some final `dist[v][v] < 0`; finite shortest distances through that cycle do not exist | explains detection without pretending the judge accepts this input |
 
 ### Pattern recognition
 
-**Primary pattern:** All-pairs DP
+**Primary pattern:** all-pairs dynamic programming over the set of allowed internal vertices.
 
 > **KEY INTUITION —** When k becomes an allowed intermediate, every i→j path either avoids k or uses i→k→j.
 
+Let `D(k)[i][j]` be the minimum cost of an `i→j` path whose internal vertices are drawn only from `{0,…,k}`. Then
+
+`D(k)[i][j] = min(D(k-1)[i][j], D(k-1)[i][k] + D(k-1)[k][j])`.
+
+This definition explains the loop order: **`middle` must be outermost**. Putting `from` or `to` outside changes cells before the required intermediate phase is globally complete and destroys the stated invariant.
+
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Run a single-source shortest-path algorithm from every vertex. Repeated Bellman-Ford supports negative edges in `O(V²E)` time; when the graph has no negative edges, repeated heap Dijkstra costs `O(V(V+E) log V)`. Those are useful sparse-graph alternatives and an independent testing oracle, but on a dense adjacency matrix Floyd-Warshall's fixed `V³` transitions are simpler and asymptotically better than repeated Bellman-Ford.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Copy the direct-edge matrix, map the no-edge sentinel to a genuine unreachable state, and keep every diagonal at zero.
+2. For `middle = 0..V-1`, examine every ordered pair `(from,to)`.
+3. Skip the pair unless both `from→middle` and `middle→to` are reachable. Otherwise form their checked sum and keep it only if it improves `from→to`.
+4. After all phases, `dist[i][j]` is the all-pairs answer when no negative cycle exists. A negative diagonal detects a negative cycle anywhere in the graph.
+
+The reachability guards are semantic, not just overflow hygiene: “unreachable + negative edge” must remain unreachable. The code uses `long` for path sums and `Math.addExact` so overflow fails loudly instead of fabricating a shorter path.
+
+```mermaid
+flowchart LR
+    A((A)) -->|3| B((B))
+    B -->|4| C((C))
+    A -->|10| C
+```
+
+When `B` is admitted, the direct `A→C=10` competes with `A→B→C=3+4`; the cell becomes `7`.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Use `INF` for unreachable and the graph in the diagram:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Phase | Allowed internal vertices | Distance matrix rows `[A,B,C]` | Reason |
+|---|---|---|---|
+| initial | none | `A:[0,3,10]`, `B:[INF,0,4]`, `C:[INF,INF,0]` | direct edges only |
+| `middle=A` | `{A}` | unchanged | nobody reaches `A` except `A`; no new route appears |
+| `middle=B` | `{A,B}` | `A:[0,3,7]`, other rows unchanged | `3+4 < 10`, so `A→C` improves to `7` |
+| `middle=C` | `{A,B,C}` | unchanged | `C` has no outgoing edge to improve another pair |
+
+The selected-source example is the same transition with no direct `0→2`: `INF` becomes `3+1=4`. Notice that the phase is about an **allowed internal vertex**, not a BFS/heap frontier and not a fixed number of edges.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static Result allPairsShortestPaths(int[][] matrix) {
+    validateSquareZeroDiagonal(matrix);
+    int n = matrix.length;
+    long[][] dist = new long[n][n];
+    for (int from = 0; from < n; from++) {
+        for (int to = 0; to < n; to++) {
+            dist[from][to] = from != to && matrix[from][to] == 100_000_000
+                    ? Long.MAX_VALUE : matrix[from][to];
+        }
+    }
+
+    for (int middle = 0; middle < n; middle++) { // phase/invariant owner
+        for (int from = 0; from < n; from++) {
+            if (dist[from][middle] == Long.MAX_VALUE) continue;
+            for (int to = 0; to < n; to++) {
+                if (dist[middle][to] == Long.MAX_VALUE) continue;
+                long throughMiddle = Math.addExact(
+                        dist[from][middle], dist[middle][to]);
+                if (throughMiddle < dist[from][to]) {
+                    dist[from][to] = throughMiddle;
+                }
+            }
+        }
+    }
+
+    boolean negativeCycle = false;
+    for (int vertex = 0; vertex < n; vertex++) {
+        negativeCycle |= dist[vertex][vertex] < 0;
+    }
+    return new Result(dist, negativeCycle);
+}
 ```
+
+The executable companion includes the complete validation, defensive-copy record and current judge adapter, plus deterministic and randomized checks.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`dist[from][to] = min(dist[from][to], dist[from][middle] + dist[middle][to])` is the only state transition. The outer `middle` loop guarantees both subproblems already obey the previous-phase restriction. The two reachability guards must run before addition.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Invariant:** after finishing phase `middle=k`, each cell is the cheapest path whose internal vertices belong to `{0,…,k}`.
+2. **Base:** before phase `0`, the matrix contains zero-length self paths and direct edges, so it represents paths with no internal vertex.
+3. **Step:** an eligible path either avoids `k`, retaining the old cell, or uses `k`. In the latter case, split it at `k`; its two subpaths use only earlier allowed internal vertices, so their stored sum is the best such route. Taking the smaller candidate is therefore exact.
+4. **Termination:** after `k=V-1`, every vertex is allowed internally, so each reachable cell is the unrestricted shortest distance—provided no negative cycle exists.
+5. **Cycle signal:** if `dist[v][v] < 0`, a negative-cost closed walk is reachable from `v` back to itself. Repeating it makes affected path costs unbounded below; the diagonal test detects the condition but does not turn those cells into finite answers.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Reject null, empty, ragged/non-square matrices and a nonzero diagonal in the reusable contract.
+- A `1×1` zero matrix returns `[[0]]` and has no negative cycle.
+- Preserve unreachable pairs; never add the infinity marker to a real distance.
+- Keep direction: improving `i→j` says nothing about `j→i`.
+- Negative edges are valid; the exact judge excludes negative cycles, while the extension reports them.
+- The `10^8` sentinel cannot simultaneously represent a real edge of that weight. This is safe only because the judge's constraints keep real edge weights far below it.
+- Use `long` internally. Checked addition and checked conversion prevent silent `long` or judge-`int` overflow.
+- The reusable method does not mutate input and returns a defensive matrix; the judge adapter intentionally mutates in place.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V³) time; O(V²) matrix.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+There are `V` choices each for `middle`, `from` and `to`, and each transition is constant time: **`O(V³)` time**. The reusable contract returns an owned `V×V` long matrix, so it uses **`O(V²)` output/working space**. A platform implementation that safely reuses the supplied distance matrix has **`O(1)` auxiliary space**, excluding the input/output matrix itself.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The matrix is a compressed DP table: later phases reuse all earlier pair distances instead of enumerating paths. Once built, it answers each distance query in `O(1)`. That preprocessing is attractive for many queries or dense graphs; sparse one-shot workloads may favor repeated Dijkstra, Bellman-Ford, or Johnson's algorithm.
 
 > **MEMORY TRICK —** FLOYD = UNLOCK ONE MORE INTERMEDIATE.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Reconstruct a path with a `next[i][j]` matrix updated whenever a relaxation wins.
+2. Mark every pair whose route can pass through a negative cycle: some `k` has `i→k`, `dist[k][k] < 0`, and `k→j`.
+3. Compare the dense `O(V³)` preprocessing with repeated Dijkstra, repeated Bellman-Ford, and Johnson's algorithm on sparse graphs.
+4. Replace `min`/addition with Boolean OR/AND to compute transitive closure—the Warshall form of the same recurrence.
+5. Apply the completed matrix in G-43, then count threshold-reachable neighbors while excluding self and honoring the greatest-index tie rule.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2268–2314.
+- Three earlier Graph Markdown editions and the corroborating DOCX agree on the intermediate-set invariant and the `A→B→C` improvement trace. Their compact unchecked-addition snippets were not copied.
+- Current contract/reference checks: [Take U Forward G-42](https://takeuforward.org/data-structure/floyd-warshall-algorithm-g-42), [current GeeksforGeeks judge](https://www.geeksforgeeks.org/problems/implementing-floyd-warshall2042/1), [Floyd-Warshall recurrence and negative-cycle note](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html), and [Java 21 `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)).
 
 [↑ Back to Index](#navigation-and-index)
 
