@@ -6032,89 +6032,178 @@ The selected G-33 source contributes the ordered-set replacement requirement, eq
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Why Ordinary Queue Fails for Weighted Shortest Path. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+This is a **reasoning and complexity lesson**, not a new shortest-path output contract. Explain why Dijkstra schedules tentative states by total distance, why ordinary BFS's first-discovery rule is invalid for arbitrary weights, how lazy duplicate heap entries remain correct, and where the `O((V+E) log V)` shorthand comes from.
 
-### Three requirement-clarifying examples
+Be precise about “queue fails.” A FIFO traversal that marks a weighted vertex final at first discovery is wrong. A FIFO **label-correcting** algorithm that re-enqueues every strict improvement can still converge on non-negative graphs, but it is no longer BFS and loses Dijkstra's settle-once efficiency; its worst case can reach `O(VE)`. The priority queue is preferred because its head is the globally smallest tentative state, exactly the greedy choice justified by non-negative weights.
 
-| # | Input / setup | Output / observation | Why it matters |
+The executable companion uses the same validated, read-only `[from,to,weight]` table as G‑32/G‑33, `long` distances, `Long.MAX_VALUE` for unreachable, directed/undirected ownership, and checked addition. Its `Run` result adds counters for removals, stale removals, adjacency scans and insertions so the complexity claims are observable.
+
+### Four requirement-clarifying examples
+
+| # | Input / setup | Exact result / observation | Lesson |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | unit edges `0→1,0→2,1→3,2→3` | `[0,1,1,2]` with FIFO BFS or Dijkstra | equal edge costs make queue order nondecreasing in total cost; BFS is simpler `O(V+E)` |
+| 2 | `0→1(10),0→2(1),2→1(1)` | visited-once FIFO returns wrong `[0,10,1]`; Dijkstra returns `[0,2,1]` | first discovery is not final when edge costs differ |
+| 3 | `0→1(100),0→2(1),2→1(1),1→3(1),2→3(100)` | heap and FIFO label correction both return `[0,2,1,3]`; FIFO scans 6 edges versus heap's 5 | re-enqueueing repairs correctness but repeats downstream work |
+| 4 | any negative edge | reject | the minimum-tentative settlement proof and stated complexity contract no longer apply |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** frontier order must match path-cost order
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** BFS orders by number of edges; Dijkstra orders by accumulated weight. Those orders coincide only when the edge-cost contract makes them coincide.
+
+```mermaid
+flowchart TD
+    A["What are legal edge costs?"] --> B["all equal: FIFO BFS"]
+    A --> C["only 0 or 1: deque / 0-1 BFS"]
+    A --> D["arbitrary non-negative: min-priority queue"]
+    A --> E["negative edges: Bellman-Ford or another compatible method"]
+```
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Three baselines expose three different costs:
+
+1. **Enumerate paths:** exponential on simple paths and unbounded on walks in cyclic graphs. It ignores the reusable best-known distance.
+2. **Array Dijkstra:** keep `settled[]` and linearly scan all vertices for the smallest unsettled distance. Correct for non-negative weights, but `V` minimum scans cost `O(V²)`; edge scans add `O(E)`.
+3. **FIFO label correction:** re-enqueue a vertex whenever its label improves. This can compute the same distances for the repository's non-negative domain, but a vertex and all its outgoing edges may be processed repeatedly. It does not support Dijkstra's “the removed minimum is final” proof.
+
+The binary heap replaces the `O(V)` minimum scan with logarithmic scheduling while preserving global tentative-distance order.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Use the lazy Java `PriorityQueue` policy from G‑32:
+
+1. Initialize `distance[source]=0`, everything else to `INF`, and offer `(0,source)`.
+2. Poll the smallest stored pair. If its distance differs from the current array value, it was superseded by a later improvement; skip it **before** scanning adjacency.
+3. Otherwise this is the globally smallest current tentative state. Non-negative edges make it safe to settle. Relax every outgoing edge with checked arithmetic.
+4. Every strict improvement updates `distance[v]` and offers a new pair. The previous pair, if any, remains but will later fail the stale check.
+5. Continue until the heap is empty. Unreachable vertices remain `INF`.
+
+**Heap invariant:** every discovered unsettled vertex has at least one pair in the heap matching its current distance; the heap may also contain older pairs. Therefore the first non-stale pair removed has minimum tentative distance. The stale guard ensures obsolete pairs perform `O(log E)` removal work but never rescan edges.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Example 3 makes the scheduling difference visible. Adjacency order from `0` is `(1,100)` then `(2,1)`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | FIFO label-correcting frontier / action | Min-heap frontier / action | Consequence |
+|---:|---|---|---|
+| 0 | queue `[0]` | heap `[(0,0)]` | both start with source distance `0` |
+| 1 | remove `0`; enqueue `[1,2]` with labels `100,1` | poll `(0,0)`; heap `[(1,2),(100,1)]` | FIFO preserves discovery order; heap restores cost order |
+| 2 | remove `1`; set `d[3]=101`, queue `[2,3]` | poll `(1,2)`; improve `d[1]=2,d[3]=101` | FIFO propagates a route already known to be expensive |
+| 3 | remove `2`; improve `d[1]=2`, queue `[3,1]` | poll `(2,1)`; improve `d[3]=3` | heap expands vertex `1` only after its best label is exposed |
+| 4 | remove `3` at `101`, then remove `1` and re-enqueue `3` at `3` | poll `(3,3)`; later `(100,1)` and `(101,3)` are stale skips | FIFO repeats vertex `1`'s edge; heap does not rescan stale states |
+| final | 6 removals, 6 edge scans | 6 removals, 2 stale skips, 5 edge scans | same distances, different useful work |
+
+The equal removal count in this tiny graph is incidental: heap stale pairs are cheap skips, while every FIFO reprocessing can rescan a high-degree adjacency list. Families of graphs can repeat that work many times.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+private record State(long distance, int vertex) {}
+private record Run(long[] distance, long removals, long staleRemovals,
+                   long edgeScans, long insertions) {}
+
+static Run dijkstra(int vertexCount, long[][] edges, int source,
+                    boolean undirected) {
+    List<List<Edge>> graph = buildValidated(vertexCount, edges, source, undirected);
+    long[] distance = new long[vertexCount];
+    Arrays.fill(distance, INF);
+    distance[source] = 0L;
+    PriorityQueue<State> frontier = new PriorityQueue<>(
+            Comparator.comparingLong(State::distance)
+                    .thenComparingInt(State::vertex));
+    frontier.offer(new State(0L, source));
+    long removals = 0, stale = 0, scans = 0, insertions = 1;
+
+    while (!frontier.isEmpty()) {
+        State current = frontier.poll();
+        removals++;
+        if (current.distance() != distance[current.vertex()]) {
+            stale++;
+            continue; // obsolete pair must not rescan adjacency
+        }
+        for (Edge edge : graph.get(current.vertex())) {
+            scans++;
+            long candidate = checkedCandidate(current.distance(), edge.weight());
+            if (candidate < distance[edge.to()]) {
+                distance[edge.to()] = candidate;
+                frontier.offer(new State(candidate, edge.to()));
+                insertions++;
+            }
+        }
+    }
+    return new Run(distance, removals, stale, scans, insertions);
+}
 ```
+
+The companion also implements the deliberately wrong visited-once FIFO and a correct FIFO label-correcting comparator so the distinctions are tested rather than asserted.
+
+Executable checks: [`GraphDijkstraFrontierTheoryContracts.java`](../java/GraphDijkstraFrontierTheoryContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (current.distance() != distance[current.vertex()]) continue;` must precede the adjacency loop. Removing the guard does not necessarily change final distances on the non-negative domain, but every obsolete pair can rescan and reattempt all outgoing edges, invalidating the useful-work accounting and causing severe avoidable work.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** the source pair represents the empty path of cost `0`; no other vertex is discovered.
+2. **Minimum extraction:** after stale pairs are discarded, the polled pair has the least current tentative distance because the heap head is least by `(distance,vertex)`.
+3. **Safe settlement:** if a shorter path to `u` existed, take the first unsettled vertex on that path. Its settled predecessor would already have offered a tentative prefix no larger than the alleged route to `u` because remaining weights are non-negative. That prefix would have been removed first, contradiction.
+4. **Relaxation:** every offered candidate is a real source-to-neighbor path. Updating only on strict improvement preserves “best discovered path” in `distance[]`; leaving the old pair is safe because the array identifies it later as stale.
+5. **Termination:** there is at most one successful relaxation per scanned directed adjacency entry, hence finitely many offers. When the heap empties, every reachable vertex has settled; otherwise the first crossing edge from the settled region would have offered it.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- **Do not say “FIFO is always incorrect.”** First-discovery weighted BFS is incorrect; improvement-driven label correction is a different, potentially much slower algorithm.
+- **Unit weights:** ordinary BFS is both correct and asymptotically better. For weights `{0,1}`, use deque-based 0-1 BFS.
+- **Negative weights:** this repository contract rejects them. Use Bellman-Ford or another algorithm whose proof matches the domain.
+- **Lazy duplicates:** Java `PriorityQueue` lacks indexed decrease-key. Offer the improvement and skip the older pair when polled; `remove(Object)` is linear and is not the desired substitute.
+- **Equality:** only strict improvement creates a new pair. Equal-length alternate routes need separate parent/count logic, not another distance update.
+- **Overflow and sentinel:** perform `Math.addExact` and reject a candidate equal to reserved `Long.MAX_VALUE`.
+- **Disconnected source scope:** unreachable vertices stay `INF`; complexity can be stated over the reachable subgraph, while `O(V+E)` remains a safe whole-input bound.
+- **Dense graphs:** `O(V²)` array Dijkstra can be competitive with a heap once `E=Theta(V²)` and constants/locality matter.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+For the lazy binary-heap implementation:
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+| Work | Count | Cost each | Contribution |
+|---|---:|---:|---:|
+| initialize adjacency/distances | `O(V+E)` | `O(1)` | `O(V+E)` |
+| scan outgoing adjacency from non-stale states | at most `O(E)` entries | `O(1)` plus arithmetic | `O(E)` |
+| successful relaxations / offers | at most `E` plus the source | `O(log E)` | `O(E log E)` |
+| polls, including stale pairs | at most the number offered | `O(log E)` | `O(E log E)` |
+
+Thus the explicit lazy bound is `O((V+E) log E)` time and `O(V+E)` space: adjacency is `O(V+E)`, distances are `O(V)`, and the heap can retain `O(E)` pairs. For simple graphs, `E=O(V²)`, so `log E=O(log V)` and the conventional statement is `O((V+E) log V)`, often shortened to `O(E log V)` for a source-reachable connected graph. Do not drop `V` initialization when isolated vertices are allowed.
+
+An indexed heap with real decrease-key holds `O(V)` frontier records and gives `O((V+E) log V)` directly. Java's ordinary `PriorityQueue` is the lazy variant: Oracle specifies logarithmic `offer` and `poll`, but linear `remove(Object)`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[]` is the reusable best-path summary. The heap is a scheduler, not the source of truth: a pair becomes stale precisely when it no longer matches that summary. This separation is what makes lazy decrease-key correct.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** FIFO ORDERS HOPS; DIJKSTRA ORDERS COST.
+
+### Source consolidation and current primary references
+
+The selected G‑34 source defines this as the priority-queue rationale and complexity derivation rather than a new coding problem. The earlier Mermaid and DOCX workbooks contribute the useful stale-pair trace and standard bound; their unchecked compact `int` implementation was not copied, and G‑32's full solution was not duplicated. The weighted-BFS distinction, observable operation counters, exact lazy-heap derivation and independent randomized comparisons are repository additions.
+
+- [Take U Forward — Dijkstra's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/dijkstras-algorithm) — current array-versus-heap approaches, stale-entry policy and explicit lazy-heap complexity.
+- [Princeton Algorithms 4/e — Shortest Paths](https://algs4.cs.princeton.edu/44sp/) — non-negative-weight premise and `E log V` Dijkstra proposition.
+- [Princeton `LazyDijkstraSP`](https://algs4.cs.princeton.edu/44sp/LazyDijkstraSP.java.html) — lazy heap may grow proportional to `E` instead of `V`.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — least-element head, logarithmic `offer`/`poll`, and linear `remove(Object)`.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Derive the bound for an indexed decrease-key heap versus lazy duplicate entries; state the different frontier-space bounds.
+2. Explain exactly why unit weights permit FIFO BFS and `{0,1}` weights permit a deque.
+3. Construct a first-discovery FIFO counterexample and then explain why re-enqueueing changes the algorithm rather than repairing BFS.
+4. Stop at one target when its non-stale pair is polled; explain why stopping at first discovery is unsafe.
+5. Compare an adjacency-matrix `O(V²)` implementation with a heap on dense graphs.
+6. Add parents or shortest-path counts without confusing equal distances with strict improvements.
+7. Discuss why dynamic edge updates or negative weights invalidate this completed-run proof and require different machinery.
 
 [↑ Back to Index](#navigation-and-index)
 
