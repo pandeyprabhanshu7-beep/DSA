@@ -7548,89 +7548,156 @@ The matrix is a compressed DP table: later phases reuse all earlier pair distanc
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Find the City With Smallest Reachable Count. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+There are `n` cities numbered `0..n-1` and a read-only edge list in which every `[from,to,weight]` is a distinct **undirected**, positive-weight road. For each city, count the **other** cities whose shortest-path distance is at most `distanceThreshold`. Return the city with the smallest count; if several tie, return the **greatest city index**.
+
+The current referenced contract has `2 <= n <= 100`, one to `n(n-1)/2` edges, `0 <= from < to < n`, distinct endpoint pairs, and `1 <= weight,distanceThreshold <= 10^4`. The graph need not be connected. “Neighbor” here means reachable by any path within the threshold, not merely joined by one direct road.
+
+The executable [GraphCityThresholdContracts.java](../java/GraphCityThresholdContracts.java) validates that exact structure, leaves the caller's edge rows unchanged, computes checked-long all-pairs distances, excludes self, and implements the tie rule explicitly. If an interviewer generalizes the input to parallel roads, initialize the matrix cell with the minimum parallel weight instead of rejecting duplicates.
 
 ### Three requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=4`, roads `[[0,1,3],[1,2,1],[1,3,4],[2,3,1]]`, threshold `4` | counts `[2,3,3,2]`; return `3` | official tie: cities `0` and `3` tie, so choose the larger index |
+| 2 | `n=5`, roads `[[0,1,2],[0,4,8],[1,2,3],[1,4,2],[2,3,1],[3,4,1]]`, threshold `2` | counts `[1,2,2,2,3]`; return `0` | official unique minimum and indirect paths |
+| 3 | `n=3`, roads `[[0,1,1],[0,2,3]]`, threshold `2` | city `2` reaches nobody; return `2` | disconnected **within the threshold** is different from graph disconnection |
+| 4 | `n=4`, only road `[0,1,5]`, threshold `1` | every count is `0`; return `3` | self is excluded and the all-city tie still chooses the greatest index |
 
 ### Pattern recognition
 
-**Primary pattern:** All-pairs DP
+**Primary pattern:** all-pairs shortest paths followed by an ordered threshold reduction.
 
-> **KEY INTUITION —** When k becomes an allowed intermediate, every i→j path either avoids k or uses i→k→j.
+> **KEY INTUITION —** First compute the metric closure of the road graph; then each matrix row turns the graph question into a simple count.
+
+Floyd-Warshall fits because `n <= 100`: after intermediate city `k`, `distance[i][j]` is optimal among paths whose internal cities are drawn from `0..k`. Positive weights also permit repeated Dijkstra. Prefer repeated Dijkstra for a much larger sparse graph; prefer Floyd-Warshall here for its compact invariant and predictable `n³` bound.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each source city, run Dijkstra and count finalized cities at distance at most the threshold. Doing this from all `n` sources costs `O(n(E+n) log n)` with an adjacency list and is a good independent oracle. Running a separate shortest-path search for every ordered **pair** repeats still more work; Floyd-Warshall shares all subpaths across the entire distance matrix.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Fill an `n×n` matrix with unreachable, set the diagonal to zero, and write each undirected road in both directions.
+2. Run Floyd-Warshall with `middle` outermost. Guard both halves before checked addition.
+3. For each city, count columns `other != city` with `distance[city][other] <= distanceThreshold`.
+4. Scan cities in ascending order. Replace the answer when `reachable <= bestCount`; equality replacement is what leaves the greatest tied index.
+
+```mermaid
+flowchart LR
+    C0((0)) ---|3| C1((1))
+    C1 ---|1| C2((2))
+    C1 ---|4| C3((3))
+    C2 ---|1| C3
+```
+
+For threshold `4`, road `1—3=4` is not the best route between those cities: `1—2—3` costs `2`. Threshold counting must use shortest paths, not direct-road weights.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1 after the all-pairs phase:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| City | Final distance row `[0,1,2,3]` | Other cities within `4` | Count | Best after scan |
+|---:|---|---|---:|---|
+| 0 | `[0,3,4,5]` | `{1,2}` | 2 | city `0`, count `2` |
+| 1 | `[3,0,1,2]` | `{0,2,3}` | 3 | city `0`, count `2` |
+| 2 | `[4,1,0,1]` | `{0,1,3}` | 3 | city `0`, count `2` |
+| 3 | `[5,2,1,0]` | `{1,2}` | 2 | equality replaces `0`; answer `3` |
+
+Two boundaries do the real work: distance exactly equal to `4` counts (`0↔2`), while each diagonal zero is excluded. Using `< threshold`, counting self, or updating only on `< bestCount` changes the answer.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int findCity(int n, int[][] edges, int threshold) {
+    long unreachable = Long.MAX_VALUE;
+    long[][] distance = new long[n][n];
+    for (int city = 0; city < n; city++) {
+        Arrays.fill(distance[city], unreachable);
+        distance[city][city] = 0L;
+    }
+    for (int[] edge : edges) {
+        distance[edge[0]][edge[1]] = edge[2];
+        distance[edge[1]][edge[0]] = edge[2];
+    }
+
+    for (int middle = 0; middle < n; middle++) {
+        for (int from = 0; from < n; from++) {
+            if (distance[from][middle] == unreachable) continue;
+            for (int to = 0; to < n; to++) {
+                if (distance[middle][to] == unreachable) continue;
+                long candidate = Math.addExact(
+                        distance[from][middle], distance[middle][to]);
+                if (candidate < distance[from][to]) {
+                    distance[from][to] = candidate;
+                }
+            }
+        }
+    }
+
+    int answer = -1;
+    int bestCount = Integer.MAX_VALUE;
+    for (int city = 0; city < n; city++) {
+        int reachable = 0;
+        for (int other = 0; other < n; other++) {
+            if (other != city && distance[city][other] <= threshold) reachable++;
+        }
+        if (reachable <= bestCount) { // equality keeps the greatest index
+            bestCount = reachable;
+            answer = city;
+        }
+    }
+    return answer;
+}
 ```
+
+The companion contains the complete input validation and an independent repeated-Dijkstra oracle rather than testing Floyd-Warshall against itself.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (reachable <= bestCount)` encodes the problem's secondary objective. With an ascending city scan, strict `<` would keep the **smallest** tied index. The Floyd transition is the prerequisite metric computation; this equality-aware reduction turns it into the requested city.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. Before Floyd-Warshall, the matrix represents zero-edge self paths and one-road paths.
+2. After phase `middle=k`, each cell is the shortest path whose internal cities are limited to `0..k`: an optimal path either avoids `k` or splits into already-optimal `from→k` and `k→to` parts.
+3. After the last phase every internal city is permitted, so each finite cell is the unrestricted shortest distance. Positive weights guarantee no negative-cycle qualification is needed.
+4. The row scan counts exactly the other cities meeting the inclusive threshold, so `reachable` is the problem's primary score.
+5. After scanning city `i`, `answer` has the minimum score among `0..i` and is the greatest index attaining it: a smaller score replaces; an equal score also replaces with current, larger `i`. The terminal answer therefore satisfies both objectives.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Enforce `2 <= n <= 100`, a nonempty edge list, three fields per edge, and endpoints `0 <= from < to < n`.
+- The exact contract has distinct endpoint pairs and no self-loops; generalized parallel roads require taking the minimum weight.
+- Roads and threshold are positive. This enables Dijkstra and safe threshold pruning in the alternative solution.
+- Disconnected cities have infinite distance and are not counted; a high-index isolated city may win.
+- Threshold comparison is inclusive: use `<=`, not `<`.
+- Never count `city` itself even though its diagonal distance is zero.
+- Preserve the input edge list; the result is only an index.
+- Guard unreachable operands before addition and use `long`/checked arithmetic even though official bounds keep valid sums modest.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V³) time; O(V²) matrix.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Matrix initialization costs `O(n²)`, roads cost `O(E)`, Floyd-Warshall costs `O(n³)`, and threshold counting costs `O(n²)`. The total is **`O(n³ + E)` time**, dominated by `O(n³)`, with **`O(n²)` space** for the distance matrix.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The completed matrix is the reusable summary: every threshold test becomes one constant-time cell lookup. If there is only one source query, all-pairs preprocessing is wasteful; if the same static road graph receives many thresholds, compute the matrix once and reuse or sort each row's non-self distances for faster repeated counts.
 
 > **MEMORY TRICK —** FLOYD = UNLOCK ONE MORE INTERMEDIATE.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement repeated heap Dijkstra and stop when the heap minimum exceeds the threshold; compare its sparse-graph cost with Floyd-Warshall.
+2. Return every minimum-count city rather than only the greatest index.
+3. Support parallel roads by retaining the minimum direct weight for each pair.
+4. Answer many thresholds on one static graph by sorting each completed distance row and binary-searching counts.
+5. If roads change online, discuss recomputation versus dynamic shortest-path techniques instead of pretending the static matrix remains valid.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2319–2365.
+- Three earlier Graph Markdown editions agree on the Floyd-Warshall invariant, self-exclusion and equality-aware greatest-index rule. The older DOCX has no matching section. Their compact unchecked-infinity snippet was not copied.
+- Current contract/reference checks: [LeetCode 1334](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/), [Take U Forward G-43 lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/find-city-smallest-number-neighbors-threshold-distance), [Take U Forward practice contract](https://takeuforward.org/practice/dsa/find-the-city-with-the-smallest-number-of-neighbors), and [Java 21 `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)).
 
 [↑ Back to Index](#navigation-and-index)
 
