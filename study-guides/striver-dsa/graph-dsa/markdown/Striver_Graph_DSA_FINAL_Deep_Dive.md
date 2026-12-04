@@ -6553,89 +6553,167 @@ The selected source and current primary pages agree on the four-direction, `1`-w
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Path With Minimum Effort. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a non-empty rectangular integer matrix `heights`, start at `(0,0)` and reach `(rows-1,columns-1)` using only up, right, down or left moves. The cost of one move is the absolute height difference between its two cells. A route's **effort** is the maximum move cost on that route; return the minimum possible effort over all legal routes.
 
-### Three requirement-clarifying examples
+This is a bottleneck objective, not an ordinary shortest-path sum. For edge differences `2,2,2,2`, the route effort is `2`, not `8`. Every cell is reachable in a valid grid because there are no blocked cells, and a one-cell route uses no edges, so its effort is `0`.
 
-| # | Input / setup | Output / observation | Why it matters |
+The executable companion rejects null, empty and ragged matrices, leaves the input unchanged, and returns `long` so a height difference remains exact even for arbitrary Java `int` values. Under the official `1..10^6` height constraint, the result also fits in `int`.
+
+### Four requirement-clarifying examples
+
+| # | `heights` | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[[1,2,2],[3,8,2],[5,3,5]]` | `2` | route `1→3→5→3→5` has differences `2,2,2,2`; the shorter-looking top/right route has bottleneck `3` |
+| 2 | `[[1,2,3],[3,8,4],[5,3,5]]` | `1` | route `1→2→3→4→5` shows that more moves can produce a smaller bottleneck |
+| 3 | `[[1,2,1,1,1],[1,2,1,2,1],[1,2,1,2,1],[1,2,1,2,1],[1,1,1,2,1]]` | `0` | an all-equal-height route may wind around higher cells without paying positive effort |
+| 4 | `[[42]]` | `0` | an empty edge set has bottleneck `0`; no special unreachable value is needed |
 
 ### Pattern recognition
 
-**Primary pattern:** Best-first shortest path
+**Primary pattern:** minimax / bottleneck Dijkstra on an implicit grid graph
 
-> **KEY INTUITION —** With non-negative/monotone path costs, always expand the smallest tentative state first.
+> **KEY INTUITION —** Replace Dijkstra's additive relaxation with `candidate = max(currentEffort, edgeDifference)`; extending a route can never reduce its bottleneck.
+
+```mermaid
+flowchart TB
+    S["1 start"] -->|2| A["3"]
+    A -->|2| B["5"]
+    B -->|2| C["3"]
+    C -->|2| T["5 target"]
+    S -->|1| U["2"]
+    U -->|0| V["2"]
+    V -->|0| W["2"]
+    W -->|3| T
+```
+
+The lower branch reaches effort `3`; the longer upper branch reaches effort `2` and wins. Adding edge differences would incorrectly prefer a different objective.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+DFS can enumerate all simple top-left-to-bottom-right routes, compute each maximum edge difference and keep the minimum. The grid contains cycles and exponentially many simple routes, so that direct search repeats the same cell under many worse or equivalent bottlenecks.
+
+An independent alternative uses a candidate threshold `k`: BFS/DFS can test whether the target is reachable using only edges of difference at most `k`. Reachability is monotone in `k`, so binary search over `0..maxDifference` costs `O(RC log W)`, where `W` is the height range. The companion instead sorts distinct grid-edge thresholds for its test oracle; production code uses Dijkstra to avoid a numeric-range factor.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Treat each cell as a vertex and each orthogonal adjacency as an undirected edge weighted by the absolute height difference.
+2. Let `best[r][c]` be the smallest bottleneck found so far from `(0,0)` to `(r,c)`. Initialize all labels to infinity and the source to `0`.
+3. Store `(effort,row,column)` states in a min-heap. Remove the least-effort state; skip it when it no longer equals the cell's current label.
+4. For each legal neighbor, compute `edge = abs(height-current - height-next)` and `candidate = max(currentEffort, edge)`.
+5. If `candidate` improves the neighbor, record it **before** inserting a new state.
+6. Return only when a non-stale destination state is removed. At that moment no unseen route can have a smaller bottleneck.
+
+**Heap invariant:** every queued state certifies a real route with its stored bottleneck, `best` is the smallest certificate discovered for each cell, and the next non-stale removal has the smallest unsettled certificate globally.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. Coordinates in the heap are shown as `(effort,row,column)`; ties may be removed in either order without changing the answer.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Checkpoint | Non-stale state removed | Important improvements | Reason |
+|---:|---|---|---|
+| 0 | `(0,0,0)` | `(0,1)=1`, `(1,0)=2` | source bottleneck is zero; candidate is the first edge difference |
+| 1 | `(1,0,1)` | `(0,2)=1`, `(1,1)=6` | path to `(1,1)` currently crosses difference `6` |
+| 2 | `(1,0,2)` | `(1,2)=1` | edge `2→2` costs `0`, so the route bottleneck stays `1` |
+| 3 | `(1,1,2)` | `(2,2)=3`, `(1,1)=6` unchanged | target certificate `3` is real but not yet final |
+| 4 | `(2,1,0)` | `(2,0)=2`, `(1,1)=5` | the gentler lower route improves the center from `6` to `5` |
+| 5 | `(2,2,0)` then `(2,2,1)` | `(2,1)=2`, then `(2,2)=2` | route differences `2,2,2,2` reduce target effort to `2` |
+| 6 | `(2,2,2)` | return `2` | every remaining heap state has effort at least `2` |
+
+The earlier target state with effort `3` remains in the heap but would be stale if reached; returning when it was *inserted* would have been wrong.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+record State(long effort, int row, int column) {}
+
+long[][] best = new long[rows][columns];
+for (long[] row : best) Arrays.fill(row, Long.MAX_VALUE);
+PriorityQueue<State> frontier = new PriorityQueue<>(
+        Comparator.comparingLong(State::effort));
+
+best[0][0] = 0L;
+frontier.add(new State(0L, 0, 0));
+
+while (!frontier.isEmpty()) {
+    State current = frontier.remove();
+    if (current.effort() != best[current.row()][current.column()]) continue;
+    if (current.row() == rows - 1 && current.column() == columns - 1) {
+        return current.effort();
+    }
+
+    for (int[] direction : DIRECTIONS) {
+        int nr = current.row() + direction[0];
+        int nc = current.column() + direction[1];
+        if (!inside(nr, nc, rows, columns)) continue;
+
+        long edge = Math.abs((long) heights[current.row()][current.column()]
+                - heights[nr][nc]);
+        long candidate = Math.max(current.effort(), edge);
+        if (candidate < best[nr][nc]) {
+            best[nr][nc] = candidate;
+            frontier.add(new State(candidate, nr, nc));
+        }
+    }
+}
 ```
+
+Executable checks: [`GraphMinimumEffortPathContracts.java`](../java/GraphMinimumEffortPathContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`long candidate = Math.max(current.effort(), edge);` changes the path algebra. Addition solves minimum total variation, while `min` would forget a previously expensive step. The outer minimization remains in `candidate < best[nr][nc]`.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. The source label `0` is achievable by its empty route. Every relaxation appends one real edge to a certified route, so every finite label remains achievable.
+2. Extending a route changes its effort from `e` to `max(e,w)`, which is never smaller than `e`. Thus route cost is monotone under extension—the property Dijkstra's greedy order needs.
+3. Suppose the least non-stale removed cell `u` had a route with bottleneck smaller than its label. On that route, take the first not-yet-settled cell `x` and its settled predecessor `p`. When `p` was removed, relaxation would have offered `x` a candidate no larger than that route's bottleneck, which is smaller than `u`'s label. Then `x`, not `u`, would have been the least frontier state, a contradiction.
+4. Therefore every non-stale removed label is final. When the destination is removed, its label is the minimum route effort; stale entries cannot justify an early return.
+5. A valid rectangular grid has an orthogonal route between every pair of cells, so heap exhaustion without reaching the destination is impossible.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- reject null, empty and ragged matrices before reading dimensions;
+- a one-cell grid and any all-equal connecting route require effort `0`;
+- only four orthogonal moves are legal; diagonal adjacency changes the graph;
+- there are no blocked cells or unreachable sentinel in the official contract;
+- keep the matrix read-only; `best` owns algorithm state;
+- skip stale heap entries and return on non-stale destination **removal**, not insertion;
+- compute the difference after widening: `Math.abs((long) a - b)`; `Math.abs(a-b)` can overflow before `abs` runs;
+- equal-effort routes need no second insertion because the requested output is only the value;
+- arbitrary rectangular dimensions are valid; do not assume a square grid;
+- a FIFO queue is insufficient because edge differences are not uniform, although threshold reachability may use BFS.
 
 ### Complexity — derive it instead of memorizing it
 
-**Heap Dijkstra typically O((V+E) log V), plus O(V+E) graph storage.**
+There are `V=R*C` cells and fewer than `4V` directed neighbor checks, so `E=O(RC)`. A successful relaxation inserts one heap state; each insertion/removal costs `O(log(RC))`. Therefore time is `O(R*C*log(R*C))` and auxiliary space is `O(R*C)` for labels and the heap.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The input matrix is not copied or mutated. Stale states can increase constants, but each arises from a strict improvement caused by an examined edge, so the `O(E)` insertion bound still holds.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`best[row][column]` is not a Boolean visited mark. A cell may be discovered with effort `6` and later improved to `5` or `2`; the stale-entry equality test identifies which queued certificate still matches current knowledge.
 
-> **MEMORY TRICK —** DIJKSTRA = BEST TENTATIVE STATE FIRST.
+> **MEMORY TRICK —** MINIMIZE THE WORST STEP: `min` outside, `max` along the path.
+
+### Source consolidation and current primary references
+
+The selected source, the three older accessible Graph workbooks and current primary statements agree on the four-direction top-left-to-bottom-right minimax contract. The older diagram and stale-entry insight were retained, but their terse `int` snippet was not copied because it assumes a valid matrix and can overflow for arbitrary Java integers. Rectangular validation, read-only ownership, widened arithmetic and the independent sorted-threshold reachability oracle are repository additions.
+
+- [Take U Forward — Path with Minimum Effort](https://takeuforward.org/blogs/data-structure-and-algorithm/path-with-minimum-effort) — current minimax relaxation, stale-state handling, destination-finalization and complexity.
+- [LeetCode 1631 — Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/) — exact endpoints, four-direction movement, route-effort definition, examples and constraints.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — least comparator element at the head and logarithmic insertion/removal operations.
+- [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — exact arithmetic APIs and overflow boundary motivating widened subtraction.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Solve by binary-searching an effort threshold and running BFS/DFS; derive `O(RC log W)` and explain when it is preferable.
+2. Sort grid edges and use DSU until source and destination connect; relate the answer to the maximum edge on their MST path.
+3. Allow diagonal moves; change only neighbor generation and oracle agreement, not the minimax relaxation.
+4. Return one minimum-effort route by storing parents on strict improvement and reconstructing at destination finalization.
+5. Among minimum-effort routes, minimize steps: use a lexicographic `(effort,steps)` label and comparator.
+6. Compare with Swim in Rising Water, where the path metric is the maximum vertex elevation rather than maximum edge difference.
+7. Answer many endpoint queries on one static grid via an MST plus path-maximum query structure instead of repeated Dijkstra runs.
 
 [↑ Back to Index](#navigation-and-index)
 
