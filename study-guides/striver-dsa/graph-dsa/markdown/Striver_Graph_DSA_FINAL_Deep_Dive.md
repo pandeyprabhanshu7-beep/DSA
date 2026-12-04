@@ -7046,89 +7046,165 @@ The selected corrected source and current Take U Forward practice page agree on 
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Number of Ways to Arrive at Destination. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `n` intersections labeled `0..n-1` and `roads[i]=[u,v,time]`, each road is undirected and takes a **positive** number of minutes. The graph is connected, has no self-road and has at most one road for an unordered pair of intersections. Return how many distinct routes from `0` to `n-1` have minimum total travel time, modulo `1_000_000_007`.
 
-### Three requirement-clarifying examples
+The exact current platform bounds are `1≤n≤200`, `n-1≤roads.length≤n(n-1)/2`, and `1≤time≤10^9`. Keep distances as `long`: a valid route total can exceed `Integer.MAX_VALUE`. Apply the modulus only to route counts, never to distance comparisons. The input is read-only.
 
-| # | Input / setup | Output / observation | Why it matters |
+For `n=1`, source and destination coincide. The empty route has travel time `0`, so the answer is `1`. Positive road times are not a cosmetic restriction: they ensure every predecessor on a shortest route to `v` has strictly smaller distance and is fully counted before `v` leaves the heap.
+
+### Four requirement-clarifying examples
+
+| # | Input | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=7`, `roads=[[0,6,7],[0,1,2],[1,2,3],[1,3,3],[6,3,3],[3,5,1],[6,5,1],[2,5,1],[0,4,5],[4,6,2]]` | `4` | the official routes `0→6`, `0→4→6`, `0→1→2→5→6`, and `0→1→3→5→6` all cost `7` |
+| 2 | `n=2`, `roads=[[1,0,10]]` | `1` | road orientation in the input does not change its undirected meaning |
+| 3 | `n=4`, `roads=[[0,1,1],[0,2,1],[1,3,1],[2,3,1]]` | `2` | an equal-distance relaxation must add counts instead of replacing them |
+| 4 | `n=1`, `roads=[]` | `1` | the empty source-to-itself route is the unique shortest route |
 
 ### Pattern recognition
 
-**Primary pattern:** Best-first shortest path
+**Primary pattern:** Dijkstra plus shortest-prefix counts
 
-> **KEY INTUITION —** With non-negative/monotone path costs, always expand the smallest tentative state first.
+> **KEY INTUITION —** `distance[v]` chooses the optimum travel time; `ways[v]` counts how many shortest prefixes achieve exactly that optimum.
+
+```mermaid
+flowchart LR
+    S["0 source"] -->|1| A["1"]
+    S -->|1| B["2"]
+    A -->|1| T["3 target"]
+    B -->|1| T
+```
+
+Both routes in the diamond cost `2`. The first relaxation of target `3` replaces its old distance and count; the second equal relaxation preserves the distance and adds another count.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every simple route from `0` to `n-1`, sum its road times, remember the minimum, and count routes attaining it. Positive weights mean a shortest route cannot benefit from repeating a vertex, so a path-local visited set makes this a finite independent oracle.
+
+The number of simple routes can still be exponential—complete graphs contain factorially many source-to-destination simple paths. Enumeration repeatedly solves the same shortest-prefix question. Ordinary Dijkstra removes that repeated distance work, but a distance array alone discards how many equally short prefixes produced the optimum; the second `ways` array retains exactly that missing fact.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Build an undirected adjacency list. Set every distance to infinity, then set `distance[0]=0`, `ways[0]=1`, and push `(0,0)` into a min-heap.
+2. Remove the smallest `(knownDistance,vertex)`. If its distance differs from the current array value, it is a stale entry created before a later improvement; skip it.
+3. For each road `(vertex,next,time)`, compute `candidate=knownDistance+time` using widened, checked arithmetic.
+4. If `candidate<distance[next]`, a strictly better optimum was found: replace both `distance[next]` and `ways[next]`, then push the improved heap state.
+5. If `candidate==distance[next]`, the optimum is unchanged but another family of shortest prefixes was found: add `ways[vertex]` into `ways[next]` modulo `1_000_000_007`. Do not push another heap state because the distance did not improve.
+6. After the heap is exhausted, `ways[n-1]` is the required count.
+
+**Settled-count invariant:** when a non-stale vertex `u` leaves the heap, `distance[u]` is its shortest travel time and `ways[u]` is the number of shortest routes to `u`, modulo the required constant. Every final edge on such a route has positive weight, so its predecessor has strictly smaller shortest distance and was processed earlier. This is why equal contributions cannot arrive after `u` has already propagated its count.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. The deterministic companion breaks equal heap distances by vertex number; `∞` means no route has been found.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Popped vertex | Distance | Important relaxations | Relevant `(distance,ways)` after the step |
+|---:|---:|---|---|
+| start | — | seed vertex `0` | `0:(0,1)` |
+| `0` | `0` | first reach `1` at `2`, `4` at `5`, `6` at `7` | `1:(2,1)`, `4:(5,1)`, `6:(7,1)` |
+| `1` | `2` | first reach both `2` and `3` at `5` | `2:(5,1)`, `3:(5,1)` |
+| `2` | `5` | first reach `5` at `6` | `5:(6,1)` |
+| `3` | `5` | another distance-`6` route reaches `5` | `5:(6,2)` after equal-distance addition |
+| `4` | `5` | another distance-`7` route reaches `6` | `6:(7,2)` |
+| `5` | `6` | its two shortest prefixes extend through road `5-6` | `6:(7,4)` |
+| `6` | `7` | destination is settled | answer `ways[6]=4` |
+
+The two contributions to vertex `5` are complete before distance `6` is popped because both predecessors have distance `5`. That strict ordering is exactly what a zero-time road would invalidate.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+long[] distance = new long[n];
+Arrays.fill(distance, Long.MAX_VALUE);
+int[] ways = new int[n];
+PriorityQueue<State> frontier = new PriorityQueue<>(
+        Comparator.comparingLong(State::distance)
+                .thenComparingInt(State::vertex));
+
+distance[0] = 0L;
+ways[0] = 1;
+frontier.add(new State(0L, 0));
+
+while (!frontier.isEmpty()) {
+    State current = frontier.remove();
+    int from = current.vertex();
+    if (current.distance() != distance[from]) continue;
+
+    for (Edge edge : graph[from]) {
+        long candidate = Math.addExact(current.distance(), (long) edge.weight());
+        int to = edge.to();
+        if (candidate < distance[to]) {
+            distance[to] = candidate;
+            ways[to] = ways[from];
+            frontier.add(new State(candidate, to));
+        } else if (candidate == distance[to]) {
+            ways[to] = (int) (((long) ways[to] + ways[from]) % 1_000_000_007);
+        }
+    }
+}
+return ways[n - 1];
 ```
+
+Executable checks: [`GraphShortestPathCountingContracts.java`](../java/GraphShortestPathCountingContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`ways[to] = ways[from]` on a strict improvement **replaces** obsolete longer-route evidence; `ways[to] += ways[from]` on an exact tie **adds** another shortest-prefix family. Reversing either action overcounts routes that are not shortest or erases valid ties.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Initialization:** the empty route reaches vertex `0` in time `0`, so `distance[0]=0` and `ways[0]=1` are correct; all other vertices initially have no known route.
+2. **Distance finality:** with positive road times, ordinary Dijkstra's minimum-heap argument makes every non-stale popped distance final.
+3. **Count finality:** every shortest route to popped vertex `u` ends at a predecessor `p` with `distance[p]<distance[u]`. Therefore all such predecessors have already propagated their complete counts, and `ways[u]` is final when used.
+4. **Strict relaxation:** when `candidate<distance[v]`, every previously counted route to `v` is longer. Replacing the distance and copying `ways[u]` records exactly the newly best routes through `u`.
+5. **Equal relaxation:** when `candidate==distance[v]`, shortest routes through `u` are disjoint from previously counted routes by their final predecessor edge. Adding `ways[u]` therefore counts their union exactly, modulo the requested constant.
+6. Every shortest source-to-destination route has a final road that is examined from its predecessor, so no valid route is omitted. No longer route contributes. Thus the final destination count is correct.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `n=1` returns `1`, not `0`: the empty route is the unique minimum-time route;
+- current platform roads are undirected, connected, loop-free, unique per unordered pair, and strictly positive;
+- do not silently accept zero-time roads with this one-pass count propagation—equal-distance vertices can receive counts after being processed, and zero cycles make walk-count semantics problematic;
+- a strict improvement copies the predecessor count; an exact tie adds it;
+- stale heap entries must not relax neighbors after their vertex receives a shorter label;
+- do not enqueue on a count-only tie; the distance key did not change;
+- keep distances as `long`; three legal `10^9`-time roads already total `3,000,000,000`;
+- apply modulo only to `ways`, never to travel times or heap ordering;
+- widen the count addition before the modulus even though each stored count is already reduced;
+- validate endpoint ranges before indexing and keep `roads` unchanged;
+- duplicate or parallel roads are excluded by the exact contract; if a variant allows them, define whether edge-distinct routes count separately;
+- a disconnected reusable variant can return `0`, but the selected current contract guarantees connectivity and the companion rejects a disconnected graph.
 
 ### Complexity — derive it instead of memorizing it
 
-**Heap Dijkstra typically O((V+E) log V), plus O(V+E) graph storage.**
+Each undirected road produces two adjacency entries, so graph construction is `O(V+E)` space and time. Every strict distance improvement creates one heap entry; across the run there are `O(E)` such entries, and each heap insertion/removal costs `O(log V)` up to the usual equivalent `O(log E)` bound. Every adjacency entry is scanned once from its settled endpoint.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Therefore time is `O((V+E) log V)` and stored adjacency, labels and frontier use `O(V+E)` space. Equal-distance count updates are constant-time and do not create extra heap entries.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+`distance[v]` and `ways[v]` summarize every relevant shortest prefix ending at `v`; full route histories are unnecessary because future road choices depend only on the current vertex. A visited boolean alone is insufficient: before a vertex settles, a later relaxation can improve its distance or tie its optimum and change its count.
 
-> **MEMORY TRICK —** DIJKSTRA = BEST TENTATIVE STATE FIRST.
+> **MEMORY TRICK —** SHORTER REPLACES; EQUAL ACCUMULATES.
+
+### Source consolidation and current primary references
+
+The selected corrected source supplies the destination-count goal, modulus and two abstract examples, but labels weights as non-negative and leaves the count invariant generic. The current LeetCode contract requires strictly positive times, connectivity, no self-roads and at most one road per pair; the canonical card follows that exact contract because positivity is also central to the count-finality proof. Three earlier accessible Markdown editions contain the useful two-array invariant, diamond diagram and compact Dijkstra snippet. Those ideas were retained without copying their unchecked addition or their suggestion that zero-weight and parallel-edge cases belong to the same platform contract. The corroborating DOCX has no matching titled section. Exact validation, checked-long arithmetic, ownership checks, the exhaustive simple-path oracle and order/scaling tests are repository additions.
+
+- [LeetCode 1976 — Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/) — current graph contract, official examples, modulus and published constraints.
+- [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — comparator-ordered heap used for the smallest tentative distance.
+- [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one shortest route by storing one predecessor on strict improvement; return all shortest routes by storing every equal-distance predecessor and backtracking through the resulting DAG.
+2. Count shortest routes from an arbitrary source to every vertex by returning the full `(distance,ways)` arrays.
+3. Permit a disconnected graph and return `0` when the destination remains unreachable; explain why no other algorithmic change is needed for positive weights.
+4. Permit parallel roads and decide whether routes are edge-distinct or only vertex-sequence-distinct before modifying the count rule.
+5. Allow zero-time roads: explain why the simple pop-and-propagate count proof fails, then contract zero-weight components or count on a correctly constructed shortest-path structure with cycle semantics defined.
+6. Add a secondary objective such as fewest roads among minimum-time routes by comparing lexicographic labels `(time,edgeCount)` and counting exact label ties.
+7. Answer many sources by rerunning Dijkstra per source; compare that with all-pairs distances plus shortest-path-DAG counting under the workload's limits.
+8. Replace road times with negative values: Dijkstra is invalid, and counting shortest routes is undefined when a reachable negative cycle can precede the destination.
 
 [↑ Back to Index](#navigation-and-index)
 
