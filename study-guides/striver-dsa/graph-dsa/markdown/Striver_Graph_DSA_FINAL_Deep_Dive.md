@@ -6726,89 +6726,155 @@ The selected source, the three older accessible Graph workbooks and current prim
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Cheapest Flights Within K Stops. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Cities are vertices `0..n-1`. Each triple `[from,to,price]` is one directed flight with a non-negative price. Given `src`, `dst` and `k`, return the minimum total price of a route from source to destination with **at most `k` intermediate stops**; return `-1` when no such route exists.
 
-### Three requirement-clarifying examples
+The counting conversion is the first contract to write down:
 
-| # | Input / setup | Output / observation | Why it matters |
+`k stops = at most k+1 flights (edges)`.
+
+Thus `k=0` permits only a direct flight. A cheap route with `k+1` intermediate cities is illegal even when its total price beats every legal route. The published problem has positive prices, distinct endpoints and no duplicate directed pair. The reusable companion accepts the safe generalization of zero-price and parallel flights, rejects negative prices and malformed endpoints, leaves `flights` unchanged, and returns `long` so a legal multi-flight sum need not fit in `int`.
+
+### Four requirement-clarifying examples
+
+| # | Input | Exact result | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=4`, `flights=[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]`, `src=0`, `dst=3`, `k=1` | `700` via `0→1→3` | `0→1→2→3` costs only `400` but has two stops and is illegal |
+| 2 | `n=3`, `flights=[[0,1,100],[1,2,100],[0,2,500]]`, `src=0`, `dst=2`, `k=1` | `200` | one stop permits two flights, so the connection beats the direct flight |
+| 3 | same graph, but `k=0` | `500` | zero stops means one edge; the `200` route is no longer legal |
+| 4 | `n=3`, `flights=[[0,1,5]]`, `src=0`, `dst=2`, `k=1` | `-1` | the stop budget does not create missing connectivity |
 
 ### Pattern recognition
 
-**Primary pattern:** Graph modeling
+**Primary pattern:** bounded-edge shortest path / layered Bellman–Ford
 
-> **KEY INTUITION —** Write NODE, EDGE, DIRECTION, COST and GOAL before naming an algorithm.
+> **KEY INTUITION —** After round `r`, `previous[v]` is the cheapest price to `v` using at most `r` flights. Read only that completed layer while building round `r+1`.
+
+```mermaid
+flowchart LR
+    S["0 source"] -->|100| A["1"]
+    A -->|100| B["2"]
+    B -->|100| S
+    A -->|600| T["3 target"]
+    B -->|200| T
+```
+
+With `k=1`, the budget is two edges. `0→1→3` is legal and costs `700`; `0→1→2→3` costs `400` but needs three edges. A city-only cheapest-cost label is not a complete heap state because cost and remaining edge budget can trade off.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every directed walk starting at `src`, stop after `k+1` edges, and keep the smallest cost seen at `dst`. This mirrors the contract and is a useful small-input oracle. A visited set must not reject a city globally because revisiting it at a different depth is a different bounded state.
+
+If maximum out-degree is `b`, enumeration may examine `O(b^(k+1))` walks. Cycles make the unbounded version non-terminating, while the edge budget makes this oracle finite but still exponential. Memoizing `(city,edgesLeft)` yields an `O((k+1)E)` dynamic program—the same state space exposed more directly by layered relaxation.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Initialize `previous[src]=0` and every other city to infinity. This is the cheapest price using at most zero flights.
+2. Run exactly `k+1` rounds. At the start of a round, clone `previous` into `current`; the clone retains every route that already uses fewer flights.
+3. For each flight `(u,v,w)`, relax `current[v]` from `previous[u]+w`, never from a value written to `current` during this same round.
+4. Replace `previous` only after every flight has been scanned. Its meaning advances from “at most `r` flights” to “at most `r+1` flights.”
+5. After the final round, convert infinity at `dst` to `-1`; otherwise return the stored price.
+
+**Layer invariant:** before round `r+1`, `previous[v]` equals the minimum cost of every source-to-`v` route using at most `r` edges. `current=previous.clone()` represents not taking a new edge; every relaxation appends exactly one edge to a route from the completed layer.
+
+This is intentionally not an in-place Bellman–Ford pass. If `current[u]` fed another relaxation in the same scan, the answer would depend on flight-array order and one round could consume several edges, violating the stop limit.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. `∞` means unreachable with the completed edge allowance.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Checkpoint | Completed allowance | `previous=[city0,city1,city2,city3]` | What happened |
+|---:|---:|---|---|
+| 0 | 0 flights | `[0,∞,∞,∞]` | only the empty route at the source exists |
+| 1 | 1 flight | `[0,100,∞,∞]` | `0→1` reads source cost `0`; `1→2` and `1→3` cannot chain from the newly written `100` |
+| 2 | 2 flights | `[0,100,200,700]` | both `1→2` and `1→3` read the completed one-flight price `100` |
+| answer | at most `k+1=2` flights | destination `700` | stop; the third edge `2→3` is not allowed |
+
+The same input with `k=2` performs a third round and improves city `3` to `400`. The trace also exposes the in-place bug: if the first pass immediately reused the just-written cost of city `1`, edge order could produce `400` despite a two-edge budget.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+long[] previous = new long[cityCount];
+Arrays.fill(previous, Long.MAX_VALUE);
+previous[source] = 0L;
+
+for (int edgesAllowed = 1; edgesAllowed <= maxStops + 1; edgesAllowed++) {
+    long[] current = previous.clone();
+    for (int[] flight : flights) {
+        int from = flight[0];
+        int to = flight[1];
+        int price = flight[2];
+        if (previous[from] == Long.MAX_VALUE) continue;
+
+        long candidate = Math.addExact(previous[from], (long) price);
+        current[to] = Math.min(current[to], candidate);
+    }
+    previous = current;
+}
+return previous[destination] == Long.MAX_VALUE
+        ? -1L : previous[destination];
 ```
+
+Executable checks: [`GraphCheapestFlightsWithinStopsContracts.java`](../java/GraphCheapestFlightsWithinStopsContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`long[] current = previous.clone();` separates consecutive edge-count layers. The scan reads only `previous[from]` and writes only `current[to]`. Replacing either read with `current[from]` permits a route to use multiple flights in one round and makes the stop guarantee false.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Base layer:** before any round, the empty source route costs `0`; no other city is reachable with zero flights. Therefore `previous` is correct for at most zero edges.
+2. **Inductive retention:** cloning preserves every optimum that uses at most `r` edges, covering routes that do not need the new allowance.
+3. **Inductive extension:** every route using exactly `r+1` edges ends with some flight `(u,v,w)`. Its prefix uses at most `r` edges, so by the hypothesis `previous[u]` is no more expensive than that prefix. Relaxing every flight offers a cost no greater than this route.
+4. Conversely, each finite candidate appends one real flight to a certified at-most-`r`-edge route, so `current` never represents an illegal longer route. Taking minima yields exactly the optimum with at most `r+1` edges.
+5. After `k+1` rounds, the layer covers exactly every route with at most `k` intermediate stops. Its destination label is the required minimum, and infinity means no legal route exists.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- convert stops to edges exactly once: `maxEdges=k+1`; do not run only `k` rounds;
+- `k=0` still performs one round and permits a direct flight;
+- unreachable departure cities must be skipped before arithmetic;
+- `src==dst` is `0` in the reusable extension because the empty route is legal, although the published LeetCode constraint makes them distinct;
+- retain the previous layer with a clone so “at most” does not become “exactly”;
+- never read a value written during the current round;
+- disconnected destinations return `-1`, not the infinity sentinel;
+- parallel flights and zero-price edges remain safe under minimum relaxation; negative prices are rejected by the reusable contract;
+- validate every flight triple and 0-based endpoint before indexing;
+- keep the input read-only; only distance layers are mutated;
+- widen before addition and use `Math.addExact` so overflow is detected rather than wrapped;
+- no city-only visited set is valid for heap variants: `(city,edgesUsed)` is the complete state.
 
 ### Complexity — derive it instead of memorizing it
 
-**Adjacency-list traversal O(V+E); representation O(V+E).**
+There are exactly `k+1` rounds, and each scans all `E` flight triples once. Cloning a `V`-entry layer once per round adds `O((k+1)V)`, so the precise bound is `O((k+1)(E+V))`; under the usual connected-flight focus this is reported as `O((k+1)E)`.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Only two `V`-entry `long` arrays are live at once, so auxiliary space is `O(V)`. The flight input remains unchanged. An expanded-state heap alternative uses `O((k+2)V)` labels and logarithmic frontier operations; it can return early but is more complex than the deterministic layered scan.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+Layering compresses the full DP table `best[edgesAllowed][city]` to two rows because round `r+1` depends only on round `r`. A single city label is safe here only because rounds impose the missing edge dimension externally; it is not permission to use a city-only visited set in Dijkstra.
 
-> **MEMORY TRICK —** MODEL FIRST; ALGORITHM SECOND.
+> **MEMORY TRICK —** READ OLD; WRITE NEW; `K` STOPS MEANS `K+1` ROUNDS.
+
+### Source consolidation and current primary references
+
+The selected corrected source fixes the `k`-stops/`k+1`-edges contract but supplies only two examples and generic frontier guidance. Three older accessible Markdown workbooks and the corroborating DOCX contain the useful layered Bellman–Ford invariant, diagram and clone-before-scan warning; these were retained without copying their compact unchecked `int` snippet or its mislabeled dry-run columns. The exact validation, widened arithmetic, immutable-input check, exhaustive bounded-walk oracle and edge-order/scaling tests are repository additions.
+
+- [Take U Forward — Cheapest Flights Within K Stops](https://takeuforward.org/blogs/data-structure-and-algorithm/cheapest-flights-within-k-stops) — current directed-flight contract, `k+1` rounds, separate layers and complexity.
+- [Take U Forward practice — Cheapest Flight Within K Stops](https://takeuforward.org/practice/dsa/cheapest-flight-within-k-stops) — current examples, constraints and unreachable return value.
+- [LeetCode 787 — Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) — exact stop semantics, examples and published input bounds.
+- [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Store the full `best[edgesUsed][city]` table and reconstruct one cheapest legal itinerary with parent state `(previousCity,edgesUsed-1)`.
+2. Use a min-heap over `(cost,city,edgesUsed)` plus a two-dimensional best table; justify why the first popped legal destination is final for non-negative prices.
+3. Add a secondary objective—fewest flights among minimum-price routes—by comparing `(price,edgesUsed)` lexicographically.
+4. Return the number of cheapest legal routes; preserve equal-cost transitions per layer and define duplicate-flight semantics.
+5. Permit negative prices but no negative-cycle concern beyond the finite edge budget; layered relaxation still works, while the heap early-return argument does not.
+6. Answer many `(src,dst,k)` queries: compare repeated bounded Bellman–Ford with min-plus matrix powers or per-source preprocessing.
+7. Add layover-time windows; state must include time or the feasible itinerary frontier, not only city and flight count.
+8. Compare with ordinary Bellman–Ford: that algorithm typically runs `V-1` passes to cover simple shortest paths and performs an extra pass for negative-cycle detection; here the pass count comes from the request's route budget.
 
 [↑ Back to Index](#navigation-and-index)
 
