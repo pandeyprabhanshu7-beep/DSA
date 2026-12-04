@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "253394613af8bcafbf69cd84af6d7d413e9255af",
+  "last_successful_commit": "26538f2d08806c557441dd2cba47f93a0c1001d6",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -873,10 +873,10 @@
   ],
   "next_batch": {
     "source": "Take_U_Forward_Graph_Verified_Problem_Guide_v3.md after four-workbook content comparison",
-    "section": "After the next fair-domain check, process exactly G-36 Shortest Distance in a Binary Maze at selected source lines 1962-2010; retain canonical in-place consolidation",
+    "section": "After the next fair-domain check, process exactly G-37 Path With Minimum Effort at selected source lines 2013-2061; retain canonical in-place consolidation",
     "status": "QUEUED",
     "estimated_tokens": 7500,
-    "estimate_method": "Heuristic reserve for one bounded Graph G-36 source section or fair-domain alternative. No weekly/hourly quota telemetry was exposed.",
+    "estimate_method": "Heuristic reserve for one bounded Graph G-37 source section or fair-domain alternative. No weekly/hourly quota telemetry was exposed.",
     "budget_action": "One bounded section per invocation when account quota is unknown; stop at real limit and retry later."
   },
   "validation": {
@@ -890,8 +890,8 @@
     "spring_ai_python": "The refreshed selected ZIP member final Section 25 at editable lines 1359-1370 and byte-identical standalone HTML direct lines 1403-1415 were compared through both source endings; no duplicate guide was created. Four worked implementation traces and four diagrams cover exact offline parity, server-owned identity, crash-convergent ingestion, explicit stream completion, digest/provenance verification and fixed-slice promotion. Java 17 source-file launch and Python 3 passed all twenty-five contract pairs; the new pair produced identical parity output, 21 scenario groups and 20,000 seeded trials per language. The full suites passed 710 Java and 709 Python scenario groups plus 250,000 trials per language. Reader validation passed exact 352703-byte Markdown recovery, SHA-256 c205cf37e4d2d99ac78ce34cfbda1774b8de8ffae79f00b41fb7c6a3e5ddc22c, 969 unique IDs, 26 search entries, 653 fragments, 22 relative links, 484 fence markers, 111 Mermaid sources, four script blocks, JavaScript syntax, responsive/search controls and deterministic rebuilding. Six content files were published at 9349877c7f6468b83f0cdab6f034d237f0487e24 with an expected-head guard and matching blob hashes. Standalone javac, live identity/ACL/provider/outbox/stream/build/deployment integration, browser, assistive-technology and rendered Mermaid integration were unavailable. The live canonical marker audit remains 170 placeholders; this backend section added none.",
     "arrays": "The final Markdown-only Arrays supplement at lines 5215-5221 / source end was promoted; the corroborating DOCX is exhausted at page 116 and has no counterpart. Java 21 source launch passed all 71 documented executables: 1,380 groups and 1,400,000 trials/comparisons. Reader validation passed exact 732253-byte recovery, SHA-256 960ba831299228788a385019a23b387459f21f690163ce02de66124cc81f5db5, 2599 IDs, 131 search entries, 2199 fragments, zero relative links, 924 fence markers, 340 Mermaid sources, JavaScript syntax and deterministic HTML SHA-256 1723f276c753e11b6de3b4d28b80296090b906ec1b03c45314a2e02eabf497eb. Content commit 072d3d8082d159f2c05f062ba8c84f28f718a320. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 170.",
     "ai_employment_impact": "The confirmed AI-employment source remained unchanged and Section 10 was bounded to lines 191-197. Current ILO, Stanford, Yale, BLS and WEF evidence was reconciled without converting exposure, subgroup association or conditional scenarios into observed global loss. All ten employment-impact contracts each passed 20 groups, 20,000 seeded trials and 80,000 checks under Java 21 source launch. Reader validation passed exact 134257-byte recovery, SHA-256 bae6e113c41576b2126b93fd3dd94428f2a1b5585320c70e34898fcafa444ce6, 215 IDs, 13 search entries, 188 fragments, six Java links, 172 fences, 55 Mermaid sources, responsive controls, JavaScript syntax and deterministic HTML SHA-256 deecf058a5103d87f9815e6e74063aa1cbe7d3320db108cb49180be7039a5178. Content commit 2d427137b9b28027b3f8b62d35e9ced51a12a615. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 170.",
-    "graph_dsa": "G-35 at selected source lines 1911-1959 was promoted after comparison with three earlier Graph workbooks. Current Take U Forward, GeeksforGeeks and Oracle Java 21 references were verified; the historical GFG link now resolves to a different contract and was not blended into the selected lesson. GraphShortestPathReconstructionContracts passed 20 deterministic groups, 20000 seeded trials and 80000 independent-distance, path-certificate, nonmutation, edge-order and positive-scaling checks under OpenJDK 21 source-file launch; all thirty-five Graph companions passed. Reader validation passed exact 521800-byte Markdown recovery at SHA-256 a88e3526af4bb23fb08bf8e1c254f07c3c0277e87ed2fbd3b73687b4da47824a, 56 explicit anchors, 244 fences, thirty-seven Mermaid sources, thirty-five relative links, 279 internal fragments, three script elements and deterministic HTML SHA-256 1f3036af697040e478d6a91c6198631fc1df8d9cfc0b6523467c4dfafa2221e3. Content commit 253394613af8bcafbf69cd84af6d7d413e9255af. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 137.",
-    "last_processed_at": "2026-12-03T19:51:47-05:00"
+    "graph_dsa": "G-36 at selected source lines 1962-2010 was promoted after comparison with three earlier Graph workbooks. Current Take U Forward, GeeksforGeeks and Oracle Java 21 references were verified; incompatible older square/eight-direction/0-walkable/cell-count variants were not blended into the selected lesson. GraphBinaryMazeShortestDistanceContracts passed 20 deterministic groups, 20000 seeded trials and 80000 independent relaxation/nonmutation/reflection/transpose checks under OpenJDK 21 source-file launch; all thirty-six Graph companions passed. Reader validation passed exact 527615-byte Markdown recovery at SHA-256 a056c7384e9af1cba15fa5ffc420bc93c41bdc5a95ec1d135e3b4abbf2202f8c, 56 explicit anchors, 246 fences, thirty-eight Mermaid sources, thirty-six relative links, 279 internal fragments, three script elements and deterministic HTML SHA-256 0dc004fece7f953306a2c713a8068761c7ef27cb8ff7417b9afc7af0d23d9c27. Content commit 26538f2d08806c557441dd2cba47f93a0c1001d6. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 136.",
+    "last_processed_at": "2026-12-03T21:02:20-05:00"
   },
   "angular_intake_checkpoint": {
     "last_processed_at": "2026-10-21T08:11:37-04:00",
@@ -1015,18 +1015,18 @@
     "estimate_method": "Heuristic reserve for one bounded fair-domain intake or live-placeholder section; no reliable account-quota telemetry was exposed"
   },
   "graph_dsa_intake_checkpoint": {
-    "last_processed_at": "2026-12-03T19:51:47-05:00",
+    "last_processed_at": "2026-12-03T21:02:20-05:00",
     "selected_library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
     "selected_file_id": "file_0000000019ac81fd96289a9f6f15bb12",
     "selected_source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-    "canonical_markdown_sha256": "a88e3526af4bb23fb08bf8e1c254f07c3c0277e87ed2fbd3b73687b4da47824a",
-    "processed": "G-1 through G-35 at selected source lines 163-1959; source remains in progress",
+    "canonical_markdown_sha256": "a056c7384e9af1cba15fa5ffc420bc93c41bdc5a95ec1d135e3b4abbf2202f8c",
+    "processed": "G-1 through G-36 at selected source lines 163-2010; source remains in progress",
     "status": "IN_PROGRESS",
-    "validation": "G-35 now contains the exact weight-prefixed parent-witness contract, four examples, a parent-update trace and diagram, checked-long Java reconstruction, correctness proof and independent distance/certificate/metamorphic checks. GraphShortestPathReconstructionContracts passed 20 deterministic groups, 20,000 seeded trials and 80,000 checks under OpenJDK 21 source-file launch; all thirty-five Graph companions passed. Reader validation passed exact 521,800-byte Markdown recovery, SHA-256 a88e3526af4bb23fb08bf8e1c254f07c3c0277e87ed2fbd3b73687b4da47824a, 56 explicit anchors, 244 balanced fence markers, thirty-seven Mermaid sources, thirty-five relative links, 279 internal fragments, three script elements and deterministic HTML SHA-256 1f3036af697040e478d6a91c6198631fc1df8d9cfc0b6523467c4dfafa2221e3. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 137.",
-    "content_commit": "253394613af8bcafbf69cd84af6d7d413e9255af",
-    "next_section": "After the next fair-domain check, process exactly G-36 Shortest Distance in a Binary Maze at selected source lines 1962-2010",
+    "validation": "G-36 now contains the exact rectangular four-direction move-count contract, four examples, a BFS trace and diagram, read-only Java, correctness proof and independent relaxation/metamorphic checks. GraphBinaryMazeShortestDistanceContracts passed 20 deterministic groups, 20,000 seeded trials and 80,000 checks under OpenJDK 21 source-file launch; all thirty-six Graph companions passed. Reader validation passed exact 527,615-byte Markdown recovery, SHA-256 a056c7384e9af1cba15fa5ffc420bc93c41bdc5a95ec1d135e3b4abbf2202f8c, 56 explicit anchors, 246 balanced fence markers, thirty-eight Mermaid sources, thirty-six relative links, 279 internal fragments, three script elements and deterministic HTML SHA-256 0dc004fece7f953306a2c713a8068761c7ef27cb8ff7417b9afc7af0d23d9c27. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 136.",
+    "content_commit": "26538f2d08806c557441dd2cba47f93a0c1001d6",
+    "next_section": "After the next fair-domain check, process exactly G-37 Path With Minimum Effort at selected source lines 2013-2061",
     "estimated_next_tokens": 7500,
-    "estimate_method": "Heuristic reserve for one bounded Graph G-36 source section or fair-domain alternative; no reliable account-quota telemetry was exposed"
+    "estimate_method": "Heuristic reserve for one bounded Graph G-37 source section or fair-domain alternative; no reliable account-quota telemetry was exposed"
   },
   "advanced_trees_intake_checkpoint": {
     "last_processed_at": "2026-11-25T10:33:27-05:00",
