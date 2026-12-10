@@ -9141,89 +9141,197 @@ This is not a memoized recursion. `firstOwner` is the minimal reusable history: 
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Number of Islands II. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Start with an `n × m` all-water grid. Each operator `[row, column]` changes that cell to land. After **every** operator, return the current number of islands, where an island is a maximal group of land cells joined through up, down, left, or right sides. Diagonal contact does not connect islands.
 
-### Three requirement-clarifying examples
+This is an insertion-only online problem: later answers depend on all earlier additions. If an operator repeats a cell that is already land, the grid and island count do not change, but the answer still needs one entry for that operator.
+
+**Exact working contract**
+
+- `1 <= n, m <= 1000`, `1 <= operators.length <= 10^4`, and every operator contains one in-bounds zero-based cell.
+- Return exactly `operators.length` counts in input order.
+- Treat `operators` as read-only.
+- Map `(row, column)` to `row * m + column`; `n * m <= 10^6`, so this index fits `int` under the stated bounds.
+
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `n=4, m=5`, operators `[(1,1),(0,1),(3,3),(3,4)]` | `[1,1,2,2]` | A new cell creates one island, then may merge with side-adjacent land. |
+| 2 | `n=3, m=3`, operators `[(0,0),(0,0),(1,1),(0,1)]` | `[1,1,2,1]` | The duplicate is a no-op; the last cell bridges two components. |
+| 3 | `n=4, m=5`, operators `[(0,0),(1,1),(2,2),(3,3)]` | `[1,2,3,4]` | Diagonal contact does not connect islands. |
+| 4 | `n=3, m=3`, operators `[(0,0),(0,2),(1,0),(1,2),(1,1)]` | `[1,2,2,2,1]` | One insertion can touch several cells but must decrement once per **distinct successful component merge**. |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** online grid activation + DSU connectivity
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** Activating a water cell first creates one singleton island. Every successful union with an active four-neighbor joins two previously different islands, so decrement the count exactly once.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+After each operator, run a complete BFS/DFS over the current grid and recount components. This directly mirrors the definition and is an excellent oracle, but it costs `O(Knm)` for `K` operators because almost the entire earlier grid is rediscovered after every insertion.
+
+Insertions never split a component. DSU therefore preserves precisely the reusable history that the repeated traversal throws away.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Keep a Boolean `land[id]`, a DSU over all possible cell IDs, and an integer `islands`.
+
+1. If the requested cell is already land, append the unchanged count.
+2. Otherwise activate it and increment `islands`: it begins as a singleton component.
+3. Inspect four neighbors. For each in-bounds land neighbor, call `union`. Decrement `islands` only when `union` returns `true`.
+4. Append the count after all four directions.
+
+**Invariant after each operator:** among active cells, DSU sets are exactly the four-direction land components, and `islands` equals the number of those sets.
+
+```mermaid
+flowchart TD
+    A["(0,0) land"] --- B["(0,1) added"]
+    B --- C["(0,2) land"]
+    B --- D["(1,1) land"]
+    W["(1,0) water"] -. "diagonal/absent: no edge" .- B
+```
+
+When `(0,1)` is added, it starts as one new island and then joins the existing components reached through its active side neighbors. A repeated operator never reaches this union phase.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace example 2 on the `3 × 3` grid:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Operator | Activation / active neighbors | Successful unions | Count appended |
+|---:|---|---|---:|---:|
+| 1 | `(0,0)` | new singleton; none | 0 | 1 |
+| 2 | `(0,0)` | duplicate; skip all changes | 0 | 1 |
+| 3 | `(1,1)` | new singleton; `(0,1),(1,0),(1,2),(2,1)` are water | 0 | 2 |
+| 4 | `(0,1)` | new singleton; active `(0,0)` and `(1,1)` | 2 | 1 |
+
+At step 4 the provisional count is `3`; two successful unions reduce it to `1`. If two active neighbors already belonged to the same island, the second `union` would return `false`, preventing an incorrect extra decrement.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+class Solution {
+    public List<Integer> numOfIslands(int n, int m, int[][] operators) {
+        int cells = n * m;
+        Dsu dsu = new Dsu(cells);
+        boolean[] land = new boolean[cells];
+        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        List<Integer> answer = new ArrayList<>(operators.length);
+        int islands = 0;
+
+        for (int[] operator : operators) {
+            int row = operator[0];
+            int column = operator[1];
+            int id = row * m + column;
+            if (land[id]) {
+                answer.add(islands);
+                continue;
+            }
+
+            land[id] = true;
+            islands++;
+            for (int[] direction : directions) {
+                int nextRow = row + direction[0];
+                int nextColumn = column + direction[1];
+                if (nextRow < 0 || nextRow >= n || nextColumn < 0 || nextColumn >= m) {
+                    continue;
+                }
+                int neighbor = nextRow * m + nextColumn;
+                if (land[neighbor] && dsu.union(id, neighbor)) {
+                    islands--; // two different islands became one
+                }
+            }
+            answer.add(islands);
+        }
+        return answer;
+    }
+
+    private static final class Dsu {
+        private final int[] parent;
+        private final int[] size;
+
+        Dsu(int count) {
+            parent = new int[count];
+            size = new int[count];
+            for (int cell = 0; cell < count; cell++) {
+                parent[cell] = cell;
+                size[cell] = 1;
+            }
+        }
+
+        int find(int cell) {
+            if (parent[cell] != cell) parent[cell] = find(parent[cell]);
+            return parent[cell];
+        }
+
+        boolean union(int first, int second) {
+            int firstRoot = find(first);
+            int secondRoot = find(second);
+            if (firstRoot == secondRoot) return false;
+            if (size[firstRoot] < size[secondRoot]) {
+                int temporary = firstRoot;
+                firstRoot = secondRoot;
+                secondRoot = temporary;
+            }
+            parent[secondRoot] = firstRoot;
+            size[firstRoot] += size[secondRoot];
+            return true;
+        }
+    }
+}
 ```
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+if (land[neighbor] && dsu.union(id, neighbor)) islands--;
+```
+
+Testing only `land[neighbor]` is insufficient: two neighbors may already be in one island. The Boolean result from `union` proves that the number of components actually decreased.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Base state.** Before any operator there are no active cells, no active DSU sets, and `islands = 0`.
+2. **Duplicate operator.** It changes neither the land set nor any edge, so the invariant and count remain true.
+3. **New activation.** The new cell initially has no accepted incident edges, so making it a singleton and incrementing the count preserves the invariant.
+4. **Neighbor processing.** Every legal new graph edge is exactly an active four-neighbor edge. A successful union joins two different components and decrements their count once; a failed union joins cells already connected and changes nothing.
+5. **Reported answer.** After all four possible edges are processed, DSU sets equal the current islands, so the appended set count is exactly the required answer.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `1 × 1` grid and repeated additions of its only cell;
+- duplicate operators anywhere in the stream;
+- diagonal-only land remains disconnected;
+- one new cell touches two or more cells from the same existing component—decrement once for that root;
+- one new cell bridges multiple distinct components—decrement once per successful union;
+- boundary cells have only two or three legal neighbors;
+- maximum `1000 × 1000` grid and `10^4` operators;
+- reject malformed or out-of-range operators before mutating algorithm state in a defensive wrapper.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Each of `K` operators examines at most four neighbors and performs at most four DSU operations. With path compression and union-by-size, time is `O(K α(nm))`, effectively linear in the operator stream. DSU and activation state use `O(nm)` auxiliary space; the required result uses `O(K)` additional space.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There is no recursive memo table. `land` remembers which implicit vertices exist, while DSU caches all connectivity established by earlier operators. This is precisely the history needed to avoid recounting the whole grid.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** NEW LAND: `+1`; EACH SUCCESSFUL NEIGHBOR UNION: `-1`; DUPLICATE: `0`.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Use a sparse `Map<Long, Node>` DSU when the grid dimensions are huge but only a few cells are activated.
+2. Return component sizes or the largest island after each insertion by storing size at DSU roots.
+3. Support eight-direction adjacency by changing the direction set; explain why every proof step still applies.
+4. Explain why land deletion can split a component and is not supported by ordinary online DSU.
+5. Process additions and deletions offline with reverse time, segment-tree-over-time, or rollback DSU.
+6. Extend coordinates to 3D with six face-neighbors and a collision-safe cell identifier.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2722–2775.
+- Three earlier Graph Markdown editions were checked. They cover static island counting or a differently numbered MST sequence rather than this online-addition contract, so no incompatible static traversal or duplicate guide was imported.
+- Current contract/reference checks: [GeeksforGeeks Number of Islands After K Operations](https://www.geeksforgeeks.org/problems/number-of-islands/1), [Take U Forward Number of Islands II practice contract](https://takeuforward.org/practice/dsa/number-of-islands-ii), [Take U Forward G-51 lesson](https://takeuforward.org/graph/number-of-islands-ii-online-queries-dsu-g-51), and [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html).
 
 [↑ Back to Index](#navigation-and-index)
 
