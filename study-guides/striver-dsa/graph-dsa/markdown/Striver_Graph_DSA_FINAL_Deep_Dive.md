@@ -8935,89 +8935,200 @@ There is no recursive DP state. DSU representatives are the reusable summary: ea
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Accounts Merge. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Each `accounts[i]` is `[name, email1, email2, ...]`. Two rows belong to the same person when they share an email, directly or through a chain of shared-email rows. Merge every such connected component into one row containing its name followed by its **unique emails in lexicographic order**. The result rows may appear in any order.
 
-### Three requirement-clarifying examples
+The identity key is the email, not the displayed name. Two disjoint rows named `"John"` can represent different people and must remain separate. Conversely, if rows are connected through emails, the problem guarantees that their names agree.
+
+**Exact working contract**
+
+- `1 <= accounts.length <= 1000`; every row contains one name and at least one email.
+- Each string has length `1..30`; names contain English letters and the remaining strings are valid emails.
+- Treat `accounts` and its nested rows as read-only.
+- Sort emails inside each result row. Do not rely on a particular ordering of result rows.
+
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[["John","johnsmith@mail.com","john_newyork@mail.com"], ["John","johnsmith@mail.com","john00@mail.com"], ["Mary","mary@mail.com"], ["John","johnnybravo@mail.com"]]` | The first two rows merge into `["John","john00@mail.com","john_newyork@mail.com","johnsmith@mail.com"]`; Mary and the other John remain separate. | Shared email merges; equal name alone does not. |
+| 2 | `[["Ana","a@x.com","bridge@x.com"], ["Ana","bridge@x.com","c@x.com"], ["Ana","c@x.com","d@x.com"]]` | One row with `a`, `bridge`, `c`, and `d`, sorted. | Connectivity is transitive even when the first and third rows share no email directly. |
+| 3 | `[["Sam","left@x.com"], ["Sam","right@x.com"]]` | Two separate `Sam` rows. | Names are labels, not union keys. |
+| 4 | `[["Zoe","z@x.com","a@x.com","m@x.com"]]` | `[["Zoe","a@x.com","m@x.com","z@x.com"]]` | A singleton component still requires sorted emails. |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** DSU over account indices + an email-owner map
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** The first row that exposes an email becomes its temporary owner. Seeing that email again is a connectivity edge: union the current row with the recorded owner.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Build an undirected graph on account rows: connect two rows if they share an email, then BFS/DFS each component and collect its emails. A straightforward pairwise construction compares every row pair and intersects their email sets, costing up to `O(A²K)` membership work for `A` rows and at most `K` emails per row. It is correct but repeatedly asks whether previously seen emails overlap.
+
+An email-to-owner map discovers the same edges in one scan. DSU retains only the connected-component representative, so it avoids materializing the potentially dense row graph.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Let each account row be a DSU node.
+
+1. Scan every email in every row. If an email is new, store `email -> rowIndex`. If it was seen before, union the current row with that stored row.
+2. After all unions, iterate the email-owner map. Find the owner's final root and append the email to that root's bucket. Because map keys are unique, no email can be appended twice.
+3. Sort each bucket, prepend the name from its representative row, and emit it. The representative can change during union, but all rows in that component have the same name by contract.
+
+**Invariant after processing any prefix of email occurrences:** two processed account rows are in the same DSU set exactly when the processed shared-email edges connect them. A new email creates no edge; a repeated email adds precisely the edge needed to preserve the invariant.
+
+```mermaid
+flowchart TD
+    A0["row 0: Ana"] --> E1["a@x.com"]
+    A0 --> EB["bridge@x.com"]
+    A1["row 1: Ana"] --> EB
+    A1 --> E2["c@x.com"]
+    A2["row 2: Ana"] --> E2
+    A2 --> E3["d@x.com"]
+```
+
+Rows `0`, `1`, and `2` form one component through the two shared-email nodes. DSU stores the row component without retaining this bipartite graph.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace example 2; initially `parent = [0,1,2]`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Row/email | Owner-map action | DSU sets after action |
+|---:|---|---|---|
+| 1 | row 0, `a@x.com` | record `a -> 0` | `{0} {1} {2}` |
+| 2 | row 0, `bridge@x.com` | record `bridge -> 0` | `{0} {1} {2}` |
+| 3 | row 1, `bridge@x.com` | already owned by 0; `union(1,0)` | `{0,1} {2}` |
+| 4 | row 1, `c@x.com` | record `c -> 1` | `{0,1} {2}` |
+| 5 | row 2, `c@x.com` | already owned by 1; `union(2,1)` | `{0,1,2}` |
+| 6 | row 2, `d@x.com` | record `d -> 2` | `{0,1,2}` |
+
+Final aggregation maps all four unique email keys through `find(owner)`, so they enter the same bucket. Sorting produces `a@x.com, bridge@x.com, c@x.com, d@x.com`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+class Solution {
+    public List<List<String>> accountsMerge(List<List<String>> accounts) {
+        int accountCount = accounts.size();
+        Dsu dsu = new Dsu(accountCount);
+        Map<String, Integer> firstOwner = new HashMap<>();
+
+        for (int account = 0; account < accountCount; account++) {
+            List<String> row = accounts.get(account);
+            for (int column = 1; column < row.size(); column++) {
+                String email = row.get(column);
+                Integer owner = firstOwner.putIfAbsent(email, account);
+                if (owner != null) {
+                    dsu.union(account, owner); // this repeated email is a component edge
+                }
+            }
+        }
+
+        Map<Integer, List<String>> emailsByRoot = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : firstOwner.entrySet()) {
+            int root = dsu.find(entry.getValue());
+            emailsByRoot.computeIfAbsent(root, ignored -> new ArrayList<>())
+                    .add(entry.getKey());
+        }
+
+        List<List<String>> answer = new ArrayList<>();
+        for (Map.Entry<Integer, List<String>> entry : emailsByRoot.entrySet()) {
+            List<String> emails = entry.getValue();
+            Collections.sort(emails);
+            List<String> merged = new ArrayList<>(emails.size() + 1);
+            merged.add(accounts.get(entry.getKey()).get(0));
+            merged.addAll(emails);
+            answer.add(merged);
+        }
+        return answer; // outer order is intentionally unspecified
+    }
+
+    private static final class Dsu {
+        private final int[] parent;
+        private final int[] size;
+
+        Dsu(int count) {
+            parent = new int[count];
+            size = new int[count];
+            for (int node = 0; node < count; node++) {
+                parent[node] = node;
+                size[node] = 1;
+            }
+        }
+
+        int find(int node) {
+            if (parent[node] != node) {
+                parent[node] = find(parent[node]);
+            }
+            return parent[node];
+        }
+
+        void union(int first, int second) {
+            int firstRoot = find(first);
+            int secondRoot = find(second);
+            if (firstRoot == secondRoot) return;
+            if (size[firstRoot] < size[secondRoot]) {
+                int temporary = firstRoot;
+                firstRoot = secondRoot;
+                secondRoot = temporary;
+            }
+            parent[secondRoot] = firstRoot;
+            size[firstRoot] += size[secondRoot];
+        }
+    }
+}
 ```
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+dsu.union(account, owner); // a repeated email is exactly one connectivity edge
+```
+
+Unioning by equal names would over-merge different people. Unioning only adjacent rows would miss shared emails that appear far apart in the input.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Every required merge occurs.** If two rows share an email, the first occurrence is stored and every later occurrence is unioned with it. Thus all rows containing that email enter one set.
+2. **Transitive merges occur.** DSU connectivity is transitive, so a chain of shared emails puts all rows in one set even when its endpoints share nothing directly.
+3. **No false merge occurs.** The algorithm calls `union` only for an equal email. Therefore any two rows in one DSU set are connected by shared-email edges and belong to the same person under the contract.
+4. **Output is exact.** Each unique email-map key is appended once to the bucket of its final root. Hence one bucket contains exactly the unique emails of one person; sorting and prepending that component's guaranteed-common name yields the required row.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- one account with one email;
+- one account whose emails arrive unsorted;
+- many rows connected transitively through different bridge emails;
+- equal names with disjoint email sets—keep separate;
+- repeated appearances of an email—map uniqueness prevents duplicate output;
+- up to 1000 rows and 9 emails per row under the LeetCode contract;
+- do not sort or otherwise mutate the caller's nested lists;
+- output-group order is unspecified, so normalize it only in tests.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Let `A` be the account count, `E` the total email occurrences, and `U` the unique-email count. The scan performs `O(E)` expected map operations and at most `E-U` unions, each amortized `O(α(A))`. Aggregation is `O(U α(A))`; sorting all component buckets is at most `O(U log U)`. Total time is `O(E α(A) + U log U)` and auxiliary space is `O(A + U)`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is not a memoized recursion. `firstOwner` is the minimal reusable history: it converts “which previous row had this email?” from a repeated scan into an expected `O(1)` lookup. DSU then caches the evolving component partition.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** EMAIL REPEATS → UNION ROWS; ROOT BUCKETS → SORT EMAILS.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Model emails themselves as graph/DSU nodes instead of account indices; compare memory and name recovery.
+2. Return original account IDs for each person in addition to merged emails.
+3. Support online account arrivals and emit a stable person identifier after each insertion.
+4. Explain how deletion of an account or email breaks ordinary DSU and suggest offline rollback or rebuild strategies.
+5. Handle conflicting names for a shared email by rejecting the input or applying an explicit reconciliation policy.
+6. Produce deterministic outer ordering for snapshots without changing the judge-required semantics.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2671–2721.
+- Three earlier Graph Markdown editions were compared. They describe the same broad DSU idea, but their line-aligned cards are older or less exact; only the useful email-connectivity invariant was retained, with no duplicate guide created.
+- Current primary/reference checks: [LeetCode 721 exact identity, ordering, and bounds](https://leetcode.com/problems/accounts-merge/), [Take U Forward Accounts Merge statement](https://takeuforward.org/practice/dsa/accounts-merge), [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html), and [Java 21 `Collections.sort`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html#sort(java.util.List)).
 
 [↑ Back to Index](#navigation-and-index)
 
