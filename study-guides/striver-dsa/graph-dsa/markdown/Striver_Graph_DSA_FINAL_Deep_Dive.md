@@ -7876,89 +7876,161 @@ There are no overlapping subproblems to memoize. `inTree` is the monotone histor
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Prim Algorithm. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+The current judge gives a **connected, simple, undirected, positively weighted graph** with vertices `0..V-1` and edge rows `[u,v,w]`. Return only the sum of the weights in a minimum spanning tree, using Prim's algorithm to grow one tree from a chosen start vertex.
+
+Current constraints are `2 <= V <= 1000`, `V-1 <= E <= V(V-1)/2`, `1 <= w <= 1000`, with no self-loops or parallel endpoint pairs. The selected source's one-vertex example is mathematically valid (`0`) but lies outside this current judge's input range; do not make an exact adapter accept it silently.
+
+The executable [GraphPrimMstContracts.java](../java/GraphPrimMstContracts.java) validates that exact contract, preserves the caller's edge rows, uses checked accumulation before returning `int`, rejects a disconnected extension explicitly, and cross-checks Prim against an independent sorted-edge/DSU oracle.
 
 ### Three requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `V=3`, edges `[[0,1,5],[1,2,3],[0,2,1]]` | `4` from weights `1+3` | current judge sample; the cheapest first edge alone is not the whole answer |
+| 2 | `V=5`, edges `[[0,1,2],[0,3,6],[1,2,3],[1,3,8],[1,4,5],[2,4,7],[3,4,9]]` | `16` from `2+3+5+6` | current Take U Forward sample and the full trace below |
+| 3 | four-cycle, every edge weight `1` | `3`; several edge sets are valid | equal frontier weights need not produce one unique witness, but the total is fixed |
+| 4 | `V=2`, edge `[0,1,5]` | `5` | smallest current legal graph; generalized `V=1 -> 0` is outside the judge contract |
 
 ### Pattern recognition
 
-**Primary pattern:** MST cut reasoning
+**Primary pattern:** a minimum heap over the current tree's crossing-edge frontier.
 
-> **KEY INTUITION —** Connect all vertices with minimum total edge weight; this is not the same objective as source shortest paths.
+The heap entry `(weight, vertex)` means: “this vertex can join the current tree through an edge of this weight.” Multiple entries may target the same vertex. Only the **first popped entry that reaches an unselected vertex** is accepted; later entries are stale because they no longer cross the tree/outside cut.
+
+> **KEY INTUITION —** POP THE LIGHTEST CROSSING EDGE; PAY ONLY WHEN ITS VERTEX JOINS.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The dense-array form of Prim keeps `key[v]`, the cheapest edge currently known from the tree to unselected vertex `v`, and scans all `V` keys to choose the next vertex. It is already greedy—not exponential—but repeats a full `V`-entry minimum scan `V` times: `O(V^2 + E)` time. That can be appropriate for dense graphs. On sparse input, an adjacency list plus heap avoids scanning vertices whose key cannot be minimum.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Build an undirected adjacency list; each input edge appears in both endpoint lists.
+2. Seed the heap with synthetic state `(0, vertex=0)`. The zero pays for choosing a root, not for a real edge.
+3. Pop minimum. If its vertex is already in the tree, skip it without adding its weight.
+4. Otherwise mark the vertex, add the entry weight, then push every edge from it to a currently unselected neighbor.
+5. Stop after accepting `V` vertices. The `V-1` real accepted entries form the MST; an empty heap before then means the graph was disconnected.
+
+**Invariant:** the accepted entries form a tree on exactly the marked vertices, and every edge exposed from that tree to an unmarked vertex is represented in the heap unless a cheaper or equal entry to the same vertex is also present. Therefore the first eligible pop is a lightest crossing edge and is safe by the cut property.
+
+```mermaid
+flowchart LR
+    V0((0)) ---|2| V1((1))
+    V0 ---|6| V3((3))
+    V1 ---|3| V2((2))
+    V1 ---|8| V3
+    V1 ---|5| V4((4))
+    V2 ---|7| V4
+    V3 ---|9| V4
+    linkStyle 0,1,2,4 stroke:#16a34a,stroke-width:4px
+    linkStyle 3,5,6 stroke:#64748b,stroke-width:2px,stroke-dasharray:5 5
+```
+
+Green edges are one MST of total `16`. Prim discovers other edges too; discovery makes an edge a candidate, not a commitment.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 2. Heap notation is `weight:parent→vertex`; only the relevant minimums are shown.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Pop | Marked before | Decision | Newly exposed candidates | Running total |
+|---|---|---|---|---:|
+| `0:root→0` | `{}` | accept root `0` | `2:0→1`, `6:0→3` | 0 |
+| `2:0→1` | `{0}` | accept `1` | `3:1→2`, `5:1→4`, `8:1→3` | 2 |
+| `3:1→2` | `{0,1}` | accept `2` | `7:2→4` | 5 |
+| `5:1→4` | `{0,1,2}` | accept `4` | `9:4→3` | 10 |
+| `6:0→3` | `{0,1,2,4}` | accept `3`; all `V` vertices are marked | none needed | 16 |
+
+If the loop continued, `7:2→4`, `8:1→3`, and `9:4→3` would all be stale. Adding any of those weights would double-count a vertex and create a cycle in the conceptual witness.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+record Arc(int to, int weight) {}
+record State(int weight, int vertex) {}
+
+static int spanningTree(int vertexCount, int[][] edges) {
+    List<List<Arc>> graph = new ArrayList<>(vertexCount);
+    for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
+    for (int[] edge : edges) {
+        graph.get(edge[0]).add(new Arc(edge[1], edge[2]));
+        graph.get(edge[1]).add(new Arc(edge[0], edge[2]));
+    }
+
+    boolean[] inTree = new boolean[vertexCount];
+    PriorityQueue<State> heap = new PriorityQueue<>(
+            Comparator.comparingInt(State::weight)
+                    .thenComparingInt(State::vertex));
+    heap.add(new State(0, 0));
+    long total = 0L;
+    int selected = 0;
+
+    while (!heap.isEmpty() && selected < vertexCount) {
+        State state = heap.remove();
+        if (inTree[state.vertex()]) continue; // stale entry: do not pay twice
+
+        inTree[state.vertex()] = true;
+        selected++;
+        total = Math.addExact(total, (long) state.weight());
+        for (Arc arc : graph.get(state.vertex())) {
+            if (!inTree[arc.to()]) heap.add(new State(arc.weight(), arc.to()));
+        }
+    }
+    if (selected != vertexCount) {
+        throw new IllegalArgumentException("graph must be connected");
+    }
+    return Math.toIntExact(total);
+}
 ```
+
+The companion adds exact constraint validation, pair deduplication, input-ownership protection, deterministic secondary heap keys, and an independent Kruskal oracle. The judge needs only the total; storing `parent` in each heap state is the small extension needed to return the actual MST edges.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (inTree[state.vertex()]) continue` must occur **before** adding `state.weight()`. Lazy Prim deliberately permits duplicate destinations in the heap. Paying before the stale check turns discarded candidates into fake MST edges and can produce more than `V-1` paid connections.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. The synthetic root state creates a one-vertex tree of cost zero.
+2. Skipping a stale state changes neither the tree nor its total.
+3. For an eligible state, the heap order makes its edge a minimum-weight edge crossing from marked to unmarked vertices.
+4. By the cut property, some MST contains that edge. Accepting it adds exactly one new vertex, so connectivity grows without a cycle and the invariant is preserved.
+5. After `V` accepted vertices, the root plus `V-1` real accepted edges form a spanning tree. Repeating the safe-edge argument proves its total is minimum.
+6. If the heap empties early, no crossing edge reaches the remaining vertices, proving disconnection; rejecting is correct for the connected-input contract.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Enforce current bounds: `2..1000` vertices, `V-1..V(V-1)/2` edges, and weights `1..1000`.
+- The current judge excludes self-loops and parallel pairs. A generalized multigraph needs either both candidates or the lightest parallel edge retained.
+- The graph is promised connected; a reusable API should still detect an early-empty heap rather than return a partial-tree total.
+- Equal weights can create multiple valid MSTs. Java `PriorityQueue` does not promise which equal element is removed first, so add secondary keys only when deterministic witnesses/traces matter.
+- The selected source's `V=1 -> 0` is a valid generalized boundary but not a current judge input.
+- Mark on **pop/accept**, not on push: a later, cheaper edge may reach the same vertex before its first acceptance.
+- Preserve the edge rows. Prim needs no input sorting or mutation.
+- Accumulate in `long` and convert deliberately even though the current maximum MST total fits `int`.
 
 ### Complexity — derive it instead of memorizing it
 
-**Prim O(E log V) typical; Kruskal O(E log E).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Building adjacency costs `O(V+E)`. Each undirected edge can create at most two heap entries; every offer/poll is `O(log E)`. Thus lazy Prim is **`O(E log E)`**, which is `O(E log V)` for this simple graph because `E <= V(V-1)/2`, with **`O(V+E)` auxiliary space** for adjacency, heap, and membership. Dense key-scanning Prim is `O(V^2+E)` and may be preferable when `E` is near `V^2`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is not dynamic programming. `inTree[]` is a monotone finalization record: it prevents stale heap entries from being paid twice. Eager Prim additionally stores the best known crossing weight per unmarked vertex, replacing duplicates with decrease-key behavior. Repeated queries on an unchanged graph may reuse the completed MST, but any edge update can invalidate it.
 
-> **MEMORY TRICK —** MST MINIMIZES TOTAL CONNECTION COST.
+> **MEMORY TRICK —** ROOT COSTS ZERO; FIRST VALID POP PAYS; REPEATED POP SKIPS.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return the actual MST edges by storing `parent` in each heap state.
+2. Implement eager Prim with `bestWeight[]` and an indexed heap; compare its heap size to lazy Prim.
+3. For a disconnected graph, restart Prim from each unmarked vertex to return a minimum spanning forest.
+4. Compare heap Prim, `O(V^2)` dense Prim, and Kruskal for sparse edge lists versus dense matrices.
+5. Explain why marking on push is wrong by constructing a vertex first offered through weight `10`, then through weight `1`.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2421–2467.
+- Three earlier Markdown workbooks and the corroborating DOCX agree on the crossing-edge heap, skip-visited rule and `O(E log V)` simple-graph lens. Their compact snippets omit exact validation, deterministic ties, ownership and explicit disconnected handling, so those snippets were not copied and no duplicate Prim guide was created.
+- Current primary/reference checks: [Take U Forward Prim's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/prims-algorithm), [GeeksforGeeks current MST judge contract](https://www.geeksforgeeks.org/problems/minimum-spanning-tree/1), [Princeton Algorithms 4.3 lazy/eager Prim](https://algs4.cs.princeton.edu/43mst/), and [Java 21 `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html).
 
 [↑ Back to Index](#navigation-and-index)
 
