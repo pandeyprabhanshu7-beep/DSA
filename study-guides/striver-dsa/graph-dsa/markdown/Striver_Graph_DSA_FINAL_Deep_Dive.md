@@ -8537,89 +8537,196 @@ There are no overlapping subproblems to memoize. DSU is the reusable state: it c
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Number of Provinces — DSU. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+The current problem gives an `n x n` **binary, symmetric adjacency matrix** for an undirected city graph. `isConnected[i][j] == 1` means cities `i` and `j` have a direct connection. A province is one connected component under direct **or transitive** reachability; return the component count.
 
-### Three requirement-clarifying examples
+| Contract item | Exact meaning |
+|---|---|
+| Size | `1 <= n <= 200`; there is at least one city |
+| Shape | exactly `n` rows of length `n` |
+| Values | every entry is `0` or `1` |
+| Undirected guarantee | `isConnected[i][j] == isConnected[j][i]` |
+| Diagonal | `isConnected[i][i] == 1` for every city |
+| Output/ownership | return one integer province count; do not mutate the matrix |
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+This is the same graph objective as G‑7, but this card deliberately practices the **DSU formulation**: start with `n` singleton provinces and decrement the count only when a direct connection merges two previously distinct sets. G‑7 remains the traversal-focused card; no duplicate guide is created.
+
+### Four requirement-clarifying examples
+
+| # | `isConnected` | Output | Requirement exposed |
+|---:|---|---:|---|
+| 1 | `[[1,1,0],[1,1,0],[0,0,1]]` | `2` | official case: `{0,1}` and `{2}` |
+| 2 | `[[1,0,0],[0,1,0],[0,0,1]]` | `3` | official identity matrix: every city is isolated |
+| 3 | `[[1,1,0],[1,1,1],[0,1,1]]` | `1` | `0` and `2` are indirectly connected through `1` |
+| 4 | `[[1]]` | `1` | current lower bound; one city is one province |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** static connected-component count from a matrix, expressed as repeated DSU unions.
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** Begin with `n` components. Every successful union removes exactly one boundary between two provinces, so `components--`; a failed union is redundant evidence inside an already known province.
+
+Because the matrix is symmetric, scan only `j > i`. The diagonal represents self-connections and cannot merge sets; scanning both halves is correct but repeats every undirected pair.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each city, launch a fresh reachability search without retaining a global `visited` set, then compare it with every other city. That repeatedly rediscovers the same province. The standard traversal baseline fixes this with one shared `visited[]` and costs `Theta(n^2)` on a matrix. DSU is not asymptotically better here—the matrix itself still requires quadratic inspection—but it turns each discovered direct connection into a reusable component merge and prepares the pattern for later dynamic-connectivity problems.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Create `parent[i]=i`, `size[i]=1`, and `components=n`.
+2. Scan the strict upper triangle: every unordered pair `{i,j}` appears exactly once.
+3. When `isConnected[i][j] == 1`, find both representatives.
+4. If the representatives differ, attach the smaller tree below the larger and decrement `components` exactly once.
+5. Return `components` after all pairs are processed.
+
+**Invariant after every scanned pair:** DSU equivalence classes are exactly the connected components induced by the `1` entries processed so far, and `components` equals the number of those classes. A zero changes nothing. A one inside one class is redundant. A one between classes creates a path between every member of those two classes, so unioning them and decrementing once preserves the invariant.
+
+```mermaid
+graph LR
+    C0((0)) --- C1((1))
+    C1 --- C2((2))
+    C3((3)) --- C4((4))
+    subgraph "Province A"
+      C0
+      C1
+      C2
+    end
+    subgraph "Province B"
+      C3
+      C4
+    end
+```
+
+The missing `0-2` edge does not split Province A: DSU already represents the transitive path `0-1-2`.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace `[[1,1,0],[1,1,1],[0,1,1]]`. Only cells above the diagonal are inspected:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Pair | Matrix value | Roots before | Union result | Components | Meaning |
+|---|---:|---|---|---:|---|
+| initial | — | `0,1,2` | — | `3` | three singleton provinces |
+| `(0,1)` | `1` | `0`, `1` | merge | `2` | `{0,1}` becomes one set |
+| `(0,2)` | `0` | `0`, `2` | skip | `2` | no direct evidence yet |
+| `(1,2)` | `1` | `0`, `2` | merge | `1` | the path `0-1-2` joins all cities |
+
+If a later direct edge `0-2` were also present, `union(0,2)` would return false and the count would remain `1`; redundant edges do not create new provinces.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+class Solution {
+    public int findCircleNum(int[][] isConnected) {
+        int n = isConnected.length;
+        Dsu dsu = new Dsu(n);
+        for (int first = 0; first < n; first++) {
+            for (int second = first + 1; second < n; second++) {
+                if (isConnected[first][second] == 1) {
+                    dsu.union(first, second);
+                }
+            }
+        }
+        return dsu.components;
+    }
+
+    private static final class Dsu {
+        private final int[] parent;
+        private final int[] size;
+        private int components;
+
+        Dsu(int n) {
+            parent = new int[n];
+            size = new int[n];
+            components = n;
+            for (int city = 0; city < n; city++) {
+                parent[city] = city;
+                size[city] = 1;
+            }
+        }
+
+        int find(int city) {
+            int root = city;
+            while (root != parent[root]) root = parent[root];
+            while (city != root) {
+                int next = parent[city];
+                parent[city] = root;
+                city = next;
+            }
+            return root;
+        }
+
+        boolean union(int first, int second) {
+            int rootA = find(first);
+            int rootB = find(second);
+            if (rootA == rootB) return false;
+            if (size[rootA] < size[rootB]) {
+                int temporary = rootA;
+                rootA = rootB;
+                rootB = temporary;
+            }
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+            components--;
+            return true;
+        }
+    }
+}
 ```
+
+The judge supplies a valid matrix. The executable companion [`GraphProvincesDsuContracts.java`](../java/GraphProvincesDsuContracts.java) adds exact `1..200` validation, binary/square/symmetry/diagonal checks, read-only ownership verification, a 200-city boundary and an independent iterative-BFS oracle.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+if (rootA == rootB) return false;
+```
+
+Only a **successful** merge reduces `components`. Decrementing for every matrix `1` would undercount whenever a cycle or redundant direct connection appears. Checking raw `parent[first] == parent[second]` is also unsafe because only `find` returns canonical representatives.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. Initially, every city is its own DSU set, matching the graph with no off-diagonal connections processed.
+2. A scanned zero adds no graph edge, so both graph components and DSU sets stay unchanged.
+3. For a scanned one, equal roots mean its endpoints already have a processed path; skipping it changes no component. Different roots mean the new edge joins exactly two components; union merges exactly those sets and decrements the count once.
+4. Induction proves DSU sets match the components of every processed prefix of matrix pairs.
+5. The strict upper triangle contains every undirected pair exactly once. After it is exhausted, DSU sets therefore match the full graph's provinces, and the maintained count is the required answer.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `n=1` returns `1`; the diagonal does not trigger a merge.
+- An identity matrix returns `n`; no off-diagonal pair is connected.
+- A dense all-ones matrix returns `1`; most attempted unions are redundant.
+- A chain of direct connections is one province even when many matrix pairs are zero.
+- The exact contract requires square, binary, symmetric input with ones on the diagonal. Do not silently reinterpret an asymmetric matrix as directed reachability.
+- The method is read-only: path compression mutates DSU arrays, never the caller's matrix.
+- City labels are identities, but relabeling rows and the matching columns cannot change the answer.
+- DSU supports incremental merges. If direct connections can be deleted, ordinary DSU cannot split a province and a different online/offline strategy is needed.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The strict upper triangle contains `n(n-1)/2` entries, so matrix inspection is `Theta(n^2)`. At most that many ones invoke DSU, each costing amortized `O(alpha(n))` with path compression and union by size. A precise upper bound is **`O(n^2 alpha(n))`**, customarily described as quadratic because matrix scanning dominates and `alpha` is tiny. The DSU arrays use **`O(n)` auxiliary space**; the input matrix already occupies `O(n^2)`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There is no recursive DP state to memoize. DSU representatives are the minimal reusable summary: once cities are merged, future connections query their component identity instead of rediscovering a path through the matrix.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** **START AT N; SUCCESSFUL UNION MEANS N--.**
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Solve the same matrix with iterative DFS/BFS and compare its invariant with the DSU invariant.
+2. If the input is an edge list instead of a matrix, time becomes `O((V+E) alpha(V))` rather than forcing `Theta(V^2)` inspection.
+3. Return the member cities in each province by grouping city IDs by final representative.
+4. Maintain province count while new direct connections arrive online; every successful union decrements it.
+5. Explain why deleting a connection is hard for DSU and when offline reversal or dynamic-connectivity structures apply.
+6. Extend DSU with component sizes and return the largest province.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2570–2615.
+- Three earlier Markdown workbooks and the corroborating DOCX agree on upper-triangle scanning, successful-union counting and the `O(n)` DSU state. Their compact snippets omit exact matrix validation, input ownership, independent checks and the distinction from G‑7's traversal card, so those weaker parts were not copied.
+- The historical GeeksforGeeks `/number-of-provinces/1` URL now serves an edge-list “Number of Connected Components” contract rather than this selected matrix problem; that contract drift is documented instead of blended into G‑48.
+- Current primary/reference checks: [LeetCode 547 matrix contract](https://leetcode.com/problems/number-of-provinces/), [Take U Forward Number of Provinces lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/number-of-provinces), [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html), and [Oracle Java 21 nested-array equality contract](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html#deepEquals(java.lang.Object%5B%5D,java.lang.Object%5B%5D)).
 
 [↑ Back to Index](#navigation-and-index)
 
