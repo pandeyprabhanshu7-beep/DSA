@@ -8739,89 +8739,190 @@ There is no recursive DP state to memoize. DSU representatives are the minimal r
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Make Network Connected. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+There are `n` computers labelled `0..n-1` and a **simple undirected** cable list `connections`, where `[u,v]` is one existing cable. One operation removes a cable whose endpoints remain connected by some other route and places that cable between any two computers. Return the minimum operations needed to make the whole network connected, or `-1` when it is impossible.
 
-### Three requirement-clarifying examples
+The current judge contract has `1 <= n <= 100000`, at most `100000` connections, two valid distinct endpoints per connection, and no repeated undirected cable. The input is read-only. A cable is useful when it joins two previously separate components; otherwise it is redundant and can be reassigned without disconnecting its old component.
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+Do not confuse three quantities:
+
+- `m = connections.length`: physical cables; rewiring does not create another cable.
+- `components`: DSU sets after all existing cables are processed.
+- `spares = m - (n - components)`: cables outside a spanning forest.
+
+### Four requirement-clarifying examples
+
+| # | Input | Output | Reason |
+|---:|---|---:|---|
+| 1 | `n=4`, `[[0,1],[0,2],[1,2]]` | `1` | The triangle has one redundant cable; move it to computer `3`. |
+| 2 | `n=6`, `[[0,1],[0,2],[0,3],[1,2],[1,3]]` | `2` | Three components remain and the dense component supplies two spare cables. |
+| 3 | `n=6`, `[[0,1],[0,2],[0,3],[1,2]]` | `-1` | Four cables cannot connect six computers; every connected six-node graph needs at least five. |
+| 4 | `n=5`, `[[0,1],[1,2],[2,3],[3,4]]` | `0` | The input is already a spanning tree, so there is nothing to move. |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** DSU component counting plus a global resource lower bound.
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** A successful union consumes a cable in the spanning forest; a failed union identifies a spare. Connecting `c` components needs exactly `c-1` spares.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Build an adjacency list and run BFS/DFS from every unvisited computer to count connected components. Within each component, a traversal tree uses `size-1` cables, so all other internal cables are spare. This gives the same result in `O(n+m)` time and `O(n+m)` auxiliary space.
+
+A literal simulation that tries each possible cable removal and reruns connectivity is much worse and unnecessary. We never need to choose the actual endpoints to answer the minimum-count question; the component count and cable count are sufficient certificates.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Initialize `n` singleton DSU components. For every cable:
+
+1. If its endpoint roots differ, union them and decrement `components`.
+2. If the roots are equal, the cable closes a cycle and is redundant.
+
+First apply the global feasibility gate: fewer than `n-1` physical cables can never connect `n` computers. When `m >= n-1`, DSU may simply return `components-1`. The algebra proves that enough redundant cables exist:
+
+`spares = m - (n-components) >= (n-1) - (n-components) = components-1`.
+
+```mermaid
+flowchart LR
+    I["Initial: {0,1,2} and {3}<br/>cables 0-1, 0-2, 1-2"]
+    S["Remove redundant 1-2<br/>one spare cable"]
+    F["Place cable 2-3<br/>one connected component"]
+    I --> S --> F
+```
+
+**Invariant after the first `i` cables:** DSU roots are exactly the connected components of the graph formed by those `i` cables, and `components` equals their count. A failed union is precisely a cable outside the maintained spanning forest.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 2. Here `m=5=n-1`, so the feasibility gate passes.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Cable | Roots before | Action | Components | Spares seen |
+|---|---|---|---:|---:|
+| start | six singleton roots | — | 6 | 0 |
+| `0-1` | `0`, `1` | union | 5 | 0 |
+| `0-2` | `0`, `2` | union | 4 | 0 |
+| `0-3` | `0`, `3` | union | 3 | 0 |
+| `1-2` | `0`, `0` | redundant | 3 | 1 |
+| `1-3` | `0`, `0` | redundant | 3 | 2 |
+
+The final components are `{0,1,2,3}`, `{4}`, and `{5}`. Any solution needs at least two moves because one move can merge at most two components. The two spare cables achieve those two merges, so the answer is `3-1=2`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+class Solution {
+    public int makeConnected(int n, int[][] connections) {
+        // A connected n-vertex graph needs at least n-1 physical edges.
+        if (connections.length < n - 1) {
+            return -1;
+        }
+
+        Dsu dsu = new Dsu(n);
+        for (int[] cable : connections) {
+            dsu.union(cable[0], cable[1]);
+        }
+        return dsu.components - 1;
+    }
+
+    private static final class Dsu {
+        private final int[] parent;
+        private final int[] size;
+        private int components;
+
+        Dsu(int n) {
+            parent = new int[n];
+            size = new int[n];
+            components = n;
+            for (int node = 0; node < n; node++) {
+                parent[node] = node;
+                size[node] = 1;
+            }
+        }
+
+        int find(int node) {
+            int root = node;
+            while (root != parent[root]) {
+                root = parent[root];
+            }
+            while (node != root) {       // iterative path compression
+                int next = parent[node];
+                parent[node] = root;
+                node = next;
+            }
+            return root;
+        }
+
+        boolean union(int first, int second) {
+            int firstRoot = find(first);
+            int secondRoot = find(second);
+            if (firstRoot == secondRoot) {
+                return false;             // this cable is reusable
+            }
+            if (size[firstRoot] < size[secondRoot]) {
+                int temporary = firstRoot;
+                firstRoot = secondRoot;
+                secondRoot = temporary;
+            }
+            parent[secondRoot] = firstRoot;
+            size[firstRoot] += size[secondRoot];
+            components--;                 // exactly one component merge
+            return true;
+        }
+    }
+}
 ```
+
+The judge guarantees a valid simple graph, so the submission does not spend memory detecting duplicate or malformed edges. [`GraphMakeNetworkConnectedContracts.java`](../java/GraphMakeNetworkConnectedContracts.java) adds explicit validation, the `100000`-computer boundary, an independent BFS oracle, and deterministic/metamorphic checks without changing the interview method.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+components--;
+```
 
-### Correctness checklist
+This line runs **only** when two different roots merge. Decrementing for every cable would mistake cycle edges for component merges and undercount the answer.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Correctness argument
+
+1. **DSU invariant.** Initially every computer is its own graph component and DSU set. For a processed cable within one DSU set, connectivity does not change. For a cable between two sets, `union` merges exactly the two graph components. Induction gives exact components after every prefix.
+2. **Impossibility.** A connected `n`-vertex graph contains a spanning tree with `n-1` distinct cables. Rewiring preserves the cable count, so `m<n-1` cannot succeed.
+3. **Lower bound.** If DSU finishes with `c` components, a single rewired cable can reduce the count by at most one; at least `c-1` moves are necessary.
+4. **Enough spares.** The spanning forest contains `n-c` useful cables. When `m>=n-1`, at least `m-(n-c)>=c-1` cables are redundant. Move one between two different components repeatedly; each move reduces the component count by one without disconnecting the source component.
+
+Therefore `c-1` moves are both necessary and sufficient whenever the feasibility gate passes.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `n=1` naturally needs zero moves; no DSU union occurs.
+- Exactly `n-1` cables may form a tree (`0`) or include cycles and leave components; if the latter occurs, each cycle cable supplies a required move.
+- More than `n-1` cables do not imply the network is already connected; they only guarantee enough total cable resource.
+- Endpoints are identities in `0..n-1`; reversing an undirected pair, reordering cables, or consistently relabelling computers cannot change the answer.
+- The judge forbids self-cables and duplicate undirected pairs. State how your API behaves if it accepts data outside that contract.
+- The solution never modifies `connections`; only DSU arrays change.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+There are `m` union attempts. With path compression and union by size, each costs amortized `O(alpha(n))`, so total time is **`O(m alpha(n))`** after the constant-time feasibility gate. DSU stores two length-`n` arrays, so auxiliary space is **`O(n)`**. The answer fits in `int` because it is at most `n-1`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There is no recursive DP state. DSU representatives are the reusable summary: each cable queries component identity without retraversing the component. If cables can later be removed, ordinary DSU cannot split a set; dynamic connectivity needs a different online structure or offline rollback/reversal strategy.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** **FEWER THAN `N-1`: IMPOSSIBLE. OTHERWISE: COMPONENTS MINUS ONE.**
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one concrete rewire plan by retaining redundant edges and one representative from each final component.
+2. Solve with BFS/DFS and compare `O(n+m)` adjacency storage with DSU's `O(n)` auxiliary storage beyond the input.
+3. Process cable additions online and report the current component count after each addition.
+4. Explain why deletions invalidate ordinary DSU and sketch offline rollback DSU.
+5. If cable creation has a cost but redundant cables are free to move, separate connectivity feasibility from minimum-cost selection.
+6. Generalize to connecting offices when some spare cables have forbidden destination pairs.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2618–2664.
+- Three earlier Graph Markdown editions were compared. Their line-aligned locations cover different questions, while the selected v3 source matches the canonical 56-card sequence and explicitly names G‑49 Make Network Connected; no mismatched older card was copied.
+- Current primary/reference checks: [LeetCode 1319 exact cable-rewiring contract and bounds](https://leetcode.com/problems/number-of-operations-to-make-network-connected/), [Take U Forward G‑49 lesson](https://takeuforward.org/data-structure/number-of-operations-to-make-network-connected-dsu-g-49), and [CP‑Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html).
 
 [↑ Back to Index](#navigation-and-index)
 
