@@ -8325,89 +8325,206 @@ Useful contrast:
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Kruskal Algorithm. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+The current judge gives a **connected, simple, undirected, positively weighted** graph as `V` zero-based vertices and edge rows `[u,v,w]`. Return only the sum of one minimum spanning tree's edge weights.
 
-### Three requirement-clarifying examples
+| Contract item | Exact meaning |
+|---|---|
+| Vertex/edge range | `2 <= V <= 1000`, `V-1 <= E <= V(V-1)/2`; endpoints are distinct members of `0..V-1` |
+| Weight range | `1 <= w <= 1000` |
+| Graph promise | connected, no self-loops and no parallel edges |
+| Output | one `int` MST total; the maximum promised total is `999 * 1000 = 999000` |
+| Ownership | treat the caller's edge rows as read-only; sort copied edge objects, not `edges` itself |
+| Equal weights | legal; the MST may be non-unique, but every minimum total is the same |
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+The word **minimum** applies to the **sum of all selected tree edges**. It does not mean shortest paths from a source. Kruskal grows a forest globally: examine edges from lightest to heaviest and accept an edge exactly when it joins two different forest components.
+
+### Four requirement-clarifying examples
+
+| # | Input edge list | Expected result | Requirement exposed |
+|---:|---|---:|---|
+| 1 | `V=3`, `[[0,1,5],[1,2,3],[0,2,1]]` | `4` from weights `1+3` | current official example; the weight-5 edge would close a cycle |
+| 2 | `V=4`, `[[0,1,1],[1,2,1],[2,3,1],[3,0,1],[0,2,2]]` | `3` | equal weights allow several valid MST edge sets |
+| 3 | `V=2`, `[[0,1,5]]` | `5` | current lower bound; exactly `V-1=1` edge is accepted |
+| 4 | extension: `V=4`, triangle `0-1-2` only | reject as disconnected | outside the current connected promise; do not return a partial forest as though it spanned all vertices |
 
 ### Pattern recognition
 
-**Primary pattern:** MST cut reasoning
+**Primary pattern:** globally sorted edges + DSU cycle test + MST cut reasoning.
 
-> **KEY INTUITION —** Connect all vertices with minimum total edge weight; this is not the same objective as source shortest paths.
+> **KEY INTUITION —** Just before accepting `(u,v)`, the current forest separates `u`'s component from `v`'s component. Because all lighter edges were already considered, this edge is a light crossing edge for that component cut and is safe to add.
+
+Use Kruskal when the input naturally arrives as a **sparse edge list**. Prim is often natural with adjacency lists or a dense matrix. Both solve MST; neither computes source-to-vertex shortest paths.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every subset of `V-1` edges, reject any subset that is cyclic or disconnected, and keep the smallest total. This is a useful tiny-graph oracle, but there can be `C(E,V-1)` candidates. Re-running DFS for every tentative edge also repeats component discovery. Kruskal replaces both sources of repeated work: one global sort establishes candidate order, while DSU answers “would this edge close a cycle?” in near-constant amortized time.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Copy the input into sortable edge values and order by `(weight,lowEndpoint,highEndpoint,inputIndex)` for a reproducible trace.
+2. Initialize DSU with one component per vertex.
+3. For each edge in that order, call `union(u,v)`.
+   - `false`: both endpoints are already connected; accepting it would create a cycle.
+   - `true`: accept it, add its weight and increment the selected-edge count.
+4. Stop as soon as `V-1` edges are accepted. If the sorted list ends earlier, the graph is disconnected.
+
+**Loop invariant after the first `i` sorted edges:** the accepted edges form an acyclic forest; DSU components are exactly that forest's connected components; and some MST contains every accepted edge. Initially the empty forest satisfies it. A rejected edge preserves it. For an accepted edge, the cut property makes the light edge joining its two components safe, and DSU merging preserves the component representation.
+
+```mermaid
+graph TD
+    A((0)) ---|1 ✓| B((1))
+    B ---|2 ✓| C((2))
+    C ---|3 ✓| D((3))
+    A ---|4 × cycle| C
+    B ---|5 × cycle| D
+```
+
+In this study graph the sorted weights are `1,2,3,4,5`. The first three edges merge four components into one for total `6`; later edges have endpoints in the same DSU component.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace `V=4` with sorted edges `(0,1,1)`, `(1,2,2)`, `(0,2,3)`, `(2,3,3)`, `(1,3,8)`:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Edge | Components before | `union` | Accepted weights | Why |
+|---:|---|---|---|---|---|
+| 0 | — | `{0} {1} {2} {3}` | — | `[]` | empty forest |
+| 1 | `(0,1,1)` | `{0} {1} {2} {3}` | true | `[1]` | joins two components |
+| 2 | `(1,2,2)` | `{0,1} {2} {3}` | true | `[1,2]` | cheapest edge crossing from `{0,1}` to `{2}` |
+| 3 | `(0,2,3)` | `{0,1,2} {3}` | false | `[1,2]` | endpoints already connected; would close `0-1-2-0` |
+| 4 | `(2,3,3)` | `{0,1,2} {3}` | true | `[1,2,3]` | third accepted edge reaches `V-1`; stop with total `6` |
+
+The rejected weight-3 edge is not “bad because it is heavy”—another weight-3 edge is accepted. Its endpoints' **current component identity** is the deciding fact.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.Arrays;
+import java.util.Comparator;
+
+class Solution {
+    private record Edge(int u, int v, int weight, int inputIndex) {}
+
+    static int spanningTree(int vertexCount, int[][] edges) {
+        Edge[] ordered = new Edge[edges.length];
+        for (int i = 0; i < edges.length; i++) {
+            int low = Math.min(edges[i][0], edges[i][1]);
+            int high = Math.max(edges[i][0], edges[i][1]);
+            ordered[i] = new Edge(low, high, edges[i][2], i);
+        }
+        Arrays.sort(ordered, Comparator.comparingInt(Edge::weight)
+                .thenComparingInt(Edge::u)
+                .thenComparingInt(Edge::v)
+                .thenComparingInt(Edge::inputIndex));
+
+        Dsu dsu = new Dsu(vertexCount);
+        long total = 0L;
+        int selected = 0;
+        for (Edge edge : ordered) {
+            if (!dsu.union(edge.u(), edge.v())) { // cycle: endpoints already connected
+                continue;
+            }
+            total = Math.addExact(total, (long) edge.weight());
+            if (++selected == vertexCount - 1) {
+                return Math.toIntExact(total);
+            }
+        }
+        throw new IllegalArgumentException("graph must be connected");
+    }
+
+    private static final class Dsu {
+        private final int[] parent;
+        private final int[] size;
+
+        Dsu(int n) {
+            parent = new int[n];
+            size = new int[n];
+            for (int i = 0; i < n; i++) {
+                parent[i] = i;
+                size[i] = 1;
+            }
+        }
+
+        int find(int x) {
+            int root = x;
+            while (root != parent[root]) root = parent[root];
+            while (x != root) {
+                int next = parent[x];
+                parent[x] = root;
+                x = next;
+            }
+            return root;
+        }
+
+        boolean union(int a, int b) {
+            int rootA = find(a);
+            int rootB = find(b);
+            if (rootA == rootB) return false;
+            if (size[rootA] < size[rootB]) {
+                int temporary = rootA;
+                rootA = rootB;
+                rootB = temporary;
+            }
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+            return true;
+        }
+    }
+}
 ```
+
+The executable companion [`GraphKruskalMstContracts.java`](../java/GraphKruskalMstContracts.java) adds full judge-range validation, pair deduplication, disconnected-input rejection, deterministic ties, a 1,000-vertex boundary and an independent lazy-Prim oracle.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+if (!dsu.union(edge.u(), edge.v())) continue;
+```
+
+This single test is both the **cycle gate** and the **forest transition**. Checking only `parent[u] == parent[v]` is wrong because non-root parents are not canonical component identifiers; `find` must be applied through `union`.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **Acyclicity:** DSU accepts an edge only between different components, so the accepted forest never gains a cycle.
+2. **Safe greedy choice:** for accepted `(u,v)`, consider the cut separating `u`'s current forest component from the rest. No previously processed edge could connect the two sides without already merging them. The current edge is therefore a light available crossing edge; by the cut property, some MST contains it.
+3. **Induction:** the empty forest is contained in an MST. Replacing that MST's crossing edge when necessary preserves its total while adding the chosen edge, so the safe-edge claim continues after every acceptance.
+4. **Termination:** `V-1` accepted acyclic edges on `V` vertices, when connected by the final merge, form a spanning tree. Because every accepted edge is safe, its total is minimum.
+5. **Failure extension:** if fewer than `V-1` edges can be accepted, more than one component remains and no spanning tree exists.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `V=2` is the current minimum; one legal edge is the entire MST.
+- Equal weights require no special case. Deterministic secondary keys stabilize demonstrations, not the minimum total.
+- The current judge excludes self-loops and parallel edges. A reusable multigraph version may ignore loops and keep parallel edges as distinct candidates.
+- Reversing `(u,v)` to `(v,u)` cannot change an undirected result.
+- Sorting caller-owned `int[][]` rows in place is an observable mutation; copy first unless mutation is explicitly allowed.
+- The current connected promise lets the judge return directly after `V-1` acceptances. Reusable code should still detect a disconnected input instead of returning a partial forest.
+- Negative weights are valid for the general MST problem and do not break Kruskal, but they are outside this judge's `1..1000` contract.
+- Use a widened accumulator before narrowing even though the current documented maximum fits `int`; this keeps arithmetic intent explicit.
 
 ### Complexity — derive it instead of memorizing it
 
-**Prim O(E log V) typical; Kruskal O(E log E).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Copying edges costs `O(E)`. Sorting dominates at `O(E log E)`. At most `2E` DSU finds plus `V-1` successful unions cost `O(E alpha(V))` amortized with path compression and union by size, so total time is **`O(E log E)`**. The copied edge array and two DSU arrays use **`O(E+V)` auxiliary space**. Because a simple graph has `E <= V^2`, `log E = O(log V)`, but write the direct sorting bound in an interview.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems to memoize. DSU is the reusable state: it compresses the entire accepted forest into component representatives, avoiding a DFS/BFS cycle check for every candidate edge.
 
-> **MEMORY TRICK —** MST MINIMIZES TOTAL CONNECTION COST.
+> **MEMORY TRICK —** **SORT → SAME ROOT? SKIP : UNION + ADD → STOP AT V-1.**
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return the actual selected edges, not only their total; keep immutable accepted-edge values.
+2. For a disconnected graph, return a minimum spanning **forest** deliberately instead of mixing that contract with MST.
+3. Classify edges as critical or pseudo-critical by excluding/forcing them, or use more advanced MST sensitivity techniques.
+4. Compare Kruskal's sorted global frontier with Prim's tree-to-outside frontier.
+5. If edges arrive online, explain why ordinary Kruskal cannot simply accept every locally safe arrival without considering unseen lighter edges.
+6. For Manhattan points without an explicit edge list, discuss why materializing all `O(V^2)` edges may be the real bottleneck.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2521–2567.
+- Three earlier Markdown workbooks and the corroborating DOCX agree on global edge sorting, DSU cycle rejection, the `V-1` certificate and `O(E log E)` sorting cost. Their compact snippets sort caller-owned rows in place, omit contract validation and offer no independent oracle, so those weaker parts were not copied and no duplicate guide was created.
+- Current primary/reference checks: [current GeeksforGeeks Kruskal judge contract](https://www.geeksforgeeks.org/problems/minimum-spanning-tree-kruskals-algorithm/1), [Take U Forward Kruskal lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/kruskals-algorithm-minimum-spanning-tree), [Princeton MST cut property and Kruskal analysis](https://algs4.cs.princeton.edu/43mst/), and [Oracle Java 21 `Arrays` sorting contract](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html).
 
 [↑ Back to Index](#navigation-and-index)
 
