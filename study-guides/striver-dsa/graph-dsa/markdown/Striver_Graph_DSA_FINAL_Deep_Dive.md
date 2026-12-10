@@ -9344,89 +9344,212 @@ There is no recursive memo table. `land` remembers which implicit vertices exist
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Making a Large Island. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given an `n × n` binary matrix, change **at most one** `0` to `1`, then return the maximum area of a **four-directionally** connected island of `1`s.
 
-### Three requirement-clarifying examples
+Write these contract details before choosing an algorithm:
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+- `1 <= n <= 500`; every row has length `n`, and every cell is `0` or `1`.
+- Diagonal cells are not adjacent.
+- The operation is optional: an all-land grid keeps area `n²`.
+- The answer is an area, not the modified grid or the chosen coordinate.
+- The implementation below treats the caller's matrix as read-only.
+
+### Four requirement-clarifying examples
+
+| # | Grid | Answer | Requirement exposed |
+|---:|---|---:|---|
+| 1 | `[[1,0],[0,1]]` | `3` | Changing either zero joins the two diagonal land cells through four-direction edges. |
+| 2 | `[[1,1],[1,0]]` | `4` | One zero can extend an existing component. |
+| 3 | `[[1,1],[1,1]]` | `4` | “At most one” means no destructive change is required. |
+| 4 | `[[1,1,1],[1,0,1],[1,1,1]]` | `9` | The center touches the same size-eight component on four sides; count that root once. |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** static component labeling with DSU, followed by one local what-if query per zero.
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** Precompute every original island's root and size. Flipping one zero can merge only the distinct roots in its four-neighbor boundary.
+
+```mermaid
+flowchart TD
+    C["center 0"] --> U["up: root R"]
+    C --> L["left: root R"]
+    C --> D["down: root R"]
+    C --> X["right: root R"]
+    U --> S["root set = {R}"]
+    L --> S
+    D --> S
+    X --> S
+    S --> A["candidate = 1 + size(R) = 9"]
+```
+
+The root set is the critical state. Summing four neighbor sizes directly would incorrectly report `1 + 4 × 8` for Example 4.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+For each zero, temporarily treat it as land and run DFS/BFS over the entire grid to find the largest island; also evaluate the no-flip state. There are at most `n²` choices, each scan costs `O(n²)`, so the baseline is `O(n⁴)` time and `O(n²)` traversal state. It repeatedly rediscovers the same original components.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Map cell `(row, column)` to `row * n + column`.
+2. Union orthogonally adjacent original land cells. Scanning only right and down is sufficient because every undirected grid edge is considered once.
+3. Record the largest existing DSU component; this covers an all-land grid and the optional no-flip choice.
+4. For every zero, collect the roots of adjacent land cells in a set.
+5. Its exact candidate area is `1 + Σ size[root]` over those **distinct** roots. Maximize over all zeros.
+
+**Invariant after the union pass:** two original land cells have the same DSU root exactly when they belong to the same original four-direction island, and `size[root]` is that island's area.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 4. The first pass unions the eight perimeter cells into one root `R` of size `8`.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Center neighbor | DSU root | Distinct-root set | Candidate |
+|---:|---|---|---|---:|
+| 0 | flipped center itself | — | `{}` | `1` |
+| 1 | up `(0,1)` | `R` | `{R}` | `1 + 8 = 9` |
+| 2 | down `(2,1)` | `R` | `{R}` | `9` |
+| 3 | left `(1,0)` | `R` | `{R}` | `9` |
+| 4 | right `(1,2)` | `R` | `{R}` | `9` |
+
+Every later `add(R)` is rejected by the set, so the existing island is never double-counted. The maximum becomes `9`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int largestIsland(int[][] grid) {
+    int n = grid.length;
+    Dsu dsu = new Dsu(n * n);
+    int best = 0;
+
+    for (int row = 0; row < n; row++) {
+        for (int column = 0; column < n; column++) {
+            if (grid[row][column] == 0) continue;
+            int id = row * n + column;
+            best = 1;
+            if (row + 1 < n && grid[row + 1][column] == 1)
+                dsu.union(id, (row + 1) * n + column);
+            if (column + 1 < n && grid[row][column + 1] == 1)
+                dsu.union(id, row * n + column + 1);
+        }
+    }
+
+    int[][] directions = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+    for (int row = 0; row < n; row++) {
+        for (int column = 0; column < n; column++) {
+            if (grid[row][column] == 1) {
+                best = Math.max(best, dsu.componentSize(row * n + column));
+                continue;
+            }
+            Set<Integer> roots = new HashSet<>(4);
+            int candidate = 1;
+            for (int[] direction : directions) {
+                int nextRow = row + direction[0];
+                int nextColumn = column + direction[1];
+                if (nextRow < 0 || nextRow >= n || nextColumn < 0 || nextColumn >= n
+                        || grid[nextRow][nextColumn] == 0) continue;
+                int root = dsu.find(nextRow * n + nextColumn);
+                if (roots.add(root)) candidate += dsu.size[root]; // count each island once
+            }
+            best = Math.max(best, candidate);
+        }
+    }
+    return best;
+}
+
+static final class Dsu {
+    final int[] parent;
+    final int[] size;
+
+    Dsu(int count) {
+        parent = new int[count];
+        size = new int[count];
+        for (int cell = 0; cell < count; cell++) {
+            parent[cell] = cell;
+            size[cell] = 1;
+        }
+    }
+
+    int find(int cell) {
+        int root = cell;
+        while (root != parent[root]) root = parent[root];
+        while (cell != root) {
+            int next = parent[cell];
+            parent[cell] = root;
+            cell = next;
+        }
+        return root;
+    }
+
+    void union(int first, int second) {
+        int firstRoot = find(first), secondRoot = find(second);
+        if (firstRoot == secondRoot) return;
+        if (size[firstRoot] < size[secondRoot]) {
+            int temporary = firstRoot;
+            firstRoot = secondRoot;
+            secondRoot = temporary;
+        }
+        parent[secondRoot] = firstRoot;
+        size[firstRoot] += size[secondRoot];
+    }
+
+    int componentSize(int cell) {
+        return size[find(cell)];
+    }
+}
 ```
+
+The repository companion [GraphMakingLargeIslandContracts.java](../java/GraphMakingLargeIslandContracts.java) adds strict square/binary validation, input-ownership checks, the `n = 500` boundary, an independent exhaustive BFS oracle, and symmetry tests.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+if (roots.add(root)) candidate += dsu.size[root];
+```
 
-### Correctness checklist
+`Set.add` returns `true` only for the first encounter. Without that guard, one surrounding island can be added two, three, or four times.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Why the algorithm is correct
+
+**Lemma 1 — DSU components are exact.** The union pass joins endpoints of every original orthogonal land edge. Thus every grid path lies inside one DSU set. Conversely, it unions only adjacent land cells, so a DSU set cannot connect separate original islands.
+
+**Lemma 2 — the candidate for one zero is exact.** Any new path through flipped cell `z` must enter one of `z`'s four neighboring original islands. All such islands become connected through `z`; no nonadjacent island can join. Therefore the new component has area one plus the sizes of the distinct adjacent roots.
+
+**Theorem.** Every legal result either makes no change or flips one zero. The existing-component maximum covers the first case. By Lemma 2, the scan computes the exact result for every possible flipped zero. Taking their maximum therefore returns the largest legal island.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- A single `0` becomes area `1`; a single `1` remains area `1`.
+- All zeros still returns `1`; every zero has an empty neighboring-root set.
+- All ones returns `n²`, so initialize/measure existing components rather than assuming a zero exists.
+- Diagonal contact does not create a union.
+- A zero may border the same island through several directions; root deduplication is mandatory.
+- `n <= 500` gives at most `250,000` cells, so identifiers and areas fit in Java `int`.
+- Validation can be outside the judge method, but production-facing code should reject null, ragged, non-square, or non-binary input deliberately.
+- DSU arrays describe original land only; do not actually union each hypothetical zero because trials must remain independent.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+There are `n²` cells and only a constant number of neighbor operations per cell. Union by size plus path compression gives `O(n² α(n²))` time, conventionally described as near `O(n²)`. DSU arrays use `O(n²)` space. Each temporary root set contains at most four entries, so it is `O(1)` extra per zero.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+DSU root sizes are the reusable summary. They replace up to `n²` full-grid traversals with constant-neighborhood lookups; recursive memoization is unnecessary because there is no subproblem dependency graph.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** LABEL ONCE, TRY EVERY ZERO, ADD EACH ROOT ONCE.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Paint components in-place with integer IDs and store sizes in an array; this saves DSU operations but mutates the grid.
+2. For eight-direction islands, change both union and candidate direction sets; the proof structure is unchanged.
+3. If up to `k > 1` zeros may be flipped, local independent scoring is no longer sufficient because choices interact.
+4. To return a coordinate, carry the best zero and define a deterministic tie rule.
+5. For sparse huge grids, map active coordinates to compact DSU IDs instead of allocating `rows × columns` arrays.
+6. For many hypothetical queries on the same immutable grid, retain the built DSU/component labels and answer each candidate cell from its neighbor roots.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2776–2826.
+- Three earlier Graph Markdown editions were compared. Their line layouts cover other Graph questions at this location; no inferior generic material or duplicate guide was imported.
+- Current primary/reference checks: [LeetCode 827 contract](https://leetcode.com/problems/making-a-large-island/), [Take U Forward Making a Large Island lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/making-a-large-island), and [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html).
 
 [↑ Back to Index](#navigation-and-index)
 
