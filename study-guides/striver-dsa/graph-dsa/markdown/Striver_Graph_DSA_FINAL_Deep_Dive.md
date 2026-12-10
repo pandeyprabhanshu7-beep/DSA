@@ -7710,89 +7710,160 @@ The completed matrix is the reusable summary: every threshold test becomes one c
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Minimum Spanning Tree — Theory. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+A **spanning tree** of a connected, weighted, undirected graph contains every vertex, is connected, and has no cycle. Those conditions force exactly `V-1` selected edges. Its weight is the sum of those edge weights; a **minimum spanning tree (MST)** has the least total weight among all spanning trees.
+
+This is a global connection-cost objective, not a source-distance objective. A shortest-path tree minimizes each root-to-vertex distance, while an MST minimizes only the sum of its selected edges. Neither is generally the other.
+
+The selected lesson defines the connected case. The reusable executable [GraphMstTheoryContracts.java](../java/GraphMstTheoryContracts.java) accepts a read-only `int[][]` undirected edge list, returns one immutable edge witness plus checked-`long` total weight, permits equal/zero/negative weights and parallel edges, ignores self-loops as ineligible, and rejects a disconnected graph rather than silently returning a forest.
 
 ### Three requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | Triangle edges `0—1:1`, `1—2:2`, `0—2:5` | choose weights `1,2`; total `3` | selected-source example; `V-1=2` edges connect all vertices |
+| 2 | Four-cycle with every edge weight `1` | any three cycle edges form an MST of weight `3` | equal weights can produce several different MSTs with the same optimum |
+| 3 | Triangle weights `-4,2,5` | choose `-4,2`; total `-2` | negative edges are legal; MST has no “negative-cycle” problem because the answer is a tree |
+| 4 | `V=3`, only edge `0—1:7` | no spanning tree; reject (or explicitly request a minimum spanning forest) | connectivity is an existence condition, not an implementation detail |
 
 ### Pattern recognition
 
-**Primary pattern:** MST cut reasoning
+**Primary pattern:** greedy choice certified by a cut.
 
-> **KEY INTUITION —** Connect all vertices with minimum total edge weight; this is not the same objective as source shortest paths.
+For any partition of the vertices into two nonempty sides, an edge with minimum weight among those crossing that cut is **safe** for some MST (and, when uniquely lightest, belongs to every MST). Prim repeatedly uses the cut between its current tree and the unselected vertices. Kruskal uses cuts between the components of its current forest.
+
+The dual memory aid is the **cycle property**: a uniquely heaviest edge on a cycle cannot belong to an MST, because removing it preserves connectivity and makes the tree cheaper.
+
+> **KEY INTUITION —** Grow a connected acyclic witness with safe crossing edges; minimize the total selected weight, not distances from a source.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Enumerate every subset of exactly `V-1` edges, reject any subset that is cyclic or disconnected, sum the survivors, and keep the least total. This is a strong oracle for tiny graphs, but it examines up to `2^E` subsets. The cut property removes that combinatorial search: it proves that a locally light crossing edge can be committed without enumerating the trees that contain it.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+One theory-to-code bridge is lazy Prim:
+
+1. Start with any one vertex in the tree; the zero-edge singleton is already a tree.
+2. Put every incident edge that crosses to an unselected vertex into a minimum heap.
+3. Remove the lightest candidate. Skip it if both endpoints are already selected; otherwise accept it, add the new vertex, and expose that vertex's outgoing edges.
+4. Stop after `V-1` accepted edges. If the heap empties first, the graph is disconnected.
+
+**Invariant:** before every acceptance, the selected edges form a tree on exactly the selected vertices, and the heap contains every currently exposed crossing edge (possibly plus stale edges whose far endpoint has since joined). The minimum eligible heap edge is therefore a lightest edge across the current-tree cut, so the cut property makes it safe.
+
+```mermaid
+flowchart LR
+    A((0)) ---|1 ✓| B((1))
+    B ---|2 ✓| C((2))
+    A ---|5 rejected| C
+    linkStyle 0,1 stroke:#16a34a,stroke-width:4px
+    linkStyle 2 stroke:#dc2626,stroke-width:2px,stroke-dasharray:5 5
+```
+
+The chosen green edges connect all three vertices with total `3`. Adding the red edge would create a cycle, and exchanging either chosen edge for it would increase the total.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1 from vertex `0`:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Current tree vertices | Eligible heap minimum | Decision | Accepted weights | Total |
+|---:|---|---|---|---|---:|
+| 0 | `{0}` | `0—1:1` | lightest edge across cut `{0} \| {1,2}`; accept | `[1]` | 1 |
+| 1 | `{0,1}` | `1—2:2` | lightest edge across cut `{0,1} \| {2}`; accept | `[1,2]` | 3 |
+| 2 | `{0,1,2}` | `0—2:5` | stale: both endpoints are already in the tree; skip | `[1,2]` | 3 |
+
+At two accepted edges, the witness has `V-1` edges. Because each acceptance introduced one previously unselected vertex, it is connected and acyclic, so it is a spanning tree.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+record Arc(int to, int weight) {}
+record Candidate(int from, int to, int weight) {}
+record Result(long weight, List<Candidate> edges) {}
+
+static Result mst(int vertexCount, int[][] edges) {
+    List<List<Arc>> graph = new ArrayList<>();
+    for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
+    for (int[] edge : edges) {
+        graph.get(edge[0]).add(new Arc(edge[1], edge[2]));
+        if (edge[0] != edge[1]) graph.get(edge[1]).add(new Arc(edge[0], edge[2]));
+    }
+
+    boolean[] inTree = new boolean[vertexCount];
+    PriorityQueue<Candidate> heap = new PriorityQueue<>(
+            Comparator.comparingInt(Candidate::weight));
+    List<Candidate> chosen = new ArrayList<>();
+    long total = 0L;
+
+    inTree[0] = true;
+    for (Arc arc : graph.get(0)) heap.add(new Candidate(0, arc.to(), arc.weight()));
+    while (!heap.isEmpty() && chosen.size() < vertexCount - 1) {
+        Candidate edge = heap.remove();
+        if (inTree[edge.to()]) continue;       // stale or cycle-closing candidate
+        inTree[edge.to()] = true;              // accept one safe crossing edge
+        total = Math.addExact(total, (long) edge.weight());
+        chosen.add(edge);
+        for (Arc arc : graph.get(edge.to())) {
+            if (!inTree[arc.to()]) {
+                heap.add(new Candidate(edge.to(), arc.to(), arc.weight()));
+            }
+        }
+    }
+    if (chosen.size() != vertexCount - 1) {
+        throw new IllegalArgumentException("graph must be connected");
+    }
+    return new Result(total, List.copyOf(chosen));
+}
 ```
+
+The companion adds full validation, a deterministic tie-break, singleton handling, immutable witness records, a Kruskal cross-oracle, exhaustive tiny-graph enumeration, and input-ownership checks. G-45 and G-47 deepen Prim and Kruskal mechanics separately; this card's purpose is the shared theory that proves both.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (inTree[edge.to()]) continue` is not merely a performance check. Lazy Prim can hold an edge that once crossed the cut but later has both endpoints inside the tree. Accepting it would add no vertex, create a cycle, corrupt the `V-1` certificate, and double-count weight.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. Initially the selected vertex set `{0}` and empty edge set form a tree, and the heap contains its crossing edges.
+2. Skipping a stale edge changes neither the tree nor its invariant.
+3. An accepted candidate crosses from the current tree to one new vertex. Adding it preserves connectivity and cannot create a cycle.
+4. It is a minimum-weight crossing edge. By the cut exchange argument, if an MST lacks it, add it to that MST, then remove another edge crossing the same cut; the result is no heavier and includes the accepted edge. Thus every acceptance is compatible with an optimum.
+5. After `V-1` acceptances, exactly `V` vertices are in one connected acyclic subgraph, so it is a spanning tree. Repeated safe exchanges establish that its weight is minimum.
+6. If the heap empties earlier, no edge crosses from selected to unselected vertices, proving the graph is disconnected and has no spanning tree.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- `V=1` has the unique empty spanning tree of weight `0`; `V<=0` is invalid.
+- A disconnected graph has no spanning tree. Return a forest only when that different contract is explicit.
+- Equal edge weights may yield multiple valid MST witnesses; compare optimal weight or validate the witness, not one fixed edge list.
+- Zero and negative weights are valid. Greedy comparisons still work because MST reasoning is not shortest-path relaxation.
+- Parallel edges are independent candidates; a self-loop can never connect two components and is never selected.
+- Preserve the caller's edge rows. Sorting them in place for Kruskal would violate a read-only contract unless copied first.
+- Use `long` for the total and checked addition. An `int` edge weight does not imply the sum fits `int`.
+- Deterministic output needs a stated secondary comparator; optimal weight itself does not depend on tie order.
 
 ### Complexity — derive it instead of memorizing it
 
-**Prim O(E log V) typical; Kruskal O(E log E).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The lazy heap implementation inserts each undirected edge at most twice and removes at most that many candidates. Its time is **`O(E log E)`**, equivalent to `O(E log V)` for a simple connected graph, and its adjacency lists plus heap use **`O(V+E)` space**. Eager Prim can keep one best edge per outside vertex for `O(E log V)` time; Kruskal sorts once for `O(E log E)` time. The exponential baseline is `O(2^E · (V+E))` in the blunt subset form.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems to memoize. `inTree` is the monotone history that makes stale heap candidates cheap to reject. For repeated MST queries on one unchanged graph, cache the completed tree only if the return contract permits it; changing one edge weight can invalidate many choices, so a static MST is not a generally reusable answer to dynamic updates.
 
-> **MEMORY TRICK —** MST MINIMIZES TOTAL CONNECTION COST.
+> **MEMORY TRICK —** CUT SAYS “SAFE TO ADD”; CYCLE SAYS “SAFE TO DROP.”
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement Prim with a heap, then Kruskal with sorted edges and DSU; name the cut each one uses.
+2. Return a minimum spanning forest for a disconnected graph and state how component count changes the edge certificate.
+3. Certify a proposed tree: verify `V-1`, connectivity, acyclicity, total weight, then check cut optimality.
+4. Prove uniqueness when every edge weight is distinct; give a counterexample with equal weights.
+5. Explain why adding the same constant to every edge preserves MST order but can change shortest paths by changing paths with different edge counts.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2370–2416.
+- The three earlier Markdown workbooks and corroborating DOCX contain Prim/Kruskal implementation cards rather than a matching standalone G-44 theory card. Their useful `V-1` certificate, cut invariant, disconnected-case warning and complexity comparison were retained; their compact unchecked implementations were not copied and no duplicate guide was created.
+- Current primary/reference checks: [Take U Forward MST lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/find-the-mst-weight), [Princeton Algorithms 4.3 MST definitions, assumptions and cut property](https://algs4.cs.princeton.edu/43mst/), and [Java 21 `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)).
 
 [↑ Back to Index](#navigation-and-index)
 
