@@ -10142,6 +10142,29 @@ Trace Example 1 with adjacency order matching its edge table. DFS discovers `0,1
 
 In Example 4, arriving at vertex `1` through the first `0-1` occurrence skips only that edge ID. The second parallel occurrence remains visible, sets `low[1]=tin[0]`, and prevents a false bridge.
 
+### Supplemental executable low-link certificate
+
+The selected source's final problem supplement uses exactly `0-1,1-2,2-0,1-3`. It is the four-vertex prefix of Example 1, so repeating it as a fifth requirement example would add no new case. Instead, the companion exposes the exact `tin`/`low` certificate produced by the documented adjacency order:
+
+| Vertex | `tin` | final `low` | Certificate meaning |
+|---:|---:|---:|---|
+| 0 | 0 | 0 | DFS root and earliest triangle vertex |
+| 1 | 1 | 0 | child 2's subtree reaches ancestor 0 |
+| 2 | 2 | 0 | back edge `2-0` closes the triangle |
+| 3 | 3 | 3 | no non-parent route leaves vertex 3 |
+
+The postorder decisions are therefore `low[2]=0 > tin[1]=1` false, `low[3]=3 > tin[1]=1` true, and `low[1]=0 > tin[0]=0` false. The only normalized bridge is `[1,3]`. Notice that equality protects `0-1`; the theorem uses strict `>`, not `>=`.
+
+```java
+Analysis certificate = analyze(4,
+        new int[][]{{0, 1}, {1, 2}, {2, 0}, {1, 3}});
+assert certificate.bridges().equals(List.of(new Pair(1, 3)));
+assert Arrays.equals(certificate.discovery(), new int[]{0, 1, 2, 3});
+assert Arrays.equals(certificate.low(), new int[]{0, 0, 0, 3});
+```
+
+Two seeded operational laws now run beside the edge-deletion oracle: discovery times must be a permutation of `0..V-1`, and every final value must satisfy `0 <= low[v] <= tin[v]`. These laws do not replace the deletion oracle; they catch broken timer assignment or a low-link update that moves forward in DFS time even when the final bridge set happens to match.
+
 ### Java implementation — iterative and edge-ID safe
 
 ```java
@@ -10255,11 +10278,15 @@ This is not classical memoization: every DFS subtree is solved once. `tin[]` is 
 ### Source consolidation and current primary references
 
 - Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2929–2979.
+- Supplemental selected-source dry run: exact lines 3063–3065. The source labels this concept G-51, while the canonical problem spine labels Bridges G-55 and already uses G-51 for Number of Islands II; conceptual identity therefore maps the supplement here instead of creating a conflicting duplicate card.
 - Three earlier accessible Graph Markdown editions were compared. They contain a genuine bridge card and useful low-link/strict-inequality explanation, but their compact recursive snippets skip a parent vertex and therefore contradict their own parallel-edge warning. That code was not copied. The iterative frame machine, deterministic generalized contract, four adversarial examples and executable deletion oracle are repository additions.
 - [LeetCode 1192 — Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) — current connected-simple-network contract and `10^5` limits.
 - [Take U Forward practice — Bridges in graph](https://takeuforward.org/practice/dsa/bridges-in-graph) — current practice constraints and selected lesson identity.
 - [Take U Forward — Bridges using Tarjan's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/bridges-in-graph-tarjan-algorithm) — current normalized output, edge-ID multigraph handling, brute force and optimal invariant.
 - [CP-Algorithms — Finding bridges in `O(N+M)`](https://cp-algorithms.com/graph/bridge-searching.html) — low-link definition, strict bridge theorem, disconnected outer loop and parallel-edge warning.
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) and [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — LIFO `push`/`pop` semantics and the resizable-array implementation used by the explicit DFS frame stack.
+
+The Take U Forward article/practice contract, CP-Algorithms theorem and Oracle Java 21 `Deque`/`ArrayDeque` stack operations were reverified on 2026-12-11 before this supplemental certificate was promoted.
 
 ### Interview follow-ups and variations
 

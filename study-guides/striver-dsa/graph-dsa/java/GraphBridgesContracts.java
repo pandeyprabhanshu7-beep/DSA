@@ -12,6 +12,7 @@ public final class GraphBridgesContracts {
 
     public record Pair(int first, int second) {}
     private record Edge(int to, int id) {}
+    private record Analysis(List<Pair> bridges, int[] discovery, int[] low) {}
 
     private static final class Frame {
         private final int vertex;
@@ -27,6 +28,10 @@ public final class GraphBridgesContracts {
     }
 
     public static List<Pair> findBridges(int vertexCount, int[][] edges) {
+        return analyze(vertexCount, edges).bridges();
+    }
+
+    private static Analysis analyze(int vertexCount, int[][] edges) {
         validate(vertexCount, edges);
         List<List<Edge>> graph = new ArrayList<>(vertexCount);
         for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
@@ -77,7 +82,7 @@ public final class GraphBridgesContracts {
         }
 
         bridges.sort(Comparator.comparingInt(Pair::first).thenComparingInt(Pair::second));
-        return List.copyOf(bridges);
+        return new Analysis(List.copyOf(bridges), discovery, low);
     }
 
     private static Pair normalized(int first, int second) {
@@ -245,6 +250,15 @@ public final class GraphBridgesContracts {
         expectEquals("two cycle blocks", pairs(1, 3, 3, 4), findBridges(5,
                 new int[][]{{0, 1}, {1, 2}, {2, 0}, {1, 3}, {3, 4}})); groups++;
 
+        Analysis sourceCertificate = analyze(4,
+                new int[][]{{0, 1}, {1, 2}, {2, 0}, {1, 3}});
+        expectEquals("supplemental source bridge", pairs(1, 3), sourceCertificate.bridges());
+        if (!Arrays.equals(sourceCertificate.discovery(), new int[]{0, 1, 2, 3})
+                || !Arrays.equals(sourceCertificate.low(), new int[]{0, 0, 0, 3})) {
+            throw new AssertionError("supplemental source low-link certificate");
+        }
+        groups++;
+
         expectThrows("zero vertices", () -> findBridges(0, new int[][]{})); groups++;
         expectThrows("above vertex maximum", () -> findBridges(100_001, new int[][]{})); groups++;
         expectThrows("null edges", () -> findBridges(1, null)); groups++;
@@ -267,8 +281,27 @@ public final class GraphBridgesContracts {
         if (!Arrays.deepEquals(snapshot, readOnly)) throw new AssertionError("read-only deterministic input");
         groups++;
 
-        if (groups != 20) throw new AssertionError("expected 20 deterministic groups, got " + groups);
+        if (groups != 21) throw new AssertionError("expected 21 deterministic groups, got " + groups);
         System.out.println("PASS deterministic groups=" + groups);
+    }
+
+    private static void checkDiscoveryPermutation(Analysis analysis, int vertexCount, int trial) {
+        boolean[] seen = new boolean[vertexCount];
+        for (int time : analysis.discovery()) {
+            if (time < 0 || time >= vertexCount || seen[time]) {
+                throw new AssertionError("discovery permutation trial " + trial);
+            }
+            seen[time] = true;
+        }
+    }
+
+    private static void checkLowBounds(Analysis analysis, int trial) {
+        for (int vertex = 0; vertex < analysis.low().length; vertex++) {
+            int low = analysis.low()[vertex];
+            if (low < 0 || low > analysis.discovery()[vertex]) {
+                throw new AssertionError("low-link bounds trial " + trial + " vertex " + vertex);
+            }
+        }
     }
 
     private static int[][] randomEdges(int vertexCount, Random random) {
@@ -289,10 +322,13 @@ public final class GraphBridgesContracts {
             int vertexCount = 1 + random.nextInt(8);
             int[][] edges = randomEdges(vertexCount, random);
             int[][] snapshot = copy(edges);
-            List<Pair> actual = findBridges(vertexCount, edges);
+            Analysis analysis = analyze(vertexCount, edges);
+            List<Pair> actual = analysis.bridges();
             expectEquals("oracle trial " + trial, deletionOracle(vertexCount, edges), actual); assertions++;
             if (!Arrays.deepEquals(snapshot, edges)) throw new AssertionError("mutation trial " + trial);
             assertions++;
+            checkDiscoveryPermutation(analysis, vertexCount, trial); assertions++;
+            checkLowBounds(analysis, trial); assertions++;
             expectEquals("edge-order trial " + trial, actual,
                     findBridges(vertexCount, shuffled(edges, random))); assertions++;
             expectEquals("orientation trial " + trial, actual,
@@ -303,7 +339,7 @@ public final class GraphBridgesContracts {
                     != actual.size()) throw new AssertionError("relabel trial " + trial);
             assertions++;
         }
-        if (assertions != 120_000) throw new AssertionError("unexpected randomized assertion count");
+        if (assertions != 160_000) throw new AssertionError("unexpected randomized assertion count");
         System.out.println("PASS randomized datasets=" + datasets + " metamorphic assertions=" + assertions);
     }
 
