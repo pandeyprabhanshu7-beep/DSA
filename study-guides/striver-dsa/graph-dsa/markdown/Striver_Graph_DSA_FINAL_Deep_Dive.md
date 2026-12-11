@@ -9562,89 +9562,192 @@ DSU root sizes are the reusable summary. They replace up to `n²` full-grid trav
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Most Stones Removed. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `n` stones at distinct integer coordinates, a stone may be removed only while another **remaining** stone shares its row or column. Return the maximum number of stones that can be removed.
 
-### Three requirement-clarifying examples
+Write the exact contract first:
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+- `1 <= n <= 1000`; each stone is `[row, column]`.
+- Both coordinates are inside `0..10,000`, and no position is duplicated.
+- Sharing either coordinate is sufficient; geometric distance and diagonal alignment do not matter.
+- Removals are sequential, so the last stone in a disconnected group cannot be removed.
+- Return a count only. The implementation below treats the nested input array as read-only.
+
+### Four requirement-clarifying examples
+
+| # | Stones | Answer | Requirement exposed |
+|---:|---|---:|---|
+| 1 | `[[0,0],[0,1],[1,0],[1,2],[2,1],[2,2]]` | `5` | All six stones are connected transitively through shared rows/columns, so one must remain. |
+| 2 | `[[0,0],[0,2],[1,1],[2,0],[2,2]]` | `3` | Four corner stones form one component; `[1,1]` is isolated and must also remain. |
+| 3 | `[[0,0]]` | `0` | A singleton has no legal first removal. |
+| 4 | `[[0,0],[0,1],[1,1],[2,2]]` | `2` | Row/column links are transitive, while `[2,2]` stays in a separate component. |
 
 ### Pattern recognition
 
-**Primary pattern:** DSU connectivity
+**Primary pattern:** DSU over a bipartite graph of row nodes and column nodes.
 
-> **KEY INTUITION —** Use a representative root for each component; path compression and union-by-size/rank keep operations tiny.
+> **KEY INTUITION —** Treat stone `(r,c)` as an edge between row vertex `Rr` and column vertex `Cc`. Every connected stone group must leave exactly one stone, so `answer = stones - connected components`.
+
+```mermaid
+flowchart TD
+    R0["row 0"] -->|"(0,0)"| C0["column 0"]
+    R0 -->|"(0,1)"| C1["column 1"]
+    R1["row 1"] -->|"(1,0)"| C0
+    R1 -->|"(1,2)"| C2["column 2"]
+    R2["row 2"] -->|"(2,1)"| C1
+    R2 -->|"(2,2)"| C2
+```
+
+The row and column namespaces must be distinct: row `7` is not the same DSU node as column `7`.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Build a graph whose vertices are stones and whose edges join pairs sharing a row or column. Checking all pairs costs `O(n²)`; DFS/BFS then counts components in `O(n²)` worst-case time and `O(n²)` explicit-edge space. The component formula is already visible, but materializing every pair repeats the same row/column relationship.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Give every distinct row and column a compact DSU node. Use separate keys for the two namespaces.
+2. For each stone `(r,c)`, union the node for row `r` with the node for column `c`.
+3. Count distinct DSU roots among **used** row/column nodes only. Unused capacity in the DSU arrays is not a stone component.
+4. Return `n - componentCount`.
+
+**Invariant after processing the first `i` stones:** two used line nodes share a DSU root exactly when the processed stone edges connect them in the row-column bipartite graph.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1. `Rr` and `Cc` denote distinct row and column nodes.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Stone edge | New line nodes | Union effect | Used components after edge |
+|---|---|---|---:|
+| `R0—C0` | `R0, C0` | join them | 1 |
+| `R0—C1` | `C1` | attach `C1` to the existing root | 1 |
+| `R1—C0` | `R1` | attach `R1` through `C0` | 1 |
+| `R1—C2` | `C2` | attach `C2` through `R1` | 1 |
+| `R2—C1` | `R2` | attach `R2` through `C1` | 1 |
+| `R2—C2` | none | endpoints already share a root | 1 |
+
+All six stone edges belong to one component, so at least one stone remains and `6 - 1 = 5` can be removed.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static int removeStones(int[][] stones) {
+    Dsu dsu = new Dsu(stones.length * 2);
+    Map<Integer, Integer> nodeByCoordinate = new HashMap<>();
+    int nextNode = 0;
+
+    for (int[] stone : stones) {
+        int rowKey = stone[0] << 1;          // even: row namespace
+        int columnKey = (stone[1] << 1) | 1; // odd: column namespace
+
+        Integer rowNode = nodeByCoordinate.get(rowKey);
+        if (rowNode == null) {
+            rowNode = nextNode++;
+            nodeByCoordinate.put(rowKey, rowNode);
+        }
+        Integer columnNode = nodeByCoordinate.get(columnKey);
+        if (columnNode == null) {
+            columnNode = nextNode++;
+            nodeByCoordinate.put(columnKey, columnNode);
+        }
+        dsu.union(rowNode, columnNode);
+    }
+
+    Set<Integer> roots = new HashSet<>();
+    for (int node = 0; node < nextNode; node++) roots.add(dsu.find(node));
+    return stones.length - roots.size();
+}
+
+static final class Dsu {
+    final int[] parent;
+    final int[] size;
+
+    Dsu(int count) {
+        parent = new int[count];
+        size = new int[count];
+        for (int node = 0; node < count; node++) {
+            parent[node] = node;
+            size[node] = 1;
+        }
+    }
+
+    int find(int node) {
+        int root = node;
+        while (root != parent[root]) root = parent[root];
+        while (node != root) {
+            int next = parent[node];
+            parent[node] = root;
+            node = next;
+        }
+        return root;
+    }
+
+    void union(int first, int second) {
+        int firstRoot = find(first), secondRoot = find(second);
+        if (firstRoot == secondRoot) return;
+        if (size[firstRoot] < size[secondRoot]) {
+            int temporary = firstRoot;
+            firstRoot = secondRoot;
+            secondRoot = temporary;
+        }
+        parent[secondRoot] = firstRoot;
+        size[firstRoot] += size[secondRoot];
+    }
+}
 ```
+
+The repository companion [GraphMostStonesRemovedContracts.java](../java/GraphMostStonesRemovedContracts.java) adds strict constraint/uniqueness validation, the 1,000-stone boundaries, nonmutation checks, an independent stone-graph BFS oracle and symmetry tests.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+```java
+return stones.length - roots.size();
+```
 
-### Correctness checklist
+One survivor is necessary and sufficient per connected component. Counting every allocated DSU slot instead of roots among used nodes would invent isolated components and understate the answer.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Why the algorithm is correct
+
+**Lemma 1 — DSU components match stone components.** Each stone unions exactly its row vertex and column vertex. Two stones sharing a row or column therefore share an endpoint, and a transitive sequence of such stones becomes one DSU component. Conversely, DSU paths consist only of stone edges, so a shared root certifies a sequence of legal row/column relationships.
+
+**Lemma 2 — a component of `k` stones permits exactly `k-1` removals.** At least one must remain because the final stone has no partner. For sufficiency, take a spanning tree of the connected stone graph and repeatedly remove a leaf stone while its parent remains; this preserves a connected remainder until only the root stone is left.
+
+**Theorem.** If the component sizes are `k₁..kC`, Lemma 2 gives `Σ(ki-1) = n-C` legal removals. Lemma 1 says the counted used DSU roots equal `C`, so the algorithm returns the maximum.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- A singleton or a collection of pairwise isolated stones returns `0`.
+- `k` stones in one row or one column form one component and allow `k-1` removals.
+- Connectivity is transitive: stones need not directly share a line with every member of their component.
+- Equal numeric row and column coordinates need distinct namespaces.
+- Sparse coordinate `10,000` should not force a large coordinate-sized DSU; compression keeps state proportional to `n`.
+- Duplicate coordinates violate the contract and are rejected by the companion validation.
+- Count only roots of line nodes that actually occur in a stone.
+- Do not sort or rewrite the nested input; stone order cannot affect connectivity.
 
 ### Complexity — derive it instead of memorizing it
 
-**Amortized O(α(V)) per find/union; O(V) DSU arrays.**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+There are at most `2n` used line nodes and exactly `n` unions. With expected `O(1)` hash access plus path compression and union by size, total time is `O(n α(n))` expected and space is `O(n)`. A balanced-map implementation gives deterministic `O(n log n)` coordinate lookup if required.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The coordinate map memoizes the compact node for each row or column, while DSU stores transitive connectivity. Together they avoid comparing every new stone with all earlier stones.
 
-> **MEMORY TRICK —** DSU = FIND GROUP + MERGE GROUP.
+> **MEMORY TRICK —** STONE = ROW–COLUMN EDGE; REMOVE ALL BUT ONE EDGE PER COMPONENT.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Union stone indices directly when they share a row/column; it is simpler but costs `O(n² α(n))` time.
+2. Count successful stone-index unions instead of final components; each successful union increases the removable total by one.
+3. For online insertions, retain coordinate nodes and DSU state, and track active component count after each new stone.
+4. In three dimensions, model each stone as linking three coordinate namespaces; a hypergraph or chained DSU unions preserves component identity.
+5. To output a valid removal order, build a spanning tree in each stone component and emit leaf-to-root postorder.
+6. If duplicate positions become legal, define whether stones are distinct objects; coincident stones immediately share both coordinates.
+
+### Verification and source provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2827–2877.
+- Three earlier Graph Markdown editions were compared. They mention this problem only in a broader DSU practice list and contain no stronger card-specific treatment, so no generic text or duplicate guide was imported.
+- Current primary/reference checks: [LeetCode 947 contract](https://leetcode.com/problems/most-stones-removed-with-same-row-or-column/), [Take U Forward practice contract](https://takeuforward.org/practice/dsa/most-stones-removed-with-same-row-or-column), and [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html).
 
 [↑ Back to Index](#navigation-and-index)
 
