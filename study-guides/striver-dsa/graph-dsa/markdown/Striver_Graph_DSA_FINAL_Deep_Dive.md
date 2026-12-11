@@ -202,6 +202,32 @@ static BuiltGraph build(GraphSpec spec, List<Edge> edges) {
 
 The key correctness line for an undirected graph is the second adjacency insertion. Without it, a traversal started at `v` could not follow an edge supplied as `(u,v)` back to `u`; the representation would accidentally become directed.
 
+### Safe adapter for the compact `int[][]` pattern
+
+The selected source's shared Java pattern at lines 3073–3090 is intentionally compact: allocate one bucket per vertex, then insert both orientations. That shape is useful for an unweighted judge signature, but copying it as a competing implementation would discard the canonical builder's validation, edge IDs, weights, policy flags and immutable ownership boundary. The executable companion therefore projects the richer model through one narrow adapter:
+
+```java
+static List<List<Integer>> buildUndirected(int vertices, int[][] edgeRows) {
+    if (edgeRows == null) throw new IllegalArgumentException("null edge table");
+    List<Edge> edges = new ArrayList<>(edgeRows.length);
+    for (int[] row : edgeRows) {
+        if (row == null || row.length != 2) {
+            throw new IllegalArgumentException("each edge row needs two endpoints");
+        }
+        edges.add(new Edge(row[0], row[1], 1));
+    }
+    BuiltGraph graph = build(
+            new GraphSpec(vertices, Direction.UNDIRECTED, true, true), edges);
+    return graph.adjacency().stream()
+            .map(bucket -> bucket.stream().map(Arc::to).toList())
+            .toList();
+}
+```
+
+For `V=4` and rows `[[0,1],[0,2],[1,2]]`, the exact result is `[[1,2],[0,2],[0,1],[]]`: vertex 3 keeps its empty bucket. For rows `[[0,1],[0,1],[1,1]]`, the result is `[[1,1],[0,0,1,1]]`: parallel occurrences remain distinct and the self-loop contributes two adjacency entries. Invalid row shapes or endpoints fail closed, the input table is not mutated, and the returned nested lists are unmodifiable snapshots.
+
+The randomized adapter law is stronger than checking one sample: for 20,000 seeded edge tables, projecting the typed undirected builder to destination integers must equal `buildUndirected`, including loops, parallel edges and isolated vertices. This keeps one graph-construction authority while still supporting the common compact signature.
+
 ### Correctness argument
 
 Maintain this loop invariant after processing the first `k` source edges:
@@ -235,7 +261,11 @@ There is no dynamic-programming memoization here. The adjacency list is the norm
 - [NIST DADS — directed graph](https://xlinux.nist.gov/dads/HTML/directedGraph.html)
 - [Princeton Algorithms 4/e — undirected `Graph`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/Graph.html)
 - [Princeton Algorithms 4/e — `Digraph`](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/Digraph.html)
+- [Oracle Java 21 — `List`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html) and [`ArrayList`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html) — unmodifiable snapshots and amortized append cost used by the adapter/build accounting.
 - [Take U Forward — Introduction to Graph](https://takeuforward.org/blogs/data-structure-and-algorithm/introduction-to-graph)
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, Java pattern-library Graph construction lines 3073–3090. Its two-orientation loop was retained through the validated adapter; its mutable, unchecked surface was not copied.
+
+Oracle Java 21 `List.copyOf`/unmodifiable-list semantics, `ArrayList.add` amortized cost and Princeton's adjacency-list/self-loop convention were reverified on 2026-12-11 before this adapter was promoted.
 
 > **MEMORY TRICK — V-E-D-W-S-G:** vertices, edges, direction, weight, scope, goal.
 

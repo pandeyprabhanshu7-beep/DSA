@@ -70,6 +70,26 @@ public final class GraphModelContracts {
         return freeze(spec, adjacency, indegree, outdegree, degree, edges.size());
     }
 
+    /** Judge-shaped unweighted adapter for the selected source pattern. */
+    static List<List<Integer>> buildUndirected(int vertices, int[][] edgeRows) {
+        if (edgeRows == null) throw new IllegalArgumentException("null edge table");
+        List<Edge> edges = new ArrayList<>(edgeRows.length);
+        for (int[] row : edgeRows) {
+            if (row == null || row.length != 2) {
+                throw new IllegalArgumentException("each edge row needs two endpoints");
+            }
+            edges.add(new Edge(row[0], row[1], 1));
+        }
+        return destinations(build(
+                new GraphSpec(vertices, Direction.UNDIRECTED, true, true), edges));
+    }
+
+    private static List<List<Integer>> destinations(BuiltGraph graph) {
+        return graph.adjacency().stream()
+                .map(bucket -> bucket.stream().map(Arc::to).toList())
+                .toList();
+    }
+
     private static BuiltGraph freeze(
             GraphSpec spec,
             List<List<Arc>> adjacency,
@@ -168,6 +188,20 @@ public final class GraphModelContracts {
                 List.of(new Edge(0, 1, 1), new Edge(1, 0, 2))), "undirected reverse duplicate");
         group(true, "undirected reverse duplicate rejected");
         group(weighted.adjacency().get(0).get(0).edgeId() == 0, "stable edge ID");
+
+        int[][] sourceRows = {{0, 1}, {0, 2}, {1, 2}};
+        List<List<Integer>> sourceAdjacency = buildUndirected(4, sourceRows);
+        group(sourceAdjacency.equals(List.of(
+                List.of(1, 2), List.of(0, 2), List.of(0, 1), List.of())),
+                "selected source adjacency");
+        group(sourceAdjacency.get(3).isEmpty(), "selected source isolated bucket");
+        group(buildUndirected(2, new int[][]{{0, 1}, {0, 1}, {1, 1}}).equals(
+                List.of(List.of(1, 1), List.of(0, 0, 1, 1))),
+                "adapter preserves parallel edges and doubled self-loop");
+        expectFailure(() -> buildUndirected(1, null), "null edge table");
+        group(true, "null edge table rejected");
+        expectFailure(() -> buildUndirected(1, new int[][]{{0}}), "bad edge row");
+        group(true, "bad edge row rejected");
     }
 
     private static void randomizedChecks() {
@@ -205,6 +239,18 @@ public final class GraphModelContracts {
                     .sum();
             long expectedWeightSum = direction == Direction.DIRECTED ? rawWeightSum : 2L * rawWeightSum;
             check(arcWeightSum == expectedWeightSum, "weight preservation");
+
+            int[][] edgeRows = new int[edges.size()][2];
+            for (int edgeId = 0; edgeId < edges.size(); edgeId++) {
+                edgeRows[edgeId][0] = edges.get(edgeId).from();
+                edgeRows[edgeId][1] = edges.get(edgeId).to();
+            }
+            int[][] snapshot = Arrays.stream(edgeRows).map(int[]::clone).toArray(int[][]::new);
+            BuiltGraph undirected = build(
+                    new GraphSpec(vertices, Direction.UNDIRECTED, true, true), edges);
+            check(buildUndirected(vertices, edgeRows).equals(destinations(undirected)),
+                    "unweighted adapter parity");
+            check(Arrays.deepEquals(edgeRows, snapshot), "unweighted adapter nonmutation");
         }
     }
 
@@ -216,8 +262,8 @@ public final class GraphModelContracts {
     public static void main(String[] args) {
         deterministicChecks();
         randomizedChecks();
-        require(groups == 20, "deterministic group count");
-        require(randomizedChecks == 80_000, "randomized check count");
+        require(groups == 25, "deterministic group count");
+        require(randomizedChecks == 120_000, "randomized check count");
         System.out.printf("PASS GraphModelContracts groups=%d trials=20000 checks=%d%n",
                 groups, randomizedChecks);
     }
