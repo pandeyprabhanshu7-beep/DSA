@@ -2232,6 +2232,81 @@ static int[][] nearestOne(int[][] grid) {
 
 The executable companion includes complete validation, an exhaustive Manhattan-distance oracle, nonmutation checks, reflection/transpose metamorphic checks, and a 50,000-cell stress line: [`GraphNearestOneDistancesContracts.java`](../java/GraphNearestOneDistancesContracts.java).
 
+### Nearest-source ownership with a deterministic tie rule
+
+The selected pattern-library snippet at source lines 3131–3166 is equivalent to the distance-only implementation above: seed every `1`, claim with `distance != -1`, and expand in FIFO layers. Copying it would create a weaker duplicate. A useful extension is to answer the natural follow-up, **“which source is nearest?”**, without another search.
+
+The enriched contract returns three fresh matrices: minimum distance, owner row, and owner column. A source owns itself. When several sources are equally near, choose the lexicographically smallest coordinate `(row,column)`—the first source in row-major order. The input remains unchanged.
+
+| # | Input / queried cell | Distance | Chosen owner | Requirement exposed |
+|---:|---|---:|---|---|
+| 1 | `[[1]]`, cell `(0,0)` | `0` | `(0,0)` | a source owns itself |
+| 2 | `[[1,0,1]]`, cell `(0,1)` | `1` | `(0,0)` | horizontal tie uses row-major source order |
+| 3 | `[[1,0],[0,1]]`, cell `(1,0)` | `1` | `(0,0)` | diagonal sources do not create diagonal movement |
+| 4 | `[[0,1],[1,0]]`, cell `(1,1)` | `1` | `(0,1)` | the same rule is stable across different seed layouts |
+
+```mermaid
+flowchart TD
+    A["scan sources in row-major order"] --> B["enqueue every source at distance 0"]
+    B --> C["FIFO processes one distance layer at a time"]
+    C --> D["first claim copies distance + source owner"]
+    D --> E["return distance and owner matrices"]
+```
+
+Trace the one-row grid `[[1,0,0,0,1]]`. Queue entries carry an inherited owner even though only coordinates are stored explicitly in the queue.
+
+| Step | remove | newly claimed `(distance, owner)` | queue after step |
+|---:|---|---|---|
+| seed | — | `(0,0)=(0,(0,0))`; `(0,4)=(0,(0,4))` | `[(0,0),(0,4)]` |
+| 1 | `(0,0)` | `(0,1)=(1,(0,0))` | `[(0,4),(0,1)]` |
+| 2 | `(0,4)` | `(0,3)=(1,(0,4))` | `[(0,1),(0,3)]` |
+| 3 | `(0,1)` | `(0,2)=(2,(0,0))` | `[(0,3),(0,2)]` |
+| 4 | `(0,3)` | `(0,2)` already claimed; no rewrite | `[(0,2)]` |
+
+The middle cell is equidistant from both sources. Row-major seed `(0,0)` owns the earlier same-layer frontier and therefore claims the tie first.
+
+```java
+static NearestResult nearestOneWithOwner(int[][] grid) {
+    Dimensions size = validate(grid);
+    int[][] distance = filled(size, -1);
+    int[][] ownerRow = filled(size, -1);
+    int[][] ownerColumn = filled(size, -1);
+    Deque<Cell> queue = new ArrayDeque<>();
+
+    for (int row = 0; row < size.rows(); row++) {
+        for (int column = 0; column < size.columns(); column++) {
+            if (grid[row][column] != 1) continue;
+            distance[row][column] = 0;
+            ownerRow[row][column] = row;
+            ownerColumn[row][column] = column;
+            queue.addLast(new Cell(row, column));
+        }
+    }
+
+    while (!queue.isEmpty()) {
+        Cell current = queue.removeFirst();
+        for (int[] direction : DIRECTIONS) {
+            int nextRow = current.row() + direction[0];
+            int nextColumn = current.column() + direction[1];
+            if (!unclaimed(nextRow, nextColumn, size, distance)) continue;
+            distance[nextRow][nextColumn] = distance[current.row()][current.column()] + 1;
+            ownerRow[nextRow][nextColumn] = ownerRow[current.row()][current.column()];
+            ownerColumn[nextRow][nextColumn] = ownerColumn[current.row()][current.column()];
+            queue.addLast(new Cell(nextRow, nextColumn));
+        }
+    }
+    return new NearestResult(distance, ownerRow, ownerColumn);
+}
+```
+
+The companion contains the directly compilable version; `filled` and `unclaimed` above abbreviate its initialization and boundary checks. `nearestOne` delegates to this one core and projects only `distance`, avoiding two implementations.
+
+**Tie-proof.** All sources enter the initial queue in ascending coordinate order. Suppose one distance layer is grouped by ascending owner. Processing the entire group for owner `a` enqueues every still-unclaimed next-layer cell that `a` can reach before any later owner `b` processes its group. Thus the next layer is also grouped by ascending owner. By induction, the first claimant among equal-distance sources is the lexicographically smallest source. Different-distance claims are already ordered by the ordinary BFS shortest-path proof.
+
+The extension remains `Θ(R*C)` time. It adds two required `R*C` owner matrices; the queue and distance matrix retain their existing bounds. The returned matrices are fresh caller-owned outputs, and no input cell is modified.
+
+**Primary references rechecked 2026-12-11.** The current Take U Forward and GeeksforGeeks contracts define four-direction Manhattan distance and guarantee at least one source. Princeton's multi-source `BreadthFirstPaths` computes a shortest edge-count path from any source, and Oracle Java 21 documents amortized constant-time `ArrayDeque` endpoint operations. The deterministic owner/tie contract and executable oracle are repository additions.
+
 ### Key line to highlight
 
 ```java
