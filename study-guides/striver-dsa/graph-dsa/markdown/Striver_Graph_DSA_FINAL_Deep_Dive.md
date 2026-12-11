@@ -9947,9 +9947,14 @@ This is not recursive memoization. `seen` is the reusable certificate that preve
 
 ### Detailed question understanding
 
-Given an **undirected graph**, return every edge whose removal increases the number of connected components. Such an edge is a **bridge** (critical connection).
+Given an **undirected graph**, return every edge whose removal increases the number of connected components. Such an edge is a **bridge** or critical connection. This is an edge-failure question, not a shortest-path, MST or articulation-point question.
 
-Do not confuse this with: shortest path, MST edges, or articulation points. A bridge is about **edge failure**.
+The executable repository contract accepts `1 ≤ V ≤ 100000` and up to `200000` edge occurrences in read-only rows `[u,v]`. It allows disconnected graphs, parallel edges and self-loops, normalizes each result as `[min(u,v),max(u,v)]`, and returns bridges in lexicographic order. This deterministic multigraph contract strictly generalizes the common judge variants:
+
+- LeetCode 1192 supplies a connected simple network with `2 ≤ n ≤ 10^5`, `n-1 ≤ E ≤ 10^5`, no self-loops and no repeated connections; answer order is not significant.
+- The current Take U Forward practice page lists `2 ≤ V,E ≤ 10^4`; its current article uses a connected edge list, normalized sorted output and treats parallel edges as separate occurrences.
+
+Deleting one of two parallel edges does not disconnect their endpoints because the other occurrence remains. Therefore the traversal must identify the exact parent **edge ID**, not merely the parent vertex.
 
 ```text
 tin[u] = DFS discovery time of u
@@ -9957,32 +9962,24 @@ low[u] = earliest discovery time reachable from u's DFS subtree
          using tree edges downward plus at most a back edge upward
 ```
 
-**Verified source note.** CP-Algorithms' bridge criterion is `low[child] > tin[parent]` and its current implementation explicitly warns about parallel edges: skip the exact parent **edge**, not every edge to the parent vertex. Extra examples, Java implementation, proof, and memory devices below are study-guide additions.
+### Four requirement-clarifying examples
 
-### Four clarifying examples
+| # | Edge occurrences | Exact bridges | Lesson |
+|---:|---|---|---|
+| 1 | `0-1,1-2,2-0,1-3,3-4` | `[[1,3],[3,4]]` | a cycle protects its edges; each tail attachment is critical |
+| 2 | `0-1,1-2,2-3,3-0` | `[]` | every edge lies on a cycle |
+| 3 | chain `0-1-2-3` | `[[0,1],[1,2],[2,3]]` | every edge is the only route across one cut |
+| 4 | two occurrences of `0-1`, plus `1-2` | `[[1,2]]` | the parallel pair protects `0-1`; skip only the entering edge ID |
 
-| Graph | Bridges | Why |
-|---|---|---|
-| `0-1-2-0` | none | every edge lies on a cycle |
-| `0-1-2-3` | all 3 | each is the only connection across a cut |
-| triangle `0,1,2` plus `1-3` | `1-3` | subtree at 3 cannot escape upward |
-| two parallel edges `0==1` | none | deleting one still leaves the other |
+### Pattern recognition and visual intuition
 
-### Visual intuition
-
-```text
-      0
-     / \
-    1---2
-    |
-    3---4
-        |
-        5
-
-cycle 0-1-2: no bridge
-edge 1-3: bridge
-edge 3-4: bridge
-edge 4-5: bridge
+```mermaid
+graph LR
+    n0((0)) ---|e0| n1((1))
+    n1 ---|e1| n2((2))
+    n2 ---|e2| n0
+    n1 ---|e3 bridge| n3((3))
+    n3 ---|e4 bridge| n4((4))
 ```
 
 > **KEY INTUITION — A CHILD SUBTREE MUST HAVE AN ESCAPE ROUTE.**  
@@ -9990,13 +9987,20 @@ edge 4-5: bridge
 
 ### Brute force and repeated work
 
-For every edge, remove it and run DFS/BFS to recount connectivity. With `E` candidates, each traversal costs `O(V+E)`, giving `O(E(V+E))`. The repeated work is rediscovering the same subtree connectivity after every hypothetical deletion.
+Count the original graph's components. For each exact edge occurrence, omit only that edge ID, rebuild/traverse the remaining graph and recount components. If the count increases, that occurrence is a bridge. This works for disconnected multigraphs and is the companion's independent oracle, but `E` candidates times `O(V+E)` work costs `O(E(V+E))` time and `O(V+E)` scratch space.
 
 Low-link DFS summarizes that escape information once per subtree.
 
-### Invariant and the strict inequality
+### Optimized low-link reasoning
 
-After DFS completely processes subtree `v`, `low[v]` is the minimum `tin` reachable from that subtree without using the exact parent tree edge as the upward escape.
+Assign every vertex a strictly increasing discovery time `tin[u]`. After DFS completely processes subtree `v`, `low[v]` is the minimum discovery time reachable from `v`'s subtree by zero or more DFS-tree edges downward followed by at most one non-parent edge. The exact parent tree edge is excluded from that escape calculation.
+
+For each undirected adjacency entry `(neighbor,edgeId)`:
+
+1. Skip it only if `edgeId` is the exact edge that entered the current vertex.
+2. If the neighbor is undiscovered, descend through a tree edge. On return, propagate `low[child]` into `low[parent]` and test the bridge condition.
+3. If the neighbor is already discovered, this is a back/parallel/self-loop observation; update with `tin[neighbor]`, **not** `low[neighbor]`.
+4. Start a new DFS tree from every undiscovered vertex so disconnected input is covered.
 
 ```java
 if (low[v] > tin[u]) {
@@ -10004,95 +10008,153 @@ if (low[v] > tin[u]) {
 }
 ```
 
-Why **`>`**, not `>=`? If `low[v] == tin[u]`, the subtree has another edge/path back to `u`; removing the DFS tree edge does not disconnect it.
+Why strict **`>`**, not `>=`? If `low[v] == tin[u]`, the child subtree has another edge back to `u`; removing the DFS tree edge still leaves that alternate route. For an already discovered neighbor, using `low[neighbor]` could import an escape route that does not belong to the current edge's ancestry relationship and incorrectly hide a bridge.
+
+**Postorder invariant:** when a frame finishes, `low[frame.vertex]` is final. Only then may the parent consume it and decide whether their tree edge is a bridge.
 
 ### Detailed dry run
 
-Use edges `0-1, 1-2, 2-0, 1-3, 3-4, 4-5, 5-3`.
+Trace Example 1 with adjacency order matching its edge table. DFS discovers `0,1,2`, returns from the cycle, and then explores `3,4`.
 
-| Return | tin | low before return | Update / conclusion |
+| Event | `tin` / `low` change | Bridge test | Meaning |
 |---|---|---|---|
-| 2 → 1 | `tin[2]=2` | back edge 2→0 makes `low[2]=0` | `0 > tin[1]=1` false |
-| 5 → 4 | `tin[5]=5` | edge 5→3 makes `low[5]=3` | `3 > tin[4]=4` false |
-| 4 → 3 | `tin[4]=4` | `low[4]=3` | `3 > tin[3]=3` false |
-| 3 → 1 | `tin[3]=3` | `low[3]=3` | `3 > tin[1]=1` true → **1-3 bridge** |
-| 1 → 0 | — | cycle gives `low[1]=0` | not a bridge |
+| enter `0→1→2` | `tin=[0,1,2,-1,-1]` | — | edges `e0,e1` are DFS-tree edges |
+| inspect `2→0` via `e2` | `low[2]=min(2,tin[0])=0` | — | subtree 2 can escape to ancestor 0 |
+| finish `2`, return to `1` | `low[1]=min(1,0)=0` | `0>1` false | `1-2` lies on the triangle |
+| inspect `1→0` | `low[1]` stays `0` | — | reverse adjacency is already discovered |
+| enter and finish `4` from `3` | `tin[3]=3,tin[4]=4,low[4]=4` | `4>3` true | `3-4` is a bridge |
+| finish `3`, return to `1` | `low[3]=3`, then `low[1]=0` | `3>1` true | `1-3` is a bridge |
+| finish `1`, return to `0` | `low[1]=0` | `0>0` false | `0-1` lies on the triangle |
 
-The triangle at 3-4-5 provides an alternate route inside that subtree, but it provides no route back above node 3. Therefore the single attachment `1-3` remains critical.
+In Example 4, arriving at vertex `1` through the first `0-1` occurrence skips only that edge ID. The second parallel occurrence remains visible, sets `low[1]=tin[0]`, and prevents a false bridge.
 
-### Java — edge IDs make parallel edges safe
+### Java implementation — iterative and edge-ID safe
 
 ```java
-import java.util.*;
+record Edge(int to, int id) {}
+record Pair(int first, int second) {}
 
-final class Bridges {
-    record Edge(int to, int id) {}
-    record Pair(int u, int v) {}
+static final class Frame {
+    final int vertex, parent, parentEdge;
+    int nextIndex;
+    Frame(int vertex, int parent, int parentEdge) {
+        this.vertex = vertex;
+        this.parent = parent;
+        this.parentEdge = parentEdge;
+    }
+}
 
-    private int timer;
-    private int[] tin, low;
-    private List<List<Edge>> graph;
-    private final List<Pair> bridges = new ArrayList<>();
-
-    List<Pair> findBridges(int n, int[][] edges) {
-        graph = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
-
-        for (int id = 0; id < edges.length; id++) {
-            int u = edges[id][0], v = edges[id][1];
-            graph.get(u).add(new Edge(v, id));
-            graph.get(v).add(new Edge(u, id));
-        }
-
-        tin = new int[n];
-        low = new int[n];
-        Arrays.fill(tin, -1);
-
-        for (int u = 0; u < n; u++) {
-            if (tin[u] == -1) dfs(u, -1);
-        }
-        return bridges;
+static List<Pair> findBridges(int vertexCount, int[][] edges) {
+    validate(vertexCount, edges);
+    List<List<Edge>> graph = new ArrayList<>(vertexCount);
+    for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
+    for (int id = 0; id < edges.length; id++) {
+        int first = edges[id][0], second = edges[id][1];
+        graph.get(first).add(new Edge(second, id));
+        graph.get(second).add(new Edge(first, id));
     }
 
-    private void dfs(int u, int parentEdgeId) {
-        tin[u] = low[u] = timer++;
+    int[] tin = new int[vertexCount];
+    int[] low = new int[vertexCount];
+    Arrays.fill(tin, -1);
+    int timer = 0;
+    List<Pair> answer = new ArrayList<>();
+    Deque<Frame> stack = new ArrayDeque<>();
 
-        for (Edge e : graph.get(u)) {
-            if (e.id() == parentEdgeId) continue; // skip only entering edge
+    for (int start = 0; start < vertexCount; start++) {
+        if (tin[start] != -1) continue;
+        tin[start] = low[start] = timer++;
+        stack.push(new Frame(start, -1, -1));
 
-            int v = e.to();
-            if (tin[v] == -1) {
-                dfs(v, e.id());
-                low[u] = Math.min(low[u], low[v]);
-
-                if (low[v] > tin[u]) {
-                    bridges.add(new Pair(u, v));
+        while (!stack.isEmpty()) {
+            Frame frame = stack.peek();
+            List<Edge> neighbors = graph.get(frame.vertex);
+            if (frame.nextIndex < neighbors.size()) {
+                Edge edge = neighbors.get(frame.nextIndex++);
+                if (edge.id() == frame.parentEdge) continue;
+                int next = edge.to();
+                if (tin[next] == -1) {
+                    tin[next] = low[next] = timer++;
+                    stack.push(new Frame(next, frame.vertex, edge.id()));
+                } else {
+                    low[frame.vertex] = Math.min(low[frame.vertex], tin[next]);
                 }
-            } else {
-                low[u] = Math.min(low[u], tin[v]); // back/parallel edge
+                continue;
+            }
+
+            stack.pop(); // low[frame.vertex] is now final
+            if (frame.parent != -1) {
+                low[frame.parent] = Math.min(low[frame.parent], low[frame.vertex]);
+                if (low[frame.vertex] > tin[frame.parent]) {
+                    answer.add(new Pair(Math.min(frame.parent, frame.vertex),
+                            Math.max(frame.parent, frame.vertex)));
+                }
             }
         }
     }
+
+    answer.sort(Comparator.comparingInt(Pair::first).thenComparingInt(Pair::second));
+    return List.copyOf(answer);
 }
 ```
 
+`validate` enforces the repository limits, exact two-endpoint rows and endpoints inside `0..V-1`. The explicit frame is recursive DFS state made visible: `nextIndex` remembers which neighbor to resume, and popping a finished frame performs the recursive return update without risking `StackOverflowError` on a 100,000-vertex chain.
+
+Executable checks: [`GraphBridgesContracts.java`](../java/GraphBridgesContracts.java)
+
+### Key lines to highlight
+
+```java
+if (edge.id() == frame.parentEdge) continue;
+low[u] = Math.min(low[u], tin[v]);           // visited neighbor
+if (low[child] > tin[parent]) recordBridge(); // finished tree child
+```
+
+These lines handle three different relationships. Skipping by parent vertex loses a parallel escape; propagating `low[v]` on a visited edge imports the wrong subtree summary; testing before the child frame finishes uses an incomplete value.
+
 ### Correctness
 
-For DFS tree edge `u-v`, every route from `v`'s subtree to vertices discovered before `u` must be represented by a back edge summarized in `low[v]`. If `low[v] <= tin[u]`, an alternate route reaches `u` or above, so removing `u-v` does not separate the subtree. If `low[v] > tin[u]`, no such route exists; the tree edge is the subtree's only connection upward and is therefore a bridge.
+1. **Discovery invariant:** every discovered vertex has one immutable `tin`; each undirected edge occurrence has one ID in both adjacency directions.
+2. **Low-link invariant:** when child `v` finishes, `low[v]` is the smallest discovery time reachable from its DFS subtree without using its exact parent edge. Tree-child returns contribute `low[child]`; already-discovered non-parent edges contribute `tin[neighbor]`.
+3. **Bridge sufficiency:** if `low[v] > tin[u]`, no vertex in `v`'s subtree has an alternate edge to `u` or an ancestor. The tree edge `u-v` is its only connection to the earlier DFS tree, so deleting it increases component count.
+4. **Bridge necessity:** if `low[v] <= tin[u]`, a non-parent route from the subtree reaches `u` or above. Combining that route with DFS-tree paths preserves connectivity after deleting `u-v`, so the edge is not a bridge.
+5. **Coverage:** the outer loop starts a tree in every component; each vertex is discovered once and each edge occurrence is examined from both endpoints. Every bridge is a DFS-tree edge and is tested exactly when its child finishes.
 
 ### Complexity, boundaries, and reuse
 
-Each vertex is discovered once and every undirected edge appears twice in adjacency lists and is inspected a constant number of times: **O(V+E)** time. Arrays + recursion use `O(V)` auxiliary state, excluding the adjacency list and output.
+Each vertex is discovered and each undirected adjacency entry is inspected once: `O(V+E)` time. Adjacency costs `O(V+E)`; discovery/low arrays and the explicit stack cost `O(V)`, and output costs `O(B)` for `B` bridges. Lexicographically sorting the deterministic repository answer adds `O(B log B)` time; omit sorting when a judge accepts arbitrary order.
 
-Boundary cases: disconnected graph (start DFS from every unvisited vertex), self-loop (never a bridge), parallel edges (edge IDs matter), isolated vertex (no bridge), deep chain (all edges are bridges; recursion depth may matter).
+Boundary conditions:
 
-Memoization: there are no overlapping recursive subproblems. `tin[]` prevents re-exploration and `low[]` is the reusable summary returned by a subtree.
+- disconnected input → launch DFS from every undiscovered vertex;
+- isolated vertex or self-loop → no bridge;
+- parallel edges → exact edge IDs ensure the extra occurrence acts as an escape;
+- deep chain → every edge is a bridge; iterative frames avoid recursion overflow;
+- cycle or complete graph → no bridge;
+- caller ownership → build private adjacency and never reorder or rewrite input rows;
+- output convention → normalize endpoints before sorting; do not mistake different orientations for different undirected edges.
+
+This is not classical memoization: every DFS subtree is solved once. `tin[]` is the discovery certificate and `low[]` is the minimal reusable postorder summary that prevents an edge-deletion traversal for every candidate.
 
 > **MEMORY TRICK — BRIDGE = CHILD CANNOT REACH PARENT OR ABOVE: `low[child] > tin[parent]`.**
 
-### Variations
+### Source consolidation and current primary references
 
-Critical Connections, 2-edge-connected components, bridge tree/compression, strong orientation, and online bridge maintenance. Static interview problems normally use this one DFS; edge-addition streams require a more advanced dynamic method.
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2929–2979.
+- Three earlier accessible Graph Markdown editions were compared. They contain a genuine bridge card and useful low-link/strict-inequality explanation, but their compact recursive snippets skip a parent vertex and therefore contradict their own parallel-edge warning. That code was not copied. The iterative frame machine, deterministic generalized contract, four adversarial examples and executable deletion oracle are repository additions.
+- [LeetCode 1192 — Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) — current connected-simple-network contract and `10^5` limits.
+- [Take U Forward practice — Bridges in graph](https://takeuforward.org/practice/dsa/bridges-in-graph) — current practice constraints and selected lesson identity.
+- [Take U Forward — Bridges using Tarjan's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/bridges-in-graph-tarjan-algorithm) — current normalized output, edge-ID multigraph handling, brute force and optimal invariant.
+- [CP-Algorithms — Finding bridges in `O(N+M)`](https://cp-algorithms.com/graph/bridge-searching.html) — low-link definition, strict bridge theorem, disconnected outer loop and parallel-edge warning.
+
+### Interview follow-ups and variations
+
+1. Return bridge edge IDs as well as endpoint pairs when parallel occurrences or external edge identity matter.
+2. Remove all bridges; each remaining connected component is a 2-edge-connected block. Contract blocks to obtain a bridge forest.
+3. Strongly orient a connected undirected graph exactly when it has no bridge; otherwise every bridge blocks strong orientation.
+4. Articulation points reuse `tin/low` but remove a vertex: a non-root uses `low[child] >= tin[u]`, and a root needs more than one DFS child.
+5. Online edge additions require a dynamic bridge structure; the static low-link result is invalidated by new cycle-closing edges.
+6. To answer many “does deleting edge `e` disconnect?” queries, preprocess the bridge IDs once and answer membership in `O(1)` expected time.
 
 [↑ Back to Index](#navigation-and-index)
 
