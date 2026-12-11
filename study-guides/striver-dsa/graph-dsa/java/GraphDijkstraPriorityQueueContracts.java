@@ -11,6 +11,7 @@ public final class GraphDijkstraPriorityQueueContracts {
 
     private record Edge(int to, long weight) {}
     private record State(long distance, int vertex) {}
+    private record Run(long[] distance, long pops, long stalePops, long scannedEdges) {}
 
     /**
      * Returns source distances for a directed or undirected non-negative weighted graph.
@@ -18,6 +19,11 @@ public final class GraphDijkstraPriorityQueueContracts {
      */
     static long[] shortestPaths(int vertexCount, long[][] edges, int source,
                                 boolean undirected) {
+        return runShortestPaths(vertexCount, edges, source, undirected).distance();
+    }
+
+    private static Run runShortestPaths(int vertexCount, long[][] edges, int source,
+                                        boolean undirected) {
         validate(vertexCount, edges, source);
         List<List<Edge>> graph = new ArrayList<>(vertexCount);
         for (int vertex = 0; vertex < vertexCount; vertex++) graph.add(new ArrayList<>());
@@ -37,10 +43,18 @@ public final class GraphDijkstraPriorityQueueContracts {
                         .thenComparingInt(State::vertex));
         frontier.offer(new State(0L, source));
 
+        long pops = 0L;
+        long stalePops = 0L;
+        long scannedEdges = 0L;
         while (!frontier.isEmpty()) {
             State current = frontier.poll();
-            if (current.distance() != distance[current.vertex()]) continue;
+            pops++;
+            if (current.distance() != distance[current.vertex()]) {
+                stalePops++;
+                continue;
+            }
             for (Edge edge : graph.get(current.vertex())) {
+                scannedEdges++;
                 long candidate = checkedCandidate(current.distance(), edge.weight());
                 if (candidate < distance[edge.to()]) {
                     distance[edge.to()] = candidate;
@@ -48,7 +62,7 @@ public final class GraphDijkstraPriorityQueueContracts {
                 }
             }
         }
-        return distance;
+        return new Run(distance, pops, stalePops, scannedEdges);
     }
 
     private static long checkedCandidate(long distance, long weight) {
@@ -149,6 +163,14 @@ public final class GraphDijkstraPriorityQueueContracts {
         assertDistances(new long[]{0, 3, 1}, 3,
                 new long[][]{{0, 1, 4}, {0, 2, 1}, {2, 1, 2}}, 0, false,
                 "stale improvement"); groups++;
+        Run supplemental = runShortestPaths(3,
+                new long[][]{{0, 1, 10}, {0, 2, 1}, {2, 1, 1}}, 0, false);
+        if (!Arrays.equals(supplemental.distance(), new long[]{0, 2, 1})
+                || supplemental.pops() != 4L || supplemental.stalePops() != 1L
+                || supplemental.scannedEdges() != 3L) {
+            throw new AssertionError("supplemental stale-skip certificate=" + supplemental);
+        }
+        groups++;
         assertDistances(new long[]{4, 3, 0}, 3,
                 new long[][]{{0, 1, 1}, {0, 2, 6}, {1, 2, 3}}, 2, true,
                 "official undirected sample"); groups++;
@@ -183,7 +205,7 @@ public final class GraphDijkstraPriorityQueueContracts {
         expectIllegal(3, new long[][]{{0, 1, -2}}, 0, false, "negative weight"); groups++;
         expectOverflow(3, new long[][]{{0, 1, Long.MAX_VALUE - 2}, {1, 2, 3}},
                 0, false, "path overflow"); groups++;
-        if (groups != 20) throw new AssertionError("deterministic group count=" + groups);
+        if (groups != 21) throw new AssertionError("deterministic group count=" + groups);
     }
 
     private static void randomizedChecks() {
@@ -202,11 +224,29 @@ public final class GraphDijkstraPriorityQueueContracts {
                 edge[2] = random.nextInt(21);
             }
             long[][] snapshot = copy(edges);
-            long[] actual = shortestPaths(vertexCount, edges, source, undirected);
+            Run run = runShortestPaths(vertexCount, edges, source, undirected);
+            long[] actual = run.distance();
             long[] oracle = bellmanFordOracle(vertexCount, edges, source, undirected);
             if (!Arrays.equals(oracle, actual)) throw new AssertionError("oracle trial=" + trial);
             checks++;
             if (!Arrays.deepEquals(snapshot, edges)) throw new AssertionError("mutation trial=" + trial);
+            checks++;
+
+            long reachableVertices = 0L;
+            for (long distance : actual) {
+                if (distance != INF) reachableVertices++;
+            }
+            long expectedScans = 0L;
+            for (long[] edge : edges) {
+                int from = (int) edge[0];
+                int to = (int) edge[1];
+                if (actual[from] != INF) expectedScans++;
+                if (undirected && from != to && actual[to] != INF) expectedScans++;
+            }
+            if (run.pops() - run.stalePops() != reachableVertices
+                    || run.scannedEdges() != expectedScans) {
+                throw new AssertionError("operational certificate trial=" + trial);
+            }
             checks++;
 
             long[][] reversedOrder = copy(edges);
@@ -232,8 +272,8 @@ public final class GraphDijkstraPriorityQueueContracts {
             }
             checks++;
         }
-        if (checks != 80_000L) throw new AssertionError("random check count=" + checks);
-        System.out.println("PASS GraphDijkstraPriorityQueueContracts groups=20 trials="
+        if (checks != 100_000L) throw new AssertionError("random check count=" + checks);
+        System.out.println("PASS GraphDijkstraPriorityQueueContracts groups=21 trials="
                 + trials + " checks=" + checks);
     }
 

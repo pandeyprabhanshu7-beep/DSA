@@ -5692,7 +5692,7 @@ STATE     = (best-known distance, vertex)
 GOAL      = minimum source-to-vertex total cost
 ```
 
-**Verified source note.** The selected G-32 source identifies the priority-queue variant, the non-negative-weight gate, relaxation and the standard heap bound. Take U Forward's current lesson and practice statement independently confirm the min-heap, stale-entry and unreachable-output behavior. The older Graph editions add the useful “heap entries are routes, not unique vertices” warning, but their `int` snippets are not copied because they omit reusable validation and checked `long` arithmetic. The exact ownership/overflow contract, four-case test matrix, full trace, proof and executable oracle below are repository additions.
+**Verified source note (refreshed 2026-12-11).** The selected G-32 source identifies the priority-queue variant, the non-negative-weight gate, relaxation and the standard heap bound. Its supplemental dry run at lines 3059–3061 is the same stale-entry boundary already taught by Example 1 and the larger trace below, so it is not added as a redundant fifth example. Instead, its exact three-edge graph is retained as an executable operational certificate. Take U Forward's current lesson and practice statement independently confirm the min-heap, stale-entry and unreachable-output behavior. The older Graph editions add the useful “heap entries are routes, not unique vertices” warning, but their `int` snippets are not copied because they omit reusable validation and checked `long` arithmetic. The exact ownership/overflow contract, four-case test matrix, full trace, proof and executable oracle below are repository additions.
 
 ### Four requirement-clarifying examples
 
@@ -5777,6 +5777,33 @@ if (cur.d() != dist[cur.u()]) continue;
 ```
 
 It rejects an outdated route. Without it, correctness can still survive with non-negative weights if relaxations are guarded, but the same adjacency list can be scanned unnecessarily many times.
+
+### Executable stale-skip certificate
+
+The supplemental source graph `0→1(10), 0→2(1), 2→1(1)` finishes with distances `[0,2,1]`. It is deliberately small enough to audit the work, not just the answer:
+
+| Measurement | Exact value | Why |
+|---|---:|---|
+| heap removals | `4` | `(0,0)`, `(1,2)`, `(2,1)`, then obsolete `(10,1)` |
+| non-stale removals | `3` | each reachable vertex is usefully expanded once |
+| stale removals | `1` | `(10,1)` no longer matches `dist[1]=2` |
+| adjacency scans | `3` | two edges leave `0`, one leaves `2`, and the stale state scans none |
+
+The companion records those counters around the production loop:
+
+```java
+pops++;
+if (current.distance() != distance[current.vertex()]) {
+    stalePops++;
+    continue;                         // before adjacency work
+}
+for (Edge edge : graph.get(current.vertex())) {
+    scannedEdges++;
+    // checked relaxation
+}
+```
+
+For every tested non-negative graph, `pops - stalePops` equals the number of reachable vertices, and `scannedEdges` equals the sum of their stored outgoing degrees. Those equalities would fail if an obsolete state rescanned neighbors. They turn the placement of `continue` into a testable complexity contract rather than a stylistic preference.
 
 ### Detailed dry run
 
@@ -5871,7 +5898,7 @@ final class DijkstraGuide {
 
 Executable checks: [`GraphDijkstraPriorityQueueContracts.java`](../java/GraphDijkstraPriorityQueueContracts.java)
 
-The executable companion compares the heap result with independent repeated edge relaxation, checks input nonmutation and edge-order invariance, and applies a positive-weight scaling metamorphic property. Its fail-closed overflow policy is intentionally stronger than the bounded judge snippets in the source editions.
+The executable companion compares the heap result with independent repeated edge relaxation, checks input nonmutation and edge-order invariance, applies a positive-weight scaling metamorphic property, and verifies the operational stale-skip certificate. Its fail-closed overflow policy is intentionally stronger than the bounded judge snippets in the source editions.
 
 ### Why Dijkstra is correct
 
@@ -5908,6 +5935,10 @@ This is not recursive memoization, but `dist[]` is reusable solved-state knowled
 > **MEMORY TRICK —** **POP CHEAPEST → SKIP STALE → RELAX NEIGHBORS.**
 
 ### Source consolidation and current primary references
+
+Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`. The original G-32 card at source lines 1750–1800 was already promoted; this pass reconciles only the supplemental stale-entry dry run at lines 3059–3061 into the same canonical card. The exact fixture, counter instrumentation and operational laws are repository additions.
+
+The companion now runs 21 deterministic groups plus 20,000 seeded graphs and 100,000 independent distance-oracle, nonmutation, operational-certificate, edge-order and positive-scaling checks.
 
 - [Take U Forward — Dijkstra's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/dijkstras-algorithm) — current baseline/heap comparison, stale-entry rule, Java implementation and complexity.
 - [Take U Forward practice — Dijkstra's algorithm](https://takeuforward.org/practice/dsa/dijkstra%27s-algorithm?tab=editorial) — exact undirected edge-table statement, constraints, samples and unreachable convention.
