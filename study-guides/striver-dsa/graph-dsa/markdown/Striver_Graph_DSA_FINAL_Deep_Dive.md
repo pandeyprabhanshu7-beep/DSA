@@ -1080,7 +1080,16 @@ This is the Take U Forward / GeeksforGeeks **eight-direction** contract. It is n
 
 > **KEY INTUITION — SCAN FOR A ROOT; FLOOD ALL EIGHT DIRECTIONS.** Every unvisited land cell encountered by the outer scan starts exactly one island. Mark its entire eight-connected closure before scanning for another root.
 
-**Verified source note (accessed 2026-11-26).** The selected G-8 source explicitly joins corner-touching land. All four earlier Library workbooks instead implement the four-direction variant and even state that diagonal land is separate; copying that older code would be wrong for this lesson. Their useful shared idea—model the grid implicitly and claim a cell before scheduling it—is retained. Take U Forward's page updated 2026-11-24 and the current GeeksforGeeks practice contract both specify eight directions. The immutable input contract, validation, proof and executable cross-oracle suite below are study-guide additions.
+**Verified source note (refreshed 2026-12-11).** The selected G-8 source and its supplemental worked dry run explicitly join corner-touching land. All four earlier Library workbooks instead implement the four-direction variant and even state that diagonal land is separate; copying that older code would be wrong for this lesson. Their useful shared idea—model the grid implicitly and claim a cell before scheduling it—is retained. Current Take U Forward and GeeksforGeeks contracts still specify eight directions, while LeetCode 200 still specifies horizontal/vertical adjacency only. The immutable input contract, differential adapter, validation, proof and executable cross-oracle suite below are study-guide additions.
+
+| Current surface | Symbols and bounds | Connectivity | No-land result |
+|---|---|---|---:|
+| Take U Forward practice | `'0'/'1'`, `1 <= N,M <= 300` | 8 directions | `0` |
+| GeeksforGeeks practice | `'W'/'L'`, `1 <= n,m <= 500` | 8 directions | `0` |
+| LeetCode 200 | `'0'/'1'`, `1 <= m,n <= 300` | 4 directions | `0` |
+| Repository companion | `'0'/'1'`, rectangular grid; documents empty-grid extension | explicit `FOUR` or `EIGHT`, default `EIGHT` | `0` |
+
+An adapter may translate `W/L` to `0/1`, but it must not silently change the neighbor set. Encoding and connectivity are independent contract choices.
 
 ### Four requirement-clarifying examples
 
@@ -1092,6 +1101,25 @@ This is the Take U Forward / GeeksforGeeks **eight-direction** contract. It is n
 | 4 | `[[0,0,0],[0,0,0]]` | `0` | water is not a graph vertex |
 
 The reusable companion accepts an empty outer grid or a rectangular zero-column grid as returning `0`. It rejects null rows, ragged shapes, and symbols other than `'0'` and `'1'` before traversal.
+
+### Connectivity differential: same cells, different graph
+
+The supplemental source's two-cell diagonal is the smallest **contract oracle**: it returns different answers without changing the algorithm family. Four useful differential cases are:
+
+| Grid | Four-direction islands | Eight-direction islands | What it proves |
+|---|---:|---:|---|
+| `[[1,0],[0,1]]` | `2` | `1` | one legal diagonal edge merges two components |
+| `[[1,0,1],[0,1,0],[1,0,1]]` | `5` | `1` | a diagonal chain can merge repeatedly |
+| `[[0,1,0],[1,1,1],[0,1,0]]` | `1` | `1` | side connectivity already joins every land cell |
+| `[[1,0,1],[0,0,0],[1,0,1]]` | `4` | `4` | a full water gap defeats either neighbor rule |
+
+Adding diagonal edges can merge existing components but cannot split one. Therefore, for the same grid:
+
+```text
+eightDirectionCount <= fourDirectionCount
+```
+
+This monotonicity is stronger than four examples: the executable suite checks it on every seeded grid.
 
 ### Implicit-grid traversal
 
@@ -1165,6 +1193,27 @@ static int countIslands(char[][] grid) {
 
 Nested `dr/dc` loops make the neighborhood definition auditable: nine offset pairs minus `(0,0)` equals eight moves. A fixed direction table is equally correct if it contains exactly those pairs once.
 
+The companion exposes the contract fork without duplicating traversal logic:
+
+```java
+enum Connectivity {
+    FOUR(new int[][]{{-1,0}, {0,-1}, {0,1}, {1,0}}),
+    EIGHT(new int[][]{
+        {-1,-1}, {-1,0}, {-1,1},
+        { 0,-1},          { 0,1},
+        { 1,-1}, { 1,0},  { 1,1}
+    });
+    final int[][] offsets;
+    Connectivity(int[][] offsets) { this.offsets = offsets; }
+}
+
+static int countIslands(char[][] grid) {
+    return countIslands(grid, Connectivity.EIGHT); // selected G-8 contract
+}
+```
+
+The generic overload validates once and iterates only `connectivity.offsets`. Selecting `FOUR` is an explicit adapter for a different problem; the default cannot drift away from G-8.
+
 ### Correctness argument
 
 Before each outer-scan position, `seen` contains exactly the land cells belonging to islands already counted, and any earlier unvisited land would contradict completion of its flood fill. Water never enters the queue. If the current land cell is seen, it belongs to a counted island. If it is unseen, no previously counted island can reach it, so incrementing is necessary.
@@ -1190,7 +1239,14 @@ Mutating land to water can remove the visited matrix, but it changes caller-owne
 
 ### Validation strategy
 
-The companion runs 20 deterministic groups plus 20,000 seeded rectangular grids. Every random trial checks parity with an independent four-previous-neighbor DSU oracle, parity with a reverse-scan recursive DFS oracle, invariance under 180-degree rotation, and exact input preservation—80,000 randomized checks total.
+The companion runs 24 deterministic groups plus 20,000 seeded rectangular grids. Every random trial checks both contracts against independent DSU and reverse-scan recursive-DFS oracles, both contracts under 180-degree rotation, the `eight <= four` monotonicity law, and exact input preservation—160,000 randomized checks total.
+
+### Source consolidation and provenance
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`.
+- The original G-8 card at source lines 522–570 was already promoted. This pass reconciles only the supplemental “diagonal connection changes the answer” dry run at lines 3031–3036 into the same canonical card.
+- The supplemental diagonal example was already present as the canonical card's first example and trace boundary, so it was not duplicated. The four-case differential table, explicit connectivity adapter, monotonicity property and dual-contract oracle coverage are repository additions.
+- Earlier accessible Graph workbooks use the four-direction problem. Their traversal pattern was compared, but their incompatible contract/code was not copied into this eight-direction lesson.
 
 ### Primary references
 
@@ -1198,6 +1254,7 @@ The companion runs 20 deterministic groups plus 20,000 seeded rectangular grids.
 - [Take U Forward practice — Number of Islands](https://takeuforward.org/practice/dsa/number-of-islands)
 - [GeeksforGeeks practice — Count Islands](https://www.geeksforgeeks.org/problems/find-the-number-of-islands/1)
 - [GeeksforGeeks — DFS/BFS with eight-direction neighbors](https://www.geeksforgeeks.org/dsa/find-the-number-of-islands-using-dfs/)
+- [LeetCode 200 — Number of Islands](https://leetcode.com/problems/number-of-islands/) — official four-direction comparison contract
 - [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html)
 
 > **MEMORY TRICK — EIGHT OFFSETS, MARK ON ENTRY, ONE ROOT PER ISLAND.**

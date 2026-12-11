@@ -8,11 +8,31 @@ import java.util.Random;
 public final class GraphEightDirectionIslandsContracts {
     record Cell(int row, int column) {}
 
+    enum Connectivity {
+        FOUR(new int[][]{{-1, 0}, {0, -1}, {0, 1}, {1, 0}}),
+        EIGHT(new int[][]{
+                {-1, -1}, {-1, 0}, {-1, 1},
+                {0, -1},             {0, 1},
+                {1, -1},  {1, 0},    {1, 1}
+        });
+
+        private final int[][] offsets;
+
+        Connectivity(int[][] offsets) {
+            this.offsets = offsets;
+        }
+    }
+
     private static int groups;
     private static long randomizedChecks;
 
     static int countIslands(char[][] grid) {
+        return countIslands(grid, Connectivity.EIGHT);
+    }
+
+    static int countIslands(char[][] grid, Connectivity connectivity) {
         int columns = validate(grid);
+        Objects.requireNonNull(connectivity, "connectivity");
         int rows = grid.length;
         boolean[][] seen = new boolean[rows][columns];
         Deque<Cell> queue = new ArrayDeque<>();
@@ -27,18 +47,15 @@ public final class GraphEightDirectionIslandsContracts {
 
                 while (!queue.isEmpty()) {
                     Cell cell = queue.removeFirst();
-                    for (int dr = -1; dr <= 1; dr++) {
-                        for (int dc = -1; dc <= 1; dc++) {
-                            if (dr == 0 && dc == 0) continue;
-                            int nextRow = cell.row() + dr;
-                            int nextColumn = cell.column() + dc;
-                            if (nextRow < 0 || nextRow >= rows
-                                    || nextColumn < 0 || nextColumn >= columns
-                                    || grid[nextRow][nextColumn] != '1'
-                                    || seen[nextRow][nextColumn]) continue;
-                            seen[nextRow][nextColumn] = true;
-                            queue.addLast(new Cell(nextRow, nextColumn));
-                        }
+                    for (int[] offset : connectivity.offsets) {
+                        int nextRow = cell.row() + offset[0];
+                        int nextColumn = cell.column() + offset[1];
+                        if (nextRow < 0 || nextRow >= rows
+                                || nextColumn < 0 || nextColumn >= columns
+                                || grid[nextRow][nextColumn] != '1'
+                                || seen[nextRow][nextColumn]) continue;
+                        seen[nextRow][nextColumn] = true;
+                        queue.addLast(new Cell(nextRow, nextColumn));
                     }
                 }
             }
@@ -145,6 +162,19 @@ public final class GraphEightDirectionIslandsContracts {
                 "rectangular diagonal merge");
         group(countIslands(grid("101", "010", "101")) == 1,
                 "checkerboard joins through diagonals");
+
+        group(countIslands(grid("10", "01"), Connectivity.FOUR) == 2
+                        && countIslands(grid("10", "01"), Connectivity.EIGHT) == 1,
+                "diagonal pair distinguishes contracts");
+        group(countIslands(grid("101", "010", "101"), Connectivity.FOUR) == 5
+                        && countIslands(grid("101", "010", "101"), Connectivity.EIGHT) == 1,
+                "checkerboard distinguishes contracts");
+        group(countIslands(grid("010", "111", "010"), Connectivity.FOUR) == 1
+                        && countIslands(grid("010", "111", "010"), Connectivity.EIGHT) == 1,
+                "side-connected plus agrees under both contracts");
+        group(countIslands(grid("101", "000", "101"), Connectivity.FOUR) == 4
+                        && countIslands(grid("101", "000", "101"), Connectivity.EIGHT) == 4,
+                "water gap agrees under both contracts");
     }
 
     private static int find(int[] parent, int cell) {
@@ -155,7 +185,7 @@ public final class GraphEightDirectionIslandsContracts {
         return cell;
     }
 
-    private static int dsuOracle(char[][] grid) {
+    private static int dsuOracle(char[][] grid, Connectivity connectivity) {
         int rows = grid.length;
         int columns = rows == 0 ? 0 : grid[0].length;
         int cells = rows * columns;
@@ -168,7 +198,9 @@ public final class GraphEightDirectionIslandsContracts {
                 if (grid[row][column] == '1') components++;
             }
         }
-        int[][] previous = {{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}};
+        int[][] previous = connectivity == Connectivity.EIGHT
+                ? new int[][]{{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}}
+                : new int[][]{{-1, 0}, {0, -1}};
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
                 if (grid[row][column] != '1') continue;
@@ -191,7 +223,7 @@ public final class GraphEightDirectionIslandsContracts {
         return components;
     }
 
-    private static int dfsOracle(char[][] grid) {
+    private static int dfsOracle(char[][] grid, Connectivity connectivity) {
         int rows = grid.length;
         int columns = rows == 0 ? 0 : grid[0].length;
         boolean[][] seen = new boolean[rows][columns];
@@ -200,21 +232,20 @@ public final class GraphEightDirectionIslandsContracts {
             for (int column = columns - 1; column >= 0; column--) {
                 if (grid[row][column] == '1' && !seen[row][column]) {
                     islands++;
-                    visit(grid, seen, row, column);
+                    visit(grid, seen, row, column, connectivity);
                 }
             }
         }
         return islands;
     }
 
-    private static void visit(char[][] grid, boolean[][] seen, int row, int column) {
+    private static void visit(char[][] grid, boolean[][] seen, int row, int column,
+                              Connectivity connectivity) {
         if (row < 0 || row >= grid.length || column < 0 || column >= grid[0].length
                 || grid[row][column] != '1' || seen[row][column]) return;
         seen[row][column] = true;
-        for (int dr = -1; dr <= 1; dr++) {
-            for (int dc = -1; dc <= 1; dc++) {
-                if (dr != 0 || dc != 0) visit(grid, seen, row + dr, column + dc);
-            }
+        for (int[] offset : connectivity.offsets) {
+            visit(grid, seen, row + offset[0], column + offset[1], connectivity);
         }
     }
 
@@ -242,10 +273,19 @@ public final class GraphEightDirectionIslandsContracts {
                 }
             }
             char[][] snapshot = copy(candidate);
-            int actual = countIslands(candidate);
-            check(actual == dsuOracle(candidate), "DSU parity");
-            check(actual == dfsOracle(candidate), "reverse-scan recursive DFS parity");
-            check(countIslands(rotate180(candidate)) == actual, "rotation invariance");
+            int eight = countIslands(candidate, Connectivity.EIGHT);
+            int four = countIslands(candidate, Connectivity.FOUR);
+            check(eight == dsuOracle(candidate, Connectivity.EIGHT), "eight-direction DSU parity");
+            check(eight == dfsOracle(candidate, Connectivity.EIGHT),
+                    "eight-direction reverse-scan recursive DFS parity");
+            check(four == dsuOracle(candidate, Connectivity.FOUR), "four-direction DSU parity");
+            check(four == dfsOracle(candidate, Connectivity.FOUR),
+                    "four-direction reverse-scan recursive DFS parity");
+            check(countIslands(rotate180(candidate), Connectivity.EIGHT) == eight,
+                    "eight-direction rotation invariance");
+            check(countIslands(rotate180(candidate), Connectivity.FOUR) == four,
+                    "four-direction rotation invariance");
+            check(eight <= four, "adding diagonal edges cannot increase component count");
             check(Arrays.deepEquals(candidate, snapshot), "nonmutation");
         }
     }
@@ -253,8 +293,8 @@ public final class GraphEightDirectionIslandsContracts {
     public static void main(String[] args) {
         deterministicChecks();
         randomizedChecks();
-        require(groups == 20, "deterministic group count");
-        require(randomizedChecks == 80_000, "randomized check count");
+        require(groups == 24, "deterministic group count");
+        require(randomizedChecks == 160_000, "randomized check count");
         System.out.printf("PASS GraphEightDirectionIslandsContracts groups=%d trials=20000 checks=%d%n",
                 groups, randomizedChecks);
     }
