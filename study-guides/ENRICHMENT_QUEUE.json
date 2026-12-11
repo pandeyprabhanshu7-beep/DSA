@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-10T21:37:52-05:00",
+      "last_read_at": "2026-12-10T22:37:52-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-53 at source lines 163-2877 are promoted; G-54 at lines 2878-2928 is the next bounded section."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected 56-section sequence aligns exactly with the canonical G-1 through G-56 spine. G-1 through G-54 at source lines 163-2928 are promoted; G-55 at lines 2929-2979 is the next bounded section."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -1532,14 +1532,15 @@
     "Graph G-50: exact email-identity contract, four examples, owner-map/DSU trace and diagram, read-only Java, correctness proof and independent account-graph BFS/metamorphic checks",
     "Graph G-51: exact online four-neighbor activation contract, four examples, duplicate/bridge DSU trace and diagram, read-only Java, correctness proof and independent full-grid BFS/metamorphic checks",
     "Graph G-52: exact optional-flip four-neighbor contract, four examples, distinct-root trace and diagram, read-only Java, correctness proof and independent exhaustive BFS/metamorphic checks",
-    "Graph G-53: exact sequential-removal contract, four examples, row-column bipartite trace and diagram, read-only Java, correctness proof and independent stone-graph BFS/metamorphic checks"
+    "Graph G-53: exact sequential-removal contract, four examples, row-column bipartite trace and diagram, read-only Java, correctness proof and independent stone-graph BFS/metamorphic checks",
+    "Graph G-54: exact adjacency-list SCC contract, four examples, finish-order/transpose trace and diagram, iterative Java, correctness proof and independent reachability/metamorphic checks"
     ],
-  "processed_section": "Graph G-53 Most Stones Removed at selected source lines 2827-2877 only; G-1 through G-53 are promoted",
-  "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and G-53 was bounded to lines 2827-2877 after comparison with three earlier Graph Markdown editions. GraphMostStonesRemovedContracts passed 20 deterministic groups, two 1,000-stone boundaries, 20,000 seeded datasets and 80,000 independent stone-graph BFS, nonmutation, input-permutation and axis-swap checks under OpenJDK 21 source-file launch; all fifty-three Graph companions passed. Reader validation passed exact 638,533-byte Markdown recovery, SHA-256 121ece3109e9a09aa00a16d4e68ae43a393f8be85371c3f019c591c00c8379e9, 56 explicit anchors, 288 fences, fifty-five Mermaid sources, fifty-three relative links, 279 internal fragments, three script elements, responsive/search controls and deterministic HTML SHA-256 4104f69d33632a974c8117403bad55e31993b09b965da54054e49674891cb473. Content commit 2e20fa1a527b63f0064aab77d58f20c74b78b7e7. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 120.",
+  "processed_section": "Graph G-54 Kosaraju SCC at selected source lines 2878-2928 only; G-1 through G-54 are promoted",
+  "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and G-54 was bounded to lines 2878-2928 after comparison with three earlier Graph Markdown editions. GraphKosarajuContracts passed 20 deterministic groups, two 5,000-vertex boundaries, 20,000 seeded datasets and 100,000 independent reachability, nonmutation, relabeling, adjacency-order and self-loop checks under OpenJDK 21 source-file launch; all fifty-four Graph companions passed. Reader validation passed exact 647,161-byte Markdown recovery, SHA-256 e812cc678f9c0a28557d7ab10536bc24b7c011680d17030c144f4d1095432169, 56 explicit anchors, 290 fences, fifty-six Mermaid sources, fifty-four relative links, 279 internal fragments, three script elements, responsive/search controls and deterministic HTML SHA-256 87224a31c6f29f03a32614a1ac0419ad3375962f640b7d073acf8a82006b181e. Content commit 2201caa46e0bbd4a321affbf3f71935bcfaf40fe. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit is 119.",
   "estimated_next_tokens": 7500,
-  "estimate_method": "Heuristic reserve for one bounded Graph G-54 source section or fair-domain alternative; no reliable account-quota telemetry was exposed.",
-  "last_successful_commit": "2e20fa1a527b63f0064aab77d58f20c74b78b7e7",
-  "last_processed_at": "2026-12-10T21:37:52-05:00",
-  "next_batch_decision": "Graph G-53 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, G-54 lines 2878-2928 is the exact selected-source continuation. The wider 120-placeholder backlog remains open."
+  "estimate_method": "Heuristic reserve for one bounded Graph G-55 source section or fair-domain alternative; no reliable account-quota telemetry was exposed.",
+  "last_successful_commit": "2201caa46e0bbd4a321affbf3f71935bcfaf40fe",
+  "last_processed_at": "2026-12-10T22:37:52-05:00",
+  "next_batch_decision": "Graph G-54 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, G-55 lines 2929-2979 is the exact selected-source continuation; G-56 starts at line 2980. The wider 119-placeholder backlog remains open."
   }
 }
