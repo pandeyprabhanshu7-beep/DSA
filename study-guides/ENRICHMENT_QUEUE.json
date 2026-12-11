@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-11T04:37:52-05:00",
+      "last_read_at": "2026-12-11T05:37:51-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030 and supplemental G-8 dry run at lines 3031-3036 are promoted. The supplemental G-24 dry run at lines 3037-3058 is the next bounded section; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030 plus supplemental G-8 lines 3031-3036 and G-24 lines 3037-3058 are promoted. The supplemental G-32 dry run at lines 3059-3061 is the next bounded section; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-11T04:37:52-05:00",
+      "last_processed_at": "2026-12-11T05:37:51-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -475,7 +475,7 @@
         "G-21 Topological Sort using DFS — source lines 1183-1233; directed-DAG and cycle-rejection contract, four examples, finish-order trace and dependency diagram, stack-safe Java DFS, proof and Kahn/closure/metamorphic checks",
         "G-22 Topological Sort using Kahn BFS — source lines 1234-1284; FIFO indegree and cycle-rejection contract, four examples, queue trace and dependency diagram, Java BFS, proof and DFS/closure/metamorphic checks",
         "G-23 Directed Cycle via Kahn — source lines 1285-1335; directed-multigraph processed-count contract, four examples, residual trace and cycle diagram, Java BFS, proof and DFS/closure/metamorphic checks",
-        "G-24 Course Schedule I and II — source lines 1336-1386; exact pair direction and dual-output contract, four examples, indegree trace and dependency diagram, Java BFS, proof and DFS/closure/metamorphic checks",
+        "G-24 Course Schedule I and II — source lines 1336-1386 plus supplemental dry run lines 3037-3058; exact pair direction and shared-plan dual-output projections, four examples, indegree trace and dependency diagram, Java BFS, proof and DFS/closure/projection/metamorphic checks",
         "G-25 Eventual Safe States using reverse graph and Kahn — source lines 1387-1437; universal-path and ascending-output contract, four examples, reverse-outdegree trace and residual-cycle diagram, Java BFS, proof and DFS/closure/metamorphic checks",
         "G-26 Alien Dictionary — source lines 1438-1488; exact K-symbol contract, four examples, first-difference heap trace and dependency diagram, deterministic Java Kahn ordering, prefix/cycle proof and exhaustive/metamorphic checks",
         "G-27 Shortest Path in a DAG — source lines 1489-1539; exact weighted-DAG and sentinel contract, four examples, topological relaxation trace and weighted diagram, checked-long Java implementation, proof and Bellman-Ford/path/metamorphic checks",
@@ -509,15 +509,15 @@
         "G-55 Bridges — source lines 2929-2979; exact undirected-multigraph bridge contract, four examples, low-link trace and diagram, iterative edge-ID Java, proof and independent edge-deletion/metamorphic checks",
         "G-56 Articulation Points — source lines 2980-3030; exact undirected-multigraph articulation contract, four examples, root/non-root low-link trace and diagram, iterative edge-ID Java, proof and independent vertex-deletion/metamorphic checks"
       ],
-      "last_successful_commit": "dbbcf613fc210ef149fa608f4ea569fa9fecf59c",
-      "validation": "The supplemental G-8 dry run at selected source lines 3031-3036 was reconciled into the existing canonical card without duplicating its diagonal example. GraphEightDirectionIslandsContracts passed 24 deterministic groups, 20,000 seeded datasets and 160,000 dual-contract DSU/DFS, rotation, monotonicity and nonmutation checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 663,842-byte Markdown recovery at SHA-256 a14c5bd7ba04d6dc05d498109f58aec6018b21c9c3d0051b42cd900c77c8701e, 56 explicit anchors, 298 balanced fence markers, fifty-eight Mermaid sources, fifty-five relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 0766ccf322df6e3364a9b4968dce7db3c48c5c4e6cfaadd44ca0193be6e6feb1. Content commit dbbcf613fc210ef149fa608f4ea569fa9fecf59c. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-      "next_action": "After the next fair-domain check, process exactly the supplemental G-24 Course Schedule dry run at selected source lines 3037-3058; retain canonical in-place consolidation.",
+      "last_successful_commit": "a51647d076c6e81aac48d3db6e6d09eeb1d07680",
+      "validation": "The supplemental G-24 dry run at selected source lines 3037-3058 was reconciled into the existing canonical card without duplicating its diamond diagram or Kahn trace. GraphCourseScheduleContracts passed 20 deterministic groups, 20,000 seeded datasets and 120,000 DFS-cycle, closure, order, Part I/Part II projection, nonmutation and relabeling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 665,922-byte Markdown recovery at SHA-256 4edb84ccb80f8809ff33e45483d55167063fae849d0e1f481d49f16c83e4bc1b, 56 explicit anchors, 302 balanced fence markers, fifty-eight Mermaid sources, fifty-five relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 d77794dc15d483c12c6140378068d986e162fc9c2032bf1e2e9b7acaffd0e052. Content commit a51647d076c6e81aac48d3db6e6d09eeb1d07680. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+      "next_action": "After the next fair-domain check, process exactly the supplemental G-32 Dijkstra stale-entry dry run at selected source lines 3059-3061; retain canonical in-place consolidation.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "a14c5bd7ba04d6dc05d498109f58aec6018b21c9c3d0051b42cd900c77c8701e"
+        "canonical_markdown_sha256_after": "4edb84ccb80f8809ff33e45483d55167063fae849d0e1f481d49f16c83e4bc1b"
       }
     },
     {
