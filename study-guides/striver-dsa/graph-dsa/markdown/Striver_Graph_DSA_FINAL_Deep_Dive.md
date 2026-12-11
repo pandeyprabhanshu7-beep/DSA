@@ -9760,89 +9760,181 @@ The coordinate map memoizes the compact node for each row or column, while DSU s
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Kosaraju — Strongly Connected Components. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a **directed** graph with `V` vertices numbered `0..V-1` and adjacency list `adj`, return the number of strongly connected components (SCCs). An SCC is a maximal set in which every vertex can reach every other vertex by directed paths.
 
-### Three requirement-clarifying examples
+The selected Take U Forward contract has `1 ≤ V ≤ 5000`, `0 ≤ E ≤ V(V-1)`, valid endpoints, and an adjacency-list method such as `kosaraju(int V, List<List<Integer>> adj)`. The current GeeksforGeeks judge page now exposes the same result over an `edges[i]=[u,v]` table and permits `V,E ≤ 10^6`; adapt only input construction for that API. This card and executable companion deliberately keep the selected adjacency-list contract.
+
+The graph can be disconnected. A singleton—including one with a self-loop—is one SCC. Parallel arcs and self-loops do not change the partition. The implementation below treats the nested list as read-only, validates the full input, and uses explicit stacks so a legal deep chain cannot overflow the Java call stack.
+
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `0↔1`, `1→2`, `2↔3` | `2`: `{0,1}`, `{2,3}` | a one-way edge joins the condensation DAG, not the SCCs |
+| 2 | DAG `0→1→2→3` | `4` | reachability in one direction is insufficient; every vertex is its own SCC |
+| 3 | cycle `0→1→2→3→0` | `1` | mutual reachability merges the entire cycle |
+| 4 | `0↔1`, isolated `2`, self-loop `3→3` | `3`: `{0,1}`, `{2}`, `{3}` | disconnected vertices and self-loops are valid components |
 
 ### Pattern recognition
 
-**Primary pattern:** SCC decomposition
+**Primary pattern:** finish-time ordering + graph transposition
 
-> **KEY INTUITION —** Mutual reachability partitions the graph; contracting SCCs produces a DAG.
+> **KEY INTUITION —** Finish the original graph first; then reverse every edge and open components in decreasing finish time.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+From every vertex, run BFS/DFS and store all reachable vertices. Two vertices belong to the same SCC exactly when each can reach the other. Grouping those mutual-reachability classes is a clear independent oracle, but `V` traversals cost `O(V(V+E))` time and up to `O(V²)` space if all reachability is stored.
+
+Kosaraju removes those repeated searches by using the SCC condensation graph: contract every SCC to one super-node. The result is a DAG; a directed cycle among two contracted nodes would prove that their union was one larger SCC.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+1. Run a complete DFS forest on the original graph. Append each vertex **after** all of its outgoing DFS work finishes. The list is increasing finish time.
+2. Reverse every directed edge to build the transpose `Gᵀ`. Transposition preserves every SCC internally and reverses every edge between SCCs.
+3. Reset `visited`. Read the finish list from right to left (decreasing finish time).
+4. If the next vertex is unseen, start a DFS in `Gᵀ`; every vertex reached by this traversal is exactly one SCC. Increment the count once.
+
+**Why the order is safe.** For distinct SCCs `C` and `C'`, if the original condensation DAG contains `C→C'`, then the maximum finish time of `C` is greater than that of `C'`. Therefore the highest-finish unassigned component is a source of the remaining original condensation DAG. Transposition makes it a sink: its second-pass DFS cannot escape to another unassigned SCC. All vertices inside the SCC are still mutually reachable after every edge reverses, so the traversal reaches the whole SCC—not merely part of it.
+
+**Pass invariants:** after the first pass, every vertex appears once in finish order and only after its DFS descendants. During the second pass, all marked vertices belong to already-counted SCCs; every new transpose DFS marks one whole, previously unmarked SCC and no other SCC.
 
 ### Detailed dry run
 
-Write frontier, current node, neighbor/edge considered, and every visited/dist/color/indegree/low change.
+Trace Example 1 with adjacency `[[1],[0,2],[3],[2]]`. Starting the first pass at `0` follows `0→1→2→3`. Vertices append only on return, so finish order is `[3,2,1,0]` with `0` at the top/end.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+```mermaid
+flowchart LR
+    A["original SCC {0,1}"] --> B["original SCC {2,3}"]
+    C["transpose SCC {0,1}"]
+    D["transpose SCC {2,3}"] --> C
+```
+
+| Step | Action | Finish / stack state | Marked in second pass | SCC count |
+|---:|---|---|---|---:|
+| 1 | first DFS visits `0,1,2,3` | append on return: `[3,2,1,0]` | — | — |
+| 2 | transpose edges | `1→0, 0→1, 2→1, 3→2, 2→3` | — | — |
+| 3 | pop `0`; DFS in `Gᵀ` | `0→1`; edge `2→1` points inward, so traversal cannot reach `2` | `{0,1}` | 1 |
+| 4 | pop `1` | already marked | `{0,1}` | 1 |
+| 5 | pop `2`; DFS in `Gᵀ` | `2↔3` | `{0,1,2,3}` | 2 |
+| 6 | pop `3` | already marked; done | all vertices | 2 |
+
+The line `2→1` in the original graph becomes `1→2`? No: the original cross edge is `1→2`, so its transpose is `2→1`. That exact reversal is what traps the first second-pass search inside `{0,1}`.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+private record Frame(int vertex, int nextNeighbor) {}
+
+static int kosaraju(int vertexCount, List<List<Integer>> adjacency) {
+    validate(vertexCount, adjacency);
+    boolean[] seen = new boolean[vertexCount];
+    List<Integer> finish = new ArrayList<>(vertexCount);
+
+    for (int start = 0; start < vertexCount; start++) {
+        if (seen[start]) continue;
+        Deque<Frame> frames = new ArrayDeque<>();
+        seen[start] = true;
+        frames.push(new Frame(start, 0));
+        while (!frames.isEmpty()) {
+            Frame frame = frames.pop();
+            List<Integer> neighbors = adjacency.get(frame.vertex());
+            if (frame.nextNeighbor() == neighbors.size()) {
+                finish.add(frame.vertex()); // postorder, never discovery order
+                continue;
+            }
+            frames.push(new Frame(frame.vertex(), frame.nextNeighbor() + 1));
+            int next = neighbors.get(frame.nextNeighbor());
+            if (!seen[next]) {
+                seen[next] = true;
+                frames.push(new Frame(next, 0));
+            }
+        }
+    }
+
+    List<List<Integer>> transpose = new ArrayList<>(vertexCount);
+    for (int vertex = 0; vertex < vertexCount; vertex++) transpose.add(new ArrayList<>());
+    for (int from = 0; from < vertexCount; from++) {
+        for (int to : adjacency.get(from)) transpose.get(to).add(from);
+    }
+
+    Arrays.fill(seen, false);
+    int components = 0;
+    Deque<Integer> stack = new ArrayDeque<>();
+    for (int index = finish.size() - 1; index >= 0; index--) {
+        int start = finish.get(index);
+        if (seen[start]) continue;
+        components++;
+        seen[start] = true;
+        stack.push(start);
+        while (!stack.isEmpty()) {
+            int current = stack.pop();
+            for (int next : transpose.get(current)) {
+                if (!seen[next]) {
+                    seen[next] = true;
+                    stack.push(next);
+                }
+            }
+        }
+    }
+    return components;
+}
 ```
+
+`validate` enforces `1..5000` vertices, exactly `V` non-null rows, and non-null endpoints inside `0..V-1`. See the executable companion for the validator, 5,000-vertex stack-safety boundaries and an independent reachability oracle.
+
+Executable checks: [`GraphKosarajuContracts.java`](../java/GraphKosarajuContracts.java)
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`finish.add(frame.vertex());` runs only when that frame has no unprocessed neighbor. Adding on discovery would produce preorder rather than decreasing exit times; the next transpose DFS could start in a sink of the original condensation DAG and cross backward into several SCCs, incorrectly merging them.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. **SCC partition:** mutual reachability is reflexive, symmetric by definition and transitive, so SCCs partition all vertices. Contracting maximal classes yields a DAG.
+2. **Finish theorem:** if the condensation DAG has `C→C'`, DFS gives `finish(C)>finish(C')`. If DFS reaches `C` first, it can finish `C'` before returning; if it reaches `C'` first, it cannot reach `C` or the components would be mutually reachable, so `C` finishes later in a later tree.
+3. **Transpose preservation:** reversing every edge keeps mutual reachability within each SCC and reverses only cross-component directions. Thus `SCC(G)=SCC(Gᵀ)`.
+4. **One second-pass tree equals one SCC:** the highest-finish unassigned SCC is a source in the remaining original condensation DAG and therefore a sink in the transpose. The DFS cannot leave it, but mutual reachability lets it visit every member.
+5. **Progress and termination:** each new second-pass DFS marks at least its start. Each vertex is marked once, so all vertices are assigned to exactly one counted SCC and the returned count is correct.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- **Disconnected graph:** start a first-pass DFS from every unseen vertex, not only vertex `0`.
+- **Singleton, self-loop and parallel arcs:** all are legal. A singleton is one SCC; duplicate arcs only repeat an already-seen check.
+- **Postorder, not preorder:** append after processing all outgoing edges. This is the defining first-pass requirement.
+- **Transpose every edge:** for original `u→v`, store `v→u`. Reusing the original graph in pass two can merge components along outgoing condensation edges.
+- **Visited reset:** the second pass needs fresh marks; retaining first-pass marks would count nothing.
+- **Deep legal graph:** recursive DFS may throw `StackOverflowError`; explicit frames preserve true postorder for all `V≤5000` inputs and also scale to larger edge-table adapters.
+- **Ownership:** do not reorder, clear or reverse the caller's nested adjacency lists. Build a private transpose.
+- **API drift:** an edge-table judge needs adjacency construction before the same core algorithm. Validate against that judge's larger `10^6` bounds and keep the implementation iterative.
 
 ### Complexity — derive it instead of memorizing it
 
-**O(V+E).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The first DFS forest visits each vertex once and scans each original edge once. Building the transpose scans and stores each edge once. The second DFS forest again visits each vertex and scans each transposed edge once. Total time is `O(V+E)`. `seen`, finish order and explicit stacks use `O(V)` space; the transpose stores `O(V+E)`, so total auxiliary space is `O(V+E)`.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+This is not recursive memoization. `seen` is the reusable certificate that prevents rescanning a solved vertex in each pass, while finish order memoizes the only first-pass fact the second pass needs. For many reachability queries after decomposition, store a component ID per vertex and optionally build the condensation DAG once.
 
-> **MEMORY TRICK —** SCC = MUTUALLY REACHABLE SUPER-NODE.
+> **MEMORY TRICK —** FINISH, FLIP, FLOOD: finish original, flip edges, flood one SCC at a time.
+
+### Source consolidation and current primary references
+
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2878–2928.
+- Three earlier accessible Graph Markdown editions were compared. They contain genuine but shorter Kosaraju cards with the same finish-order/transpose invariant; their recursive snippets and older broad contracts were not copied. The iterative frame stack, API-drift note, four adversarial examples, proof and executable oracle suite are repository additions.
+- [Take U Forward practice — Kosaraju's algorithm](https://takeuforward.org/practice/dsa/kosaraju%27s-algorithm) — selected adjacency-list contract and current `V≤5000` constraints.
+- [Take U Forward — Kosaraju's Algorithm for Strongly Connected Components](https://takeuforward.org/blogs/data-structure-and-algorithm/kosarajus-algorithm) — finish-order, transpose and current dry-run explanation.
+- [GeeksforGeeks — Count Strongly Connected](https://www.geeksforgeeks.org/problems/strongly-connected-components-kosarajus-algo/1) — current edge-table adapter contract and `V,E≤10^6` limits.
+- [CP-Algorithms — Strongly Connected Components and Condensation Graph](https://cp-algorithms.com/graph/strongly-connected-components.html) — SCC partition, acyclic condensation graph, exit-time theorem and transpose proof.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return component IDs or vertex groups instead of only the count: collect vertices during each second-pass DFS and assign the current component number.
+2. Build the condensation DAG by mapping every cross-component edge `u→v` to `component[u]→component[v]` and deduplicating pairs.
+3. Compare Tarjan: one DFS uses discovery times, low links and an active stack; it avoids an explicit transpose but has a subtler invariant.
+4. Compare Gabow's path-based algorithm, another one-pass SCC decomposition with two stacks.
+5. Test strong connectivity only: one traversal from any vertex in `G` and one in `Gᵀ` must both visit all vertices.
+6. Find a mother vertex: the last first-pass DFS root is a candidate, but verify it with another traversal.
+7. Online edge insertions/deletions do not admit this static result unchanged; recompute or use a dynamic SCC structure when update volume justifies it.
 
 [↑ Back to Index](#navigation-and-index)
 
