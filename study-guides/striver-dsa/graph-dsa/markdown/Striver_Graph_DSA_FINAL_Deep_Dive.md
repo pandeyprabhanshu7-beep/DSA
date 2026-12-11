@@ -907,6 +907,60 @@ static Result dfs(int source, List<List<Integer>> graph) {
 
 The pivotal order is: advance the parent cursor, mark the child, record parent/preorder, then push the child frame. Marking after the push would allow a cycle edge to rediscover an active vertex.
 
+### Order-only compatibility adapters — project, do not fork
+
+The selected source's Java pattern library asks only for a BFS/DFS visit order. That narrower return type is useful for judge APIs, but copying a second traversal would also copy validation, cycle handling and ordering rules—and eventually let the two implementations drift. The canonical rule is therefore:
+
+> **Run the certificate-producing traversal once, then return its already-immutable `order`.** The adapter preserves the original source scope and adjacency order; it does not weaken BFS into “any order” or replace the stack-safe DFS frame machine with recursion.
+
+These four checks reuse the established examples rather than inventing duplicate graph cases; the new requirement is exact projection parity:
+
+| # | Graph / source | `bfsOrder` | `dfsOrder` | Adapter property |
+|---:|---|---|---|---|
+| 1 | `[[1,2],[3],[4],[],[]]`, `s=0` | `[0,1,2,3,4]` | `[0,1,3,2,4]` | FIFO layers and depth-first preorder remain distinct |
+| 2 | same graph, `s=3` | `[3]` | `[3]` | both remain source-scoped |
+| 3 | first bucket changed to `[2,1]` | `[0,2,1,4,3]` | `[0,2,4,1,3]` | both preserve stored neighbor order |
+| 4 | `[[1,1],[2],[0]]`, `s=0` | `[0,1,2]` | `[0,1,2]` | cycles and parallel entries still emit once |
+
+```mermaid
+flowchart TD
+    A["validated graph + source"] --> B["G-5 BFS result: order + distance + parent"]
+    A --> C["G-6 DFS result: order + parent"]
+    B --> D["immutable BFS order projection"]
+    C --> E["immutable DFS order projection"]
+```
+
+For Example 1, the adapters expose these already-computed orders without running a second algorithm:
+
+| Step | BFS queue / emitted | DFS active path / emitted |
+|---:|---|---|
+| 0 | `[0]` / `[]` | `[0]` / `[0]` |
+| 1 | `[1,2]` / `[0]` | `[0,1]` / `[0,1]` |
+| 2 | `[2,3]` / `[0,1]` | `[0,1,3]` / `[0,1,3]` |
+| 3 | `[3,4]` / `[0,1,2]` | resume `0`, then `[0,2]` / `[0,1,3,2]` |
+| final | `[]` / `[0,1,2,3,4]` | `[]` / `[0,1,3,2,4]` |
+
+```java
+// In GraphBfsContracts: source-first shape expected by the compact judge API.
+static List<Integer> bfsOrder(int source, List<List<Integer>> graph) {
+    return bfs(graph, source).order();
+}
+
+// In GraphDfsContracts: keep the validated explicit-frame implementation.
+static List<Integer> dfsOrder(int source, List<List<Integer>> graph) {
+    return dfs(source, graph).order();
+}
+```
+
+Because each rich traversal validates before searching and freezes its result, the adapter has the same `Θ(V+E)` worst-case time, `Θ(V)` traversal state and failure behavior; projection itself is `Θ(1)` and the returned list rejects mutation. The adapter deliberately does not accept a caller-owned `visited` array: external reusable state makes source scope and stale marks ambiguous. If a platform requires that exact signature, keep it at the platform boundary and delegate to one validated core.
+
+**Primary references rechecked 2026-12-11.** Princeton distinguishes DFS “some path” from BFS minimum-edge paths and describes the mark-before-following / mark-on-queue disciplines. Oracle Java 21 defines `Deque`'s FIFO and LIFO endpoint mappings and recommends it over legacy `Stack`; `ArrayDeque` supplies amortized constant-time endpoint operations. The current Take U Forward traversal exercise requests both source-0 orders from the same graph, which motivates the paired adapters rather than a second canonical implementation.
+
+- [Princeton Algorithms 4/e — DFS and BFS graph traversals](https://algs4.cs.princeton.edu/41graph/)
+- [Oracle Java 21 — `Deque` FIFO/LIFO mappings](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html)
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html)
+- [Take U Forward — traversal techniques](https://takeuforward.org/practice/dsa/traversal-techniques?tab=editorial)
+
 ### Correctness argument
 
 At every loop header:

@@ -37,6 +37,11 @@ public final class GraphBfsContracts {
         return new BfsResult(List.copyOf(order), boxed(distance), boxed(parent));
     }
 
+    /** Judge-shaped projection for callers that request traversal order only. */
+    static List<Integer> bfsOrder(int source, List<List<Integer>> graph) {
+        return bfs(graph, source).order();
+    }
+
     private static List<Integer> boxed(int[] values) {
         List<Integer> result = new ArrayList<>(values.length);
         for (int value : values) result.add(value);
@@ -68,6 +73,7 @@ public final class GraphBfsContracts {
         List<List<Integer>> graph = List.of(List.of(1, 2), List.of(3), List.of(4), List.of(), List.of());
         BfsResult from0 = bfs(graph, 0);
         group(from0.order().equals(List.of(0, 1, 2, 3, 4)));
+        group(bfsOrder(0, graph).equals(from0.order()));
         group(from0.distance().equals(List.of(0, 1, 1, 2, 2)));
         group(from0.parent().equals(List.of(-1, 0, 0, 1, 2)));
         BfsResult from3 = bfs(graph, 3);
@@ -81,6 +87,7 @@ public final class GraphBfsContracts {
         group(cycle.distance().equals(List.of(0, 1, 2)));
         group(bfs(List.of(List.of()), 0).order().equals(List.of(0)));
         failure(UnsupportedOperationException.class, () -> from0.order().add(9)); group(true);
+        failure(UnsupportedOperationException.class, () -> bfsOrder(0, graph).add(9)); group(true);
         failure(UnsupportedOperationException.class, () -> from0.distance().add(9)); group(true);
         failure(NullPointerException.class, () -> bfs(null, 0)); group(true);
         failure(IllegalArgumentException.class, () -> bfs(List.of(), 0)); group(true);
@@ -126,12 +133,13 @@ public final class GraphBfsContracts {
                 layers &= result.distance().get(v) >= previous; previous = result.distance().get(v);
             }
             check(distanceParity); check(parentProof); check(unique); check(layers);
+            check(bfsOrder(source, mutable).equals(result.order()));
         }
     }
 
     public static void main(String[] args) {
         deterministic(); randomized();
-        require(groups == 20); require(randomizedChecks == 80_000);
+        require(groups == 22); require(randomizedChecks == 100_000);
         System.out.printf("PASS GraphBfsContracts groups=%d trials=20000 checks=%d%n", groups, randomizedChecks);
     }
 }

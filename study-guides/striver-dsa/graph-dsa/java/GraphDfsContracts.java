@@ -65,6 +65,11 @@ public final class GraphDfsContracts {
         return new Result(order, parentList);
     }
 
+    /** Judge-shaped projection for callers that request traversal order only. */
+    public static List<Integer> dfsOrder(int source, List<List<Integer>> graph) {
+        return dfs(source, graph).order();
+    }
+
     private static void validate(List<List<Integer>> graph) {
         Objects.requireNonNull(graph, "graph");
         int vertices = graph.size();
@@ -91,6 +96,8 @@ public final class GraphDfsContracts {
 
         expectOrder(List.of(List.of(1, 2), List.of(0, 3), List.of(0, 4), List.of(1), List.of(2)),
                 0, List.of(0, 1, 3, 2, 4)); groups++;
+        check(dfsOrder(0, List.of(List.of(1, 2), List.of(3), List.of(4), List.of(), List.of()))
+                .equals(List.of(0, 1, 3, 2, 4)), "order-only adapter parity"); groups++;
         expectOrder(List.of(List.of(), List.of(), List.of()), 2, List.of(2)); groups++;
         expectOrder(List.of(List.of(2, 1), List.of(0, 3), List.of(0, 4), List.of(1), List.of(2)),
                 0, List.of(0, 2, 4, 1, 3)); groups++;
@@ -118,6 +125,8 @@ public final class GraphDfsContracts {
 
         Result immutable = dfs(0, List.of(List.of()));
         expectThrows(UnsupportedOperationException.class, () -> immutable.order().add(1)); groups++;
+        expectThrows(UnsupportedOperationException.class,
+                () -> dfsOrder(0, List.of(List.of())).add(1)); groups++;
         expectThrows(UnsupportedOperationException.class, () -> immutable.parent().set(0, 7)); groups++;
 
         List<List<Integer>> disconnected = List.of(List.of(1), List.of(), List.of(3), List.of());
@@ -127,7 +136,7 @@ public final class GraphDfsContracts {
         check(dfs(0, List.of(List.of(1, 2), List.of(2), List.of(0))).order().equals(List.of(0, 1, 2)),
                 "dense directed cycle"); groups++;
 
-        check(groups == 20, "deterministic group count");
+        check(groups == 22, "deterministic group count");
         return groups;
     }
 
@@ -147,9 +156,10 @@ public final class GraphDfsContracts {
             check(reached(actual.order(), vertices).equals(transitiveReachability(source, graph)),
                     "independent reachability parity"); checks++;
             check(validCertificate(source, graph, actual), "DFS certificate"); checks++;
+            check(dfsOrder(source, graph).equals(actual.order()), "order-only adapter parity"); checks++;
         }
 
-        check(checks == 80_000, "random check count");
+        check(checks == 100_000, "random check count");
         return checks;
     }
 

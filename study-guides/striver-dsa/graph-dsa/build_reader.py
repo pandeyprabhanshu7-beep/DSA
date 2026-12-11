@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "markdown" / "Striver_Graph_DSA_FINAL_Deep_Dive.md"
 READER = ROOT / "html" / "index.html"
 START = "const markdown="
+RENDER = "const article=document.getElementById('article');\narticle.innerHTML=marked.parse(markdown);"
 
 
 def payload_bounds(document: str) -> tuple[int, int, str]:
@@ -26,11 +27,18 @@ def main() -> None:
     document = READER.read_text(encoding="utf-8")
     start, end, _ = payload_bounds(document)
     rebuilt = document[:start] + json.dumps(source, ensure_ascii=False) + document[end:]
+    if RENDER not in rebuilt:
+        marker = "\nfunction slug"
+        if marker not in rebuilt:
+            raise SystemExit("reader render insertion point is missing")
+        rebuilt = rebuilt.replace(marker, f"\n{RENDER}{marker}", 1)
     READER.write_text(rebuilt, encoding="utf-8")
 
     verified = READER.read_text(encoding="utf-8")
     if payload_bounds(verified)[2] != source:
         raise SystemExit("embedded Markdown payload differs from canonical source")
+    if RENDER not in verified:
+        raise SystemExit("reader does not render the canonical Markdown payload")
     print(f"PASS reader payload chars={len(source)}")
 
 
