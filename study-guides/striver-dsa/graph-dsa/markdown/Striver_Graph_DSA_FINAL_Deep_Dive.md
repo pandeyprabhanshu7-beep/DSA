@@ -4161,6 +4161,8 @@ There are `numCourses` courses labeled `0..numCourses-1`. Each prerequisite row 
 
 This card's reusable API validates the pair matrix, accepts `numCourses == 0`, permits repeated rows when counted consistently, and never mutates the input. FIFO plus ascending seed order makes its answer deterministic, although judges accept any valid topological order.
 
+**Verified source note (refreshed 2026-12-11).** The selected supplemental G-24 dry run at source lines 3037–3058 uses the same diamond, Mermaid graph, FIFO trace and `processed == V` decision already present below, so none of that material is duplicated. Current LeetCode 207 still returns boolean feasibility and LeetCode 210 returns any valid order or `[]`; both retain `[course, prerequisite]` pair direction and public bounds of at most 2,000 courses. Current Take U Forward likewise presents the boolean and ordering forms as two views of the same prerequisite graph. This pass makes that projection relationship explicit and executable.
+
 | Requirement | Contract used here |
 |---|---|
 | pair meaning | `[a,b]` becomes `b → a`, never `a → b` |
@@ -4227,6 +4229,30 @@ Trace Example 2 with pairs `[[1,0],[2,0],[3,1],[3,2]]`, which become edges `0→
 | 4 | `3` | none | `[]` | `[0,1,2,3]` |
 
 Because `written == 4`, Part I returns `true` and Part II returns the order. If the last pair were `[0,3]`, every course would eventually retain positive residual indegree; queue exhaustion before four writes would yield `false` and `[]`.
+
+### One graph, two API projections
+
+The shared `CoursePlan` is the strongest internal result. The two judge-shaped methods are projections of that result, not separate graph algorithms:
+
+```java
+static boolean canFinish(int numCourses, int[][] prerequisites) {
+    return planCourses(numCourses, prerequisites).canFinish();
+}
+
+static int[] findOrder(int numCourses, int[][] prerequisites) {
+    return planCourses(numCourses, prerequisites).order();
+}
+```
+
+For every valid input, the following laws must hold:
+
+```text
+canFinish(n, pairs) == (findOrder(n, pairs).length == n)
+planCourses(n, pairs).canFinish() == canFinish(n, pairs)
+planCourses(n, pairs).order()     == findOrder(n, pairs)  // deterministic FIFO adapter
+```
+
+The first law is semantic and holds for any valid ordering implementation. The last law is specific to this companion's ascending seed scan, FIFO frontier and preserved adjacency insertion order. If callers need both outputs together, they should call `planCourses` once; invoking both judge wrappers separately deliberately recomputes the same `Θ(V+E)` plan.
 
 ### Java implementation / template
 
@@ -4314,9 +4340,9 @@ There are no overlapping recursive subproblems. `indegree[]` is the cached unres
 
 ### Validation strategy
 
-The companion checks 20 deterministic contract groups, including zero/one course, isolated courses, self-dependencies, duplicate rows, disconnected components, a 50,000-course chain and a long closing dependency. It then generates 20,000 seeded directed prerequisite multigraphs. Every trial compares feasibility with (1) independent three-state DFS and (2) transitive-closure self-reachability, validates the returned order or required empty result, verifies input preservation, and checks relabeling invariance: 80,000 randomized oracle/preservation/metamorphic checks.
+The companion checks 20 deterministic contract groups, including zero/one course, isolated courses, self-dependencies, duplicate rows, disconnected components, a 50,000-course chain and a long closing dependency. It then generates 20,000 seeded directed prerequisite multigraphs. Every trial compares feasibility with (1) independent three-state DFS and (2) transitive-closure self-reachability, validates the returned order or required empty result, verifies both judge projections match the shared plan, checks input preservation, and checks relabeling invariance: 120,000 randomized oracle/projection/preservation/metamorphic checks.
 
-The selected source correctly distinguishes Part I's boolean from Part II's order and highlights pair direction. Three earlier Markdown editions and the parsed DOCX contribute the compact zero-indegree trace and `done == n` test; those facts are retained, but their Part-I-only snippet is not duplicated. This card unifies both outputs, adds isolated-course coverage, reusable validation, proof and adversarial executable checks.
+The selected source correctly distinguishes Part I's boolean from Part II's order and highlights pair direction. Its supplemental lines 3037–3058 are already represented by Example 2, the dependency diagram and the detailed dry run, so this pass consolidates provenance rather than repeating them. Three earlier Markdown editions and the parsed DOCX contribute the compact zero-indegree trace and `done == n` test; those facts are retained, but their Part-I-only snippet is not duplicated. This card unifies both outputs, adds isolated-course coverage, reusable validation, proof and adversarial executable checks. Selected source SHA-256: `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`.
 
 ### Current primary references
 

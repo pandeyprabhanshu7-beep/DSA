@@ -42,6 +42,14 @@ public final class GraphCourseScheduleContracts {
         return new CoursePlan(complete, complete ? order : new int[0]);
     }
 
+    static boolean canFinish(int numCourses, int[][] prerequisites) {
+        return planCourses(numCourses, prerequisites).canFinish();
+    }
+
+    static int[] findOrder(int numCourses, int[][] prerequisites) {
+        return planCourses(numCourses, prerequisites).order();
+    }
+
     private static void validate(int numCourses, int[][] prerequisites) {
         if (numCourses < 0) throw new IllegalArgumentException("numCourses must be nonnegative");
         if (prerequisites == null) {
@@ -171,6 +179,10 @@ public final class GraphCourseScheduleContracts {
         if (canFinish && !validOrder(numCourses, prerequisites, actual.order())) {
             throw new AssertionError(label + " invalid order");
         }
+        if (GraphCourseScheduleContracts.canFinish(numCourses, prerequisites) != canFinish
+                || !Arrays.equals(findOrder(numCourses, prerequisites), order)) {
+            throw new AssertionError(label + " projection mismatch");
+        }
     }
 
     private static void expectFailure(int numCourses, int[][] prerequisites, String label) {
@@ -259,6 +271,14 @@ public final class GraphCourseScheduleContracts {
             checks++;
             if (!Arrays.deepEquals(before, prerequisites)) {
                 throw new AssertionError("mutation trial=" + trial);
+            }
+            checks++;
+            if (canFinish(numCourses, prerequisites) != actual.canFinish()) {
+                throw new AssertionError("Part I projection trial=" + trial);
+            }
+            checks++;
+            if (!Arrays.equals(findOrder(numCourses, prerequisites), actual.order())) {
+                throw new AssertionError("Part II projection trial=" + trial);
             }
             checks++;
             int[][] relabeled = relabel(prerequisites, permutation(numCourses, random));
