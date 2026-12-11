@@ -10167,23 +10167,26 @@ This is not classical memoization: every DFS subtree is solved once. `tin[]` is 
 
 ### Detailed question understanding
 
-Given an undirected graph, return every **vertex** whose removal together with its incident edges increases the number of connected components. Take U Forward's current problem explicitly allows an initially disconnected graph; the algorithm must therefore launch DFS from every undiscovered vertex.
+Given an undirected graph, return every **vertex** whose removal together with its incident edges increases the number of connected components. This definition compares against the graph's original component count; an isolated vertex is not a cut vertex because deleting it decreases that count.
 
-**Bridge vs articulation point**
+Current public contracts differ at the boundary:
 
-```text
-bridge: remove an EDGE
-articulation point: remove a VERTEX
-```
+| Surface | Input/output contract |
+|---|---|
+| GeeksforGeeks | `1 <= V,E <= 10^4`, edge table, disconnected input allowed, ascending answer, `[-1]` when none |
+| Take U Forward practice | `1 <= V,E <= 10^4`, adjacency list, disconnected input and loops allowed, ascending answer, `[-1]` when none |
+| Repository companion | `1 <= V <= 100000`, at most `200000` edge occurrences, disconnected multigraph with loops, read-only edge table, ascending answer, empty list when none |
+
+The repository uses an empty list so the algorithmic result is not mixed with a sentinel. A judge adapter can convert `[]` to `[-1]`; it can also translate an adjacency list to unique edge occurrences. Do not silently apply both conventions in one API.
 
 ### Four examples
 
 | Graph | Articulation points | Lesson |
 |---|---|---|
-| `0-1-2` | `[1]` | middle vertex separates endpoints |
-| triangle | none | every remaining pair still has a path |
-| star centered at 0 | `[0]` | DFS-root special rule |
-| triangle plus tail `1-3-4` | `[1,3]` | non-root low-link rule |
+| chain `0-1-2-3` | `[1,2]` | each internal vertex owns a trapped child subtree |
+| cycle `0-1-2-3-0` | `[]` | every child subtree has an escape route |
+| star `0-{1,2,3}` | `[0]` | the DFS root has three independent children |
+| triangle plus tail `1-3-4` | `[1,3]` | equality marks non-roots 1 and 3 |
 
 ### Pattern recognition and key intuition
 
@@ -10207,111 +10210,151 @@ Why `>=` here? If `low[v] == tin[u]`, the child's alternate route returns only t
 
 > **MEMORY TRICK — EDGE uses >; VERTEX uses >=; ROOT COUNTS CHILDREN.**
 
+### Low-link picture
+
+```mermaid
+flowchart TD
+  A["0 root"] --> B["1: tin 1, low 0"]
+  B --> C["2: back edge to 0"]
+  B --> D["3: tin 3, low 3"]
+  D --> E["4: tin 4, low 4"]
+  C -. "escape" .-> A
+```
+
+Edges `0-1-2-0` form a triangle; `1-3-4` is the tail. Child 2 can reach a strict ancestor of 1 (`low[2]=0 < tin[1]=1`). Child 3 cannot (`low[3]=3 >= 1`), and child 4 cannot reach above 3 (`low[4]=4 >= 3`). Therefore 1 and 3 are cut vertices. The dotted edge is a visited-neighbor update using `tin[0]`, not `low[0]`.
+
 ### Brute force
 
 For every candidate vertex, ignore it and run a new traversal to count components. That repeats nearly the entire graph `V` times: `O(V(V+E))`. Low-link DFS instead determines whether each child subtree can bypass its parent during one traversal.
 
 ### Detailed dry run
 
-Graph: triangle `0-1-2-0`, tail `1-3-4`, and cycle `3-5-6-3`.
+For edge order `(0,1),(1,2),(2,0),(1,3),(3,4)`, one DFS produces:
 
-Assume DFS discovers 0,1,2, then returns to 1 and explores 3.
-
-| Return | low condition | Consequence |
+| Event | `tin`/`low` change | Cut decision |
 |---|---|---|
-| 2 → 1 | `low[2]=0 < tin[1]` | child 2 can escape above 1; no cut evidence |
-| 4 → 3 | `low[4]=tin[4] >= tin[3]` | removing 3 isolates 4 → mark 3 |
-| cycle child under 3 → 3 | low can return to 3 | equality still marks non-root 3 because deleting 3 removes that return |
-| 3 → 1 | `low[3] >= tin[1]` | removing 1 separates tail/cycle region → mark 1 |
+| discover `0,1,2` | `tin=[0,1,2,-1,-1]` | none yet |
+| inspect visited `2-0` | `low[2]=min(2,tin[0])=0` | use discovery time on a back edge |
+| finish child 2 | `low[1]=min(1,0)=0` | `0 < tin[1]`; child escapes above 1 |
+| discover `3,4` | `tin[3]=3`, `tin[4]=4` | none until postorder return |
+| finish child 4 | `low[4]=4 >= tin[3]=3` | mark non-root 3 |
+| finish child 3 | `low[3]=3 >= tin[1]=1` | mark non-root 1 |
+| finish root 0 | root child count is 1 | do **not** mark 0 |
 
-The DFS root is handled separately. A root with one DFS child is **not** an articulation point merely because `low[child] >= tin[root]`; after deleting the root that one subtree remains a single connected piece. Root needs more than one DFS child.
+The root test must replace, not supplement, the non-root inequality. Root 0 satisfies the numerical inequality for its only child, but after deleting 0 the remaining vertices are still one connected component.
 
-### Java — robust parent-edge handling
+### Java — iterative edge-ID low link
 
 ```java
 import java.util.*;
 
 final class ArticulationPoints {
-    record Edge(int to, int id) {}
+    record Edge(int to, int id) { }
+    static final class Frame {
+        final int u, parent, parentEdge;
+        int nextIndex, childCount;
+        Frame(int u, int parent, int parentEdge) {
+            this.u = u; this.parent = parent; this.parentEdge = parentEdge;
+        }
+    }
 
-    private List<List<Edge>> graph;
-    private int[] tin, low;
-    private boolean[] cut;
-    private int timer;
-
-    List<Integer> find(int n, int[][] edges) {
-        graph = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
-
+    static List<Integer> find(int n, int[][] edges) {
+        List<List<Edge>> graph = new ArrayList<>(n);
+        for (int u = 0; u < n; u++) graph.add(new ArrayList<>());
         for (int id = 0; id < edges.length; id++) {
             int u = edges[id][0], v = edges[id][1];
             graph.get(u).add(new Edge(v, id));
             graph.get(v).add(new Edge(u, id));
         }
 
-        tin = new int[n];
-        low = new int[n];
-        cut = new boolean[n];
+        int[] tin = new int[n], low = new int[n];
+        boolean[] cut = new boolean[n];
         Arrays.fill(tin, -1);
+        int timer = 0;
+        Deque<Frame> stack = new ArrayDeque<>();
 
-        for (int u = 0; u < n; u++) {
-            if (tin[u] == -1) dfs(u, -1, true);
+        for (int start = 0; start < n; start++) {
+            if (tin[start] != -1) continue;
+            tin[start] = low[start] = timer++;
+            stack.push(new Frame(start, -1, -1));
+
+            while (!stack.isEmpty()) {
+                Frame frame = stack.peek();
+                if (frame.nextIndex < graph.get(frame.u).size()) {
+                    Edge edge = graph.get(frame.u).get(frame.nextIndex++);
+                    if (edge.id() == frame.parentEdge) continue; // exact occurrence
+
+                    int v = edge.to();
+                    if (tin[v] == -1) {
+                        frame.childCount++;
+                        tin[v] = low[v] = timer++;
+                        stack.push(new Frame(v, frame.u, edge.id()));
+                    } else {
+                        low[frame.u] = Math.min(low[frame.u], tin[v]);
+                    }
+                    continue;
+                }
+
+                stack.pop(); // low[frame.u] is final
+                if (frame.parent == -1) {
+                    if (frame.childCount > 1) cut[frame.u] = true;
+                } else {
+                    Frame parent = stack.peek();
+                    low[frame.parent] = Math.min(low[frame.parent], low[frame.u]);
+                    if (parent.parent != -1 && low[frame.u] >= tin[frame.parent]) {
+                        cut[frame.parent] = true;
+                    }
+                }
+            }
         }
 
         List<Integer> answer = new ArrayList<>();
         for (int u = 0; u < n; u++) if (cut[u]) answer.add(u);
-        return answer;
-    }
-
-    private void dfs(int u, int parentEdgeId, boolean isRoot) {
-        tin[u] = low[u] = timer++;
-        int childCount = 0;
-
-        for (Edge e : graph.get(u)) {
-            if (e.id() == parentEdgeId) continue;
-
-            int v = e.to();
-            if (tin[v] == -1) {
-                childCount++;
-                dfs(v, e.id(), false);
-                low[u] = Math.min(low[u], low[v]);
-
-                if (!isRoot && low[v] >= tin[u]) {
-                    cut[u] = true;
-                }
-            } else {
-                low[u] = Math.min(low[u], tin[v]);
-            }
-        }
-
-        if (isRoot && childCount > 1) {
-            cut[u] = true;
-        }
+        return List.copyOf(answer);
     }
 }
 ```
 
-### Correctness reasoning
+`validate` in the executable companion enforces the generalized limits, two-endpoint rows and endpoints in `0..V-1`. An explicit `Frame` preserves recursive state while avoiding `StackOverflowError` on a 100,000-vertex chain. The answer scan is ascending by construction.
 
-For non-root `u`, consider a DFS child `v`. If `low[v] < tin[u]`, some edge from `v`'s subtree reaches a strict ancestor of `u`; after deleting `u`, that subtree still has an escape route to the earlier graph. If `low[v] >= tin[u]`, no strict ancestor is reachable without passing through `u`, so deleting `u` separates that child subtree.
+Executable checks: [`GraphArticulationPointsContracts.java`](../java/GraphArticulationPointsContracts.java)
 
-The root has no ancestor. Its independently discovered DFS child subtrees have no route between them except through the root; therefore the root is a cut vertex iff it has more than one DFS-tree child.
+### Key lines to highlight
 
-### Complexity and boundary conditions
+```java
+if (edge.id() == frame.parentEdge) continue;       // skip one occurrence
+low[u] = Math.min(low[u], tin[v]);                 // visited neighbor
+if (!isRoot && low[child] >= tin[u]) cut[u] = true;
+if (isRoot && childCount > 1) cut[u] = true;
+```
 
-One DFS: **O(V+E)** time, `O(V)` discovery/low/marker state plus recursion, excluding adjacency/output.
+Skipping a parent **vertex** would also skip a parallel edge occurrence and corrupt `low`. Using `low[v]` for a visited neighbor can import a summary from outside the current tree-edge return. Applying the non-root test to a root falsely marks a one-child root.
 
-Important cases:
-- initially disconnected graph → DFS every component;
-- one vertex → not a cut vertex;
-- two vertices joined by one edge → neither endpoint is a cut vertex;
-- chain → every internal vertex is a cut vertex;
-- cycle → none;
-- parallel edges/self-loops → edge IDs avoid incorrectly skipping all parent connections;
-- mark with a boolean because several children can prove the same vertex is a cut point;
-- deep graphs can overflow Java recursion stack in production-scale inputs; iterative low-link DFS is possible but more intricate.
+### Correctness
 
-Memoization: `low[]` is a postorder summary, not classical DP memoization; every DFS subtree is solved once.
+1. **Discovery invariant:** each vertex receives one immutable discovery time; both adjacency entries for an undirected edge occurrence carry the same ID.
+2. **Low-link invariant:** when a frame finishes, `low[u]` is the minimum discovery time reachable from `u`'s DFS subtree without using its exact parent edge. A finished child contributes `low[child]`; a visited non-parent edge contributes `tin[neighbor]`.
+3. **Non-root sufficiency:** if child `v` has `low[v] >= tin[u]`, its subtree reaches neither a strict ancestor of `u` nor the rest of the DFS tree without passing through `u`. Deleting `u` separates that subtree.
+4. **Non-root necessity:** if every child has `low[child] < tin[u]`, each child subtree reaches a strict ancestor. After deleting `u`, those routes reconnect the subtrees through ancestor tree paths, so `u` is not a cut vertex.
+5. **Root theorem:** distinct DFS children of a root cannot have a cross route that would leave them distinct children. Deleting the root increases components exactly when it has more than one DFS child.
+6. **Coverage:** the outer loop starts DFS in every original component, and the final boolean scan emits each proven vertex once.
+
+### Complexity, boundaries, and reuse
+
+Each vertex is discovered once and each undirected adjacency entry is inspected once: **O(V+E)** time. Adjacency uses `O(V+E)` space; discovery, low, marker and explicit-stack state use `O(V)`; output uses `O(A)` for `A` articulation points.
+
+Boundary conditions:
+
+- disconnected graph → compare removal against its original component count and start DFS in every component;
+- singleton, isolated vertex, or two-vertex edge → no articulation point;
+- chain → every internal vertex is a cut vertex; iterative frames remain stack-safe;
+- cycle or parallel two-edge connection → no cut vertex inside that block;
+- self-loop → cannot connect two components and does not create a tree child;
+- parallel edges → skip only the exact parent edge ID;
+- several proving children → store a boolean so the answer contains no duplicates;
+- caller ownership → build private adjacency; never reorder or rewrite caller rows.
+
+This is not classical memoization. `low[]` is a postorder certificate computed once per DFS subtree, replacing `V` separate deletion traversals.
 
 ### Bridge/articulation comparison card
 
@@ -10323,14 +10366,23 @@ Memoization: `low[]` is a postorder summary, not classical DP memoization; every
 | typical output | edge pairs | vertex IDs |
 | static complexity | `O(V+E)` | `O(V+E)` |
 
-### Related variations and follow-ups
+### Source consolidation and current primary references
 
-- Why can a leaf be an endpoint of a bridge but not normally an articulation point?
-- Are both endpoints of every bridge articulation points? No: a bridge incident to a leaf is the standard counterexample.
-- Find biconnected components / block-cut tree.
-- Find bridges and articulation points in one DFS.
-- How do parallel edges change parent handling?
-- How would requirements change if edges are added online?
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2980–3030.
+- Three earlier accessible Graph Markdown editions were compared. Their genuine cut-vertex cards preserve the useful non-root equality and root-child distinction, but their compact recursive snippets skip a parent vertex and are unsafe for parallel occurrences. Those snippets were not copied. The deterministic generalized contract, explicit-stack edge-ID implementation, four adversarial examples and executable vertex-deletion/metamorphic oracle are repository additions.
+- [GeeksforGeeks — Articulation Point](https://www.geeksforgeeks.org/problems/articulation-point2616/1) — current edge-table contract, disconnected graph semantics, `10^4` limits and `[-1]` sentinel.
+- [Take U Forward practice — Articulation point in graph](https://takeuforward.org/practice/dsa/articulation-point-in-graph) — current adjacency-list contract, ascending output, loops and disconnected input.
+- [Take U Forward — Articulation Points using Tarjan's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/articulation-points-in-graph) — current edge-ID treatment, root rule and `>=` non-root theorem.
+- [CP-Algorithms — Finding articulation points in `O(N+M)`](https://cp-algorithms.com/graph/cutpoints.html) — low-link definition, proof boundary and disconnected outer loop.
+
+### Interview follow-ups and variations
+
+1. Why can a leaf be an endpoint of a bridge but not normally an articulation point?
+2. Are both endpoints of every bridge articulation points? No: a bridge incident to a leaf is the standard counterexample.
+3. Emit biconnected components and construct the bipartite block-cut forest.
+4. Find bridges and articulation points in the same low-link traversal.
+5. Return the component-count increase for every vertex, not only a boolean marker.
+6. Explain why incremental edge insertion invalidates a static low-link certificate.
 
 [↑ Back to Index](#navigation-and-index)
 
