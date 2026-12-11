@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-11T05:37:51-05:00",
+      "last_read_at": "2026-12-11T06:37:52-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030 plus supplemental G-8 lines 3031-3036 and G-24 lines 3037-3058 are promoted. The supplemental G-32 dry run at lines 3059-3061 is the next bounded section; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030 plus supplemental G-8 lines 3031-3036, G-24 lines 3037-3058 and G-32 lines 3059-3061 are promoted. The supplemental G-51 bridge dry run at lines 3063-3065 is the next bounded section; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-11T05:37:51-05:00",
+      "last_processed_at": "2026-12-11T06:37:52-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -483,7 +483,7 @@
         "G-29 Word Ladder I — source lines 1593-1641; exact transformation and sequence-length contract, four examples, implicit-graph layer trace and diagram, discovery-time Java BFS, proof and explicit-graph/path/metamorphic checks",
         "G-30 Word Ladder II baseline — source lines 1644-1694; exact all-shortest-sequences contract, four examples, complete-path layer trace and diagram, level-delayed Java BFS, proof and explicit-graph/certificate/metamorphic checks",
         "G-31 optimized Word Ladder II — source lines 1697-1747; exact shortest-parent-DAG contract, four examples, parent-map trace and diagram, single-enqueue Java BFS plus backtracking, proof and explicit-graph/certificate/metamorphic checks",
-        "G-32 Dijkstra using PriorityQueue — source lines 1750-1800; exact directed/undirected weighted-multigraph and overflow contract, four examples, stale-entry trace and diagram, checked-long Java heap, proof and repeated-relaxation/metamorphic checks",
+        "G-32 Dijkstra using PriorityQueue — source lines 1750-1800 plus supplemental stale-entry dry run lines 3059-3061; exact directed/undirected weighted-multigraph and overflow contract, four examples, stale-entry trace and operational certificate, diagram, checked-long Java heap, proof and repeated-relaxation/metamorphic checks",
         "G-33 Dijkstra using ordered Set — source lines 1803-1853; exact one-state frontier replacement and total-comparator contract, four examples, erase/insert trace and diagram, checked-long Java TreeSet, proof and repeated-relaxation/metamorphic checks",
         "G-34 Dijkstra priority-queue rationale — source lines 1856-1906; FIFO-versus-cost-order contract, four examples, operation-count trace and diagram, checked-long Java comparators, proof and oracle/metamorphic checks",
         "G-35 Print shortest path — source lines 1911-1959; exact weight-prefixed parent-witness contract, four examples, parent-update trace and diagram, checked-long Java reconstruction, proof and certificate/metamorphic checks",
@@ -509,15 +509,15 @@
         "G-55 Bridges — source lines 2929-2979; exact undirected-multigraph bridge contract, four examples, low-link trace and diagram, iterative edge-ID Java, proof and independent edge-deletion/metamorphic checks",
         "G-56 Articulation Points — source lines 2980-3030; exact undirected-multigraph articulation contract, four examples, root/non-root low-link trace and diagram, iterative edge-ID Java, proof and independent vertex-deletion/metamorphic checks"
       ],
-      "last_successful_commit": "a51647d076c6e81aac48d3db6e6d09eeb1d07680",
-      "validation": "The supplemental G-24 dry run at selected source lines 3037-3058 was reconciled into the existing canonical card without duplicating its diamond diagram or Kahn trace. GraphCourseScheduleContracts passed 20 deterministic groups, 20,000 seeded datasets and 120,000 DFS-cycle, closure, order, Part I/Part II projection, nonmutation and relabeling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 665,922-byte Markdown recovery at SHA-256 4edb84ccb80f8809ff33e45483d55167063fae849d0e1f481d49f16c83e4bc1b, 56 explicit anchors, 302 balanced fence markers, fifty-eight Mermaid sources, fifty-five relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 d77794dc15d483c12c6140378068d986e162fc9c2032bf1e2e9b7acaffd0e052. Content commit a51647d076c6e81aac48d3db6e6d09eeb1d07680. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-      "next_action": "After the next fair-domain check, process exactly the supplemental G-32 Dijkstra stale-entry dry run at selected source lines 3059-3061; retain canonical in-place consolidation.",
+      "last_successful_commit": "106acbb7b7253133bc89340fcd46591e177a7e4b",
+      "validation": "The supplemental G-32 dry run at selected source lines 3059-3061 was reconciled into the existing canonical card without duplicating its stale-entry example or larger trace. GraphDijkstraPriorityQueueContracts passed 21 deterministic groups, 20,000 seeded datasets and 100,000 repeated-relaxation, nonmutation, operational-certificate, edge-order and positive-scaling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 668,140-byte Markdown recovery at SHA-256 522cb04f6df2bdcfc5dbecd70f6f966af0b934bed0d3ccf6440c497361fb5e00, 56 explicit anchors, 304 balanced fence markers, fifty-eight Mermaid sources, fifty-five relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 d42802249cf029287b75ecb431edd3066d5f01b85f4d4cd4526dc8b41cbd3f88. Content commit 106acbb7b7253133bc89340fcd46591e177a7e4b. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+      "next_action": "After the next fair-domain check, process exactly the supplemental G-51 bridge dry run at selected source lines 3063-3065; retain canonical in-place consolidation.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "4edb84ccb80f8809ff33e45483d55167063fae849d0e1f481d49f16c83e4bc1b"
+        "canonical_markdown_sha256_after": "522cb04f6df2bdcfc5dbecd70f6f966af0b934bed0d3ccf6440c497361fb5e00"
       }
     },
     {
