@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-11T10:37:56-05:00",
+      "last_read_at": "2026-12-11T11:37:53-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030 plus supplemental G-8 lines 3031-3036, G-24 lines 3037-3058, G-32 lines 3059-3061 and the source-numbered G-51/canonical G-55 bridge dry run at lines 3063-3065 are promoted. Compare Java pattern-library Graph construction lines 3073-3090 next; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library Graph construction lines 3073-3090 are promoted. Compare BFS/DFS traversal lines 3092-3129 next; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-11T10:37:56-05:00",
+      "last_processed_at": "2026-12-11T11:37:53-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -508,17 +508,18 @@
         "G-54 Kosaraju SCC — source lines 2878-2928; exact directed-multigraph SCC contract, four examples, two-pass trace and diagram, iterative Java, proof and independent reachability/metamorphic checks",
         "G-55 Bridges — source lines 2929-2979; exact undirected-multigraph bridge contract, four examples, low-link trace and diagram, iterative edge-ID Java, proof and independent edge-deletion/metamorphic checks",
         "G-56 Articulation Points — source lines 2980-3030; exact undirected-multigraph articulation contract, four examples, root/non-root low-link trace and diagram, iterative edge-ID Java, proof and independent vertex-deletion/metamorphic checks",
-        "Supplemental source-numbered G-51/canonical G-55 Bridges dry run — source lines 3063-3065; exact tin/low certificate, strict bridge decision, discovery-permutation and low-bound checks without duplicating the existing triangle-tail example"
+        "Supplemental source-numbered G-51/canonical G-55 Bridges dry run — source lines 3063-3065; exact tin/low certificate, strict bridge decision, discovery-permutation and low-bound checks without duplicating the existing triangle-tail example",
+        "Java pattern-library Graph construction — source lines 3073-3090; retained as a validated immutable int-table adapter over the richer typed G-1 model with isolated-vertex, multiplicity, self-loop, parity and nonmutation checks"
       ],
-      "last_successful_commit": "fba5467f73c3956ec3a0915c8fd6f81b5f1fb140",
-      "validation": "The source-numbered G-51/canonical G-55 bridge dry run at selected source lines 3063-3065 was reconciled without duplicating its existing triangle-tail example. GraphBridgesContracts passed 21 deterministic groups, 20,000 seeded datasets and 160,000 edge-deletion, nonmutation, discovery-permutation, low-bound, edge-order, orientation, self-loop and relabeling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 670,531-byte Markdown recovery at SHA-256 6a62533973f6e82bc40f6cf52b908d55172e7720e1b8b87ca13521b3e6cb575b, 56 explicit anchors, 306 balanced fence markers, fifty-eight Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 c02da4a2a8348cf305625c3f4bf06ab2fa8d26ec0aa796a22a4707b3fa3bcbcd. Content commit fba5467f73c3956ec3a0915c8fd6f81b5f1fb140. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Graph construction section at selected source lines 3073-3090; retain the richer canonical graph-model material if the compact pattern is inferior.",
+      "last_successful_commit": "79c7df16c4ef5b053dd7658b2974513ad4512485",
+      "validation": "The Java pattern-library Graph construction section at selected source lines 3073-3090 was retained as a validated immutable adapter over canonical G-1 rather than copied as an unchecked mutable duplicate. GraphModelContracts passed 25 deterministic groups, 20,000 seeded datasets and 120,000 edge-count, arc-count, degree-conservation, weight-preservation, adapter-parity and nonmutation checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 673,340-byte Markdown recovery at SHA-256 8bd151a97bc52d37dbf738c0ddab6c5c6da9052dc1cb0fe9ceb249e2815af16e, 56 explicit anchors, 308 balanced fence markers, fifty-eight Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 e298b6771f4cb503a4cf0063cb7505f2c978b4ac274bf018680251c04f2dd510. Content commit 79c7df16c4ef5b053dd7658b2974513ad4512485. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library BFS/DFS traversal section at selected source lines 3092-3129 against canonical G-5/G-6; retain only a nonduplicate improvement.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "6a62533973f6e82bc40f6cf52b908d55172e7720e1b8b87ca13521b3e6cb575b"
+        "canonical_markdown_sha256_after": "8bd151a97bc52d37dbf738c0ddab6c5c6da9052dc1cb0fe9ceb249e2815af16e"
       }
     },
     {
