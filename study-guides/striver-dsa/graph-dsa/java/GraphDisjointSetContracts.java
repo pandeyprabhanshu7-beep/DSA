@@ -31,6 +31,10 @@ public final class GraphDisjointSetContracts {
 
         int find(int element) {
             checkElement(element);
+            return findValidated(element);
+        }
+
+        private int findValidated(int element) {
             int root = element;
             while (root != parent[root]) root = parent[root];
 
@@ -43,8 +47,10 @@ public final class GraphDisjointSetContracts {
         }
 
         boolean union(int first, int second) {
-            int firstRoot = find(first);
-            int secondRoot = find(second);
+            checkElement(first);
+            checkElement(second); // validate the complete request before compression mutates a path
+            int firstRoot = findValidated(first);
+            int secondRoot = findValidated(second);
             if (firstRoot == secondRoot) return false;
 
             // Size is the optimization. The smaller-root tie rule is only for reproducibility.
@@ -61,11 +67,14 @@ public final class GraphDisjointSetContracts {
         }
 
         boolean connected(int first, int second) {
-            return find(first) == find(second);
+            checkElement(first);
+            checkElement(second);
+            return findValidated(first) == findValidated(second);
         }
 
         int componentSize(int element) {
-            return size[find(element)];
+            checkElement(element);
+            return size[findValidated(element)];
         }
 
         int componentCount() {
@@ -125,6 +134,8 @@ public final class GraphDisjointSetContracts {
         testNegativeSizeRejected(); deterministicGroups++;
         testNegativeElementRejected(); deterministicGroups++;
         testHighElementRejected(); deterministicGroups++;
+        testUnionValidationIsAtomic(); deterministicGroups++;
+        testConnectedValidationIsAtomic(); deterministicGroups++;
         testSingleton(); deterministicGroups++;
         testTransitiveConnectivity(); deterministicGroups++;
         testComponentSize(); deterministicGroups++;
@@ -142,9 +153,9 @@ public final class GraphDisjointSetContracts {
         testLargeBoundary(); deterministicGroups++;
         long randomizedChecks = testSeededStreams(); deterministicGroups++;
 
-        require(deterministicGroups == 20, "deterministic group count");
+        require(deterministicGroups == 22, "deterministic group count");
         require(randomizedChecks == 80_000L, "randomized check count");
-        System.out.println("GraphDisjointSetContracts: 20 deterministic groups, "
+        System.out.println("GraphDisjointSetContracts: 22 deterministic groups, "
                 + "1,000,000-element boundary, and 20,000 seeded operation streams with "
                 + "80,000 independent checks passed.");
     }
@@ -167,6 +178,34 @@ public final class GraphDisjointSetContracts {
     private static void testHighElementRejected() {
         DisjointSet dsu = new DisjointSet(2);
         expect(IndexOutOfBoundsException.class, () -> dsu.union(0, 2));
+    }
+
+    private static void testUnionValidationIsAtomic() {
+        DisjointSet dsu = layeredForest();
+        int[] before = dsu.parent.clone();
+        expect(IndexOutOfBoundsException.class, () -> dsu.union(7, 8));
+        require(java.util.Arrays.equals(before, dsu.parent),
+                "invalid union must not compress its valid argument");
+    }
+
+    private static void testConnectedValidationIsAtomic() {
+        DisjointSet dsu = layeredForest();
+        int[] before = dsu.parent.clone();
+        expect(IndexOutOfBoundsException.class, () -> dsu.connected(7, -1));
+        require(java.util.Arrays.equals(before, dsu.parent),
+                "invalid connected query must not compress its valid argument");
+    }
+
+    private static DisjointSet layeredForest() {
+        DisjointSet dsu = new DisjointSet(8);
+        dsu.union(0, 1);
+        dsu.union(2, 3);
+        dsu.union(0, 2);
+        dsu.union(4, 5);
+        dsu.union(6, 7);
+        dsu.union(4, 6);
+        dsu.union(0, 4);
+        return dsu; // 7 still follows 7 -> 6 -> 4 -> 0 until a valid query compresses it
     }
 
     private static void testSingleton() {

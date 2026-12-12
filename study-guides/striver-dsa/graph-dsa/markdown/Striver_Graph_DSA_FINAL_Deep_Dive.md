@@ -8402,7 +8402,7 @@ The selected lesson uses nodes `1..N`; this repository's reusable Java API delib
 - `find(x)` returns an **opaque current representative**. Callers may compare representatives, but must not rely on a particular root number remaining stable after later unions.
 - `union(a,b)` returns `true` exactly when two different components merge. A self/duplicate union returns `false`, changes no component size/count, and is not an error.
 - `connected(a,b)`, `componentSize(x)`, and `componentCount()` expose semantic state without leaking the parent forest.
-- Every element argument must lie in `[0,n)`; invalid indices fail before mutation. The structure owns its arrays and is not thread-safe.
+- Every element argument must lie in `[0,n)`; a multi-argument call validates **all** indices before any path compression can mutate the forest. The structure owns its arrays and is not thread-safe.
 
 The current Take U Forward lesson presents both rank and size variants over `1..N`. This card implements **union by size** only: combining rank and size update rules in one array is a bug, not an extra optimization.
 
@@ -8517,6 +8517,10 @@ final class DisjointSet {
 
     int find(int x) {
         checkElement(x);
+        return findValidated(x);
+    }
+
+    private int findValidated(int x) {
         int root = x;
         while (root != parent[root]) root = parent[root];
 
@@ -8529,8 +8533,10 @@ final class DisjointSet {
     }
 
     boolean union(int a, int b) {
-        int ra = find(a);
-        int rb = find(b);
+        checkElement(a);
+        checkElement(b);                 // complete validation before compression
+        int ra = findValidated(a);
+        int rb = findValidated(b);
 
         if (ra == rb) return false;      // already connected
 
@@ -8548,11 +8554,14 @@ final class DisjointSet {
     }
 
     boolean connected(int a, int b) {
-        return find(a) == find(b);
+        checkElement(a);
+        checkElement(b);
+        return findValidated(a) == findValidated(b);
     }
 
     int componentSize(int x) {
-        return size[find(x)];
+        checkElement(x);
+        return size[findValidated(x)];
     }
 
     int componentCount() {
@@ -8568,7 +8577,41 @@ final class DisjointSet {
 }
 ```
 
-The executable companion, [`GraphDisjointSetContracts.java`](../java/GraphDisjointSetContracts.java), adds a deliberately independent `O(n)` relabeling oracle, a one-million-element boundary, operation-order metamorphism, and seeded mixed-operation streams. Iterative compression avoids making stack depth part of the reusable API; union by size already bounds height, but the loop is just as explicit.
+The executable companion, [`GraphDisjointSetContracts.java`](../java/GraphDisjointSetContracts.java), adds a deliberately independent `O(n)` relabeling oracle, a one-million-element boundary, operation-order metamorphism, seeded mixed-operation streams, and exact pre-mutation snapshots for invalid multi-argument calls. Iterative compression avoids making stack depth part of the reusable API; union by size already bounds height, but the loop is just as explicit.
+
+### Atomic validation before path compression
+
+Path compression is an internal performance mutation. That is harmless during a valid query, but it creates an easy-to-miss boundary bug: `find(a)` may rewrite several parents before a later `find(b)` discovers that `b` is invalid. If the contract says invalid calls fail before mutation, validating arguments one at a time inside `find` is insufficient.
+
+The safe sequence is:
+
+```mermaid
+flowchart TD
+    R["union(a,b) or connected(a,b)"] --> V["validate a and b"]
+    V -->|invalid| X["throw; forest unchanged"]
+    V -->|valid| F["find and compress both paths"]
+    F --> M["merge roots or answer query"]
+```
+
+Four boundary calls make the distinction concrete:
+
+| # | Starting call | Result | Forest ownership guarantee |
+|---:|---|---|---|
+| 1 | layered path `7→6→4→0`; `union(7,8)` in an eight-element DSU | `IndexOutOfBoundsException` | `7→6→4→0` remains byte-for-byte unchanged; the valid first path is not compressed |
+| 2 | same path; `connected(7,-1)` | `IndexOutOfBoundsException` | read-like connectivity query also performs no partial compression |
+| 3 | same path; valid `connected(7,0)` | `true` | valid call may compress `7` and its visited ancestors directly to root 0 |
+| 4 | valid duplicate `union(7,0)` after compression | `false` | no component size/count change because both representatives already match |
+
+The regression forest is deliberately deep enough to expose partial mutation:
+
+```text
+before rejected call: parent = [0,0,0,2,0,4,4,6]
+validate 7           : valid, but do not find/compress yet
+validate 8           : invalid -> throw
+after rejected call : parent = [0,0,0,2,0,4,4,6]
+```
+
+This is an API atomicity guarantee, not a DSU asymptotic requirement. Competitive-programming snippets often assume trusted indices; a reusable library must either document that assumption or validate the complete request before performing any structural optimization.
 
 ### The two lines interviewers care about
 
@@ -8647,9 +8690,9 @@ Useful contrast:
 
 ### Verification and source provenance
 
-- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2472–2518.
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`. The original G-46 card at lines 2472–2518 was already promoted; this pass compares only the Java pattern-library DSU at lines 3243–3282. Its recursive compression, union-by-size and root-only attachment are already canonical. The unchecked recursive class is not copied; comparing it with the reusable contract instead exposed and closed the partial-compression-on-invalid-second-argument gap.
 - Three earlier Markdown editions and the corroborating DOCX agree on representative forests, successful-union counting, union by size/rank, path compression, and the compression snapshot. Their compact snippets omit index validation, ownership, component-count/size contracts, deterministic traces, and independent checks, so they were not copied and no duplicate DSU guide was created.
-- Current primary/reference checks: [Take U Forward DSU lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/disjoint-set-union), [CP-Algorithms DSU](https://cp-algorithms.com/data_structures/disjoint_set_union.html), [Princeton Union-Find case study](https://algs4.cs.princeton.edu/15uf/), and [Princeton weighted quick-union with full path compression](https://algs4.cs.princeton.edu/15uf/WeightedQuickUnionPathCompressionUF.java.html).
+- Current primary/reference checks, reverified 2026-12-12: [Take U Forward DSU lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/disjoint-set-union), [CP-Algorithms DSU](https://cp-algorithms.com/data_structures/disjoint_set_union.html), [Princeton Union-Find case study](https://algs4.cs.princeton.edu/15uf/), and [Princeton weighted quick-union with full path compression](https://algs4.cs.princeton.edu/15uf/WeightedQuickUnionPathCompressionUF.java.html).
 
 [↑ Back to Index](#navigation-and-index)
 
