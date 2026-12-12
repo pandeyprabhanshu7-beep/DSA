@@ -7639,6 +7639,28 @@ Bellman-Ford replaces path enumeration with dynamic relaxation. Any finite short
 
 **Pass invariant:** after complete pass `i`, `distance[v]` is no greater than the cost of every source-to-`v` path containing at most `i` edges, and every finite label is the cost of an actual source-rooted walk. In-place scanning may discover a longer path earlier when its edges happen to be ordered favorably; that only accelerates convergence and never invalidates the guarantee.
 
+**Operational certificate:** let `q` be the number of completed main passes, including an unchanged pass that proves an early fixed point. The companion deliberately completes the final detection scan instead of stopping at its first witness. For `E` input edges:
+
+```text
+0 <= q <= V - 1
+main edge scans      = qE
+detection edge scans = E
+reachable checks + unreachable skips = scans   (for each phase)
+reachable negative-cycle flag <=> detection relaxable edges > 0
+```
+
+If early stopping occurs, the last main pass has zero relaxations. These identities distinguish a legal unreachable skip from a missing edge visit, prove that a claimed fixed point follows a whole unchanged pass, and prevent the negative-cycle check from silently drifting away from the source-reachability contract.
+
+```mermaid
+flowchart TD
+    A["Scan one directed edge"] --> B{"from reachable?"}
+    B -->|no| C["Count unreachable skip"]
+    B -->|yes| D["Check exact candidate"]
+    D --> E{"Which phase?"}
+    E -->|main and shorter| F["Relax label"]
+    E -->|detection and shorter| G["Count cycle witness"]
+```
+
 ```mermaid
 flowchart LR
     S["0 source"] -->|1| A["1"]
@@ -7664,6 +7686,16 @@ Use `0→1(4), 0→2(5), 1→2(-2), 2→3(3)` with deliberately adverse scan ord
 
 With the reverse favorable order, all four distances settle during the first pass. Correctness must not depend on that speed difference.
 
+Three compact work traces isolate the accounting contract:
+
+| Graph / edge order | `q` | Main scans | Detection checked / skipped | Detection relaxable | Result |
+|---|---:|---:|---:|---:|---|
+| adverse four-edge order above | `3` | `12=qE` | `4 / 0` | `0` | distances `[0,4,2,5]` |
+| `0→1(2)` plus unreachable cycle `2→3(-5), 3→2(1)` | `2` | `6=qE` | `1 / 2` | `0` | cycle `false` |
+| `0→1(1), 1→2(-2), 2→1(-1)` | `2` | `6=qE` | `3 / 0` | `1` | cycle `true` |
+
+The unreachable cycle's two edges are still scanned, but the infinity guard classifies them as skips; they cannot become cycle witnesses for source `0`.
+
 ### Java implementation / template
 
 ```java
@@ -7687,24 +7719,25 @@ static Result bellmanFord(int vertexCount, int[][] edges, int source) {
         if (!changed) break;
     }
 
-    boolean reachableNegativeCycle = false;
+    long detectionRelaxableEdges = 0L;
     for (int[] edge : edges) {
         int from = edge[0], to = edge[1];
         if (distance[from] == Long.MAX_VALUE) continue;
         if (Math.addExact(distance[from], (long) edge[2]) < distance[to]) {
-            reachableNegativeCycle = true;
-            break;
+            detectionRelaxableEdges++;
         }
     }
-    return new Result(distance, reachableNegativeCycle);
+    return new Result(distance, detectionRelaxableEdges > 0L);
 }
 ```
+
+The executable companion places counters before the reachability guard and around the strict-relaxation branches, retaining the complete `qE + E` certificate without cluttering the interview template above.
 
 Executable checks: [`GraphBellmanFordContracts.java`](../java/GraphBellmanFordContracts.java). For cycle extraction, predecessor handling and a second worked trace, continue to the existing [Bellman-Ford deep dive](bellman-ford-deep-dive.md) and its [matching reader](../html/bellman-ford-deep-dive.html).
 
 ### Key line to highlight
 
-`if (distance[from] == Long.MAX_VALUE) continue;` is part of the algorithm, not only an overflow guard. Removing it lets an unreachable edge manufacture a fake finite label from the infinity sentinel and can make an unreachable negative cycle appear relevant to the selected source.
+`if (distance[from] == Long.MAX_VALUE) continue;` is part of the algorithm, not only an overflow guard. Removing it lets an unreachable edge manufacture a fake finite label from the infinity sentinel and can make an unreachable negative cycle appear relevant to the selected source. Completing the detection scan changes no labels; it only counts every reachable relaxable edge so `flag == (witnesses > 0)` is directly testable.
 
 ### Correctness checklist
 
@@ -7713,6 +7746,7 @@ Executable checks: [`GraphBellmanFordContracts.java`](../java/GraphBellmanFordCo
 3. **Edge-budget induction:** assume all paths of at most `i-1` edges are covered before pass `i`. A path of at most `i` edges ends with some `u→v`; its prefix has at most `i-1` edges, so scanning that edge makes `distance[v]` no larger than the full path cost. In-place updates can only add valid earlier discoveries.
 4. **Shortest distances:** without a reachable negative cycle, a shortest route can remove every repeated nonnegative cycle and become simple, hence use at most `V-1` edges. The pass invariant therefore covers it, while achievability prevents a label from being smaller than the true optimum.
 5. **Cycle detection:** if the extra pass improves a reachable label, concatenate predecessor witnesses and the improving edge. A walk with at least `V` edges repeats a vertex; because it beats all `V-1`-edge optima, some repeated cycle has negative total weight and is reachable. Conversely, traversing any reachable negative cycle enough times must create another improvement, so the extra scan finds one.
+6. **Work partition:** every completed main pass iterates all `E` rows, and every row is either rejected by the reachability guard or checked exactly once. The read-only detection pass has the same partition. Therefore the measured scan identities above follow directly from loop ownership; a fixed-point break is valid only after a full pass records zero relaxations.
 
 ### Boundary conditions
 
@@ -7727,11 +7761,12 @@ Executable checks: [`GraphBellmanFordContracts.java`](../java/GraphBellmanFordCo
 - `long` protects totals beyond `int`, while `Math.addExact` fails loudly if a widened contract can still overflow;
 - validate source and endpoints before indexing, and keep the caller's edge rows unchanged;
 - if a reachable negative cycle exists, do not present the returned intermediate numeric labels as shortest distances;
+- count scans before the infinity guard, and count a candidate only after that guard, so skipped and checked edges form a complete disjoint partition;
 - to report affected vertices rather than one flag, seed every vertex relaxed on pass `V` and traverse forward from those seeds.
 
 ### Complexity — derive it instead of memorizing it
 
-There are at most `V-1` main passes and one detection pass. Each scans all `E` edges in constant time, so the worst-case running time is `O(VE)`. Early termination can reduce an already stable instance to `O(kE)` for `k<V`, but it does not improve the worst-case bound.
+There are at most `V-1` main passes and one detection pass. Each scans all `E` edges in constant time, so the worst-case running time is `O(VE)`. More exactly, a run completing `q` main passes performs `qE + E` edge scans; reachability determines how many scans proceed to checked addition, not whether the row was visited. Early termination can reduce an already stable instance to `O(kE)` for `k<V`, but it does not improve the worst-case bound.
 
 The distance array uses `O(V)` auxiliary space. The edge list is input rather than additional algorithm storage. Adding predecessors for route or cycle reconstruction requires another `O(V)` array.
 
@@ -7743,15 +7778,18 @@ The distance array uses `O(V)` auxiliary space. The edge list is input rather th
 
 ### Validation strategy
 
-The companion runs 20 deterministic groups covering the selected example, reachable and unreachable negative cycles, self-loops, parallel edges, zero cycles, arbitrary sources, disconnection, totals above `int`, adverse edge order, nonmutation, validation failures and a 50,000-vertex chain. It then checks 20,000 seeded small directed multigraphs, including loops and negative edges. An independent Floyd-Warshall implementation supplies the distance and reachable-cycle oracle; every trial also checks input ownership and edge-order invariance, for 80,000 randomized checks.
+The companion runs 22 deterministic groups covering the selected example, reachable and unreachable negative cycles, exact adverse-order/unreachable-cycle scan certificates, self-loops, parallel edges, zero cycles, arbitrary sources, disconnection, totals above `int`, adverse edge order, nonmutation, validation failures and a 50,000-vertex chain. It then checks 20,000 seeded small directed multigraphs, including loops and negative edges. An independent Floyd-Warshall implementation supplies the distance and reachable-cycle oracle; every trial also checks input ownership, edge-order invariance, pass caps, fixed-point evidence, exact main/detection scan counts, reachability partitions and witness/flag equivalence, for 200,000 randomized checks.
 
 ### Source consolidation and current primary references
 
-The selected corrected v3 source supplies the two core examples and correctly limits cycle detection to cycles reachable from the chosen source. Three older accessible Markdown editions and the corroborating DOCX contain the useful `V-1`-passes/extra-scan invariant, negative-edge diagram, infinity guard and `O(VE)` analysis. Those ideas were retained, but their compact unchecked-addition snippet was not copied. The exact reusable contract, checked `long` arithmetic, immutable result/input boundaries, independent Floyd-Warshall oracle and randomized order checks are repository additions. The separate canonical Bellman-Ford deep dive remains linked instead of being duplicated.
+The selected corrected v3 source supplies the two core examples and correctly limits cycle detection to cycles reachable from the chosen source. Its Java pattern-library loop at exact lines 3398–3430, source SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3` and section SHA-256 `9b469a9ec959d2c25b73f3bca92937cca9212148fcd099ba3b8488a38a7eb3d9`, agrees with the whole-pass fixed-point stop and guarded extra scan. It was not copied over the validated checked-long core; its loop ownership instead contributes the exact main/detection scan and reachability-partition certificate above. Three older accessible Markdown editions and the corroborating DOCX contain the useful `V-1`-passes/extra-scan invariant, negative-edge diagram, infinity guard and `O(VE)` analysis. Those ideas were retained, but their compact unchecked-addition snippet was not copied. The exact reusable contract, checked `long` arithmetic, immutable result/input boundaries, independent Floyd-Warshall oracle and randomized order checks are repository additions. The separate canonical Bellman-Ford deep dive remains linked instead of being duplicated.
 
 - [GeeksforGeeks practice — Bellman Ford](https://www.geeksforgeeks.org/problems/distance-from-the-source-bellman-ford-algorithm/0) — current directed edge-list judge contract, source input, unreachable sentinel and negative-cycle output wrapper.
+- [NIST Dictionary of Algorithms and Data Structures — Bellman-Ford](https://xlinux.nist.gov/dads/HTML/bellmanford.html) — `V-1` full relaxation passes, one additional edge check and `O(VE)` complexity.
 - [Algorithms for Competitive Programming — Bellman-Ford](https://cp-algorithms.com/graph/bellman_ford.html) — relaxation proof, early stopping and the explicit reachable-negative-cycle criterion after one extra phase.
 - [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
+
+The current GeeksforGeeks judge contract, NIST Bellman-Ford definition and Oracle Java 21 `Math.addExact` behavior were reverified on 2026-12-12 before this pattern-loop certificate was promoted.
 
 ### Interview follow-ups and variations
 

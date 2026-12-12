@@ -16,47 +16,100 @@ public final class GraphBellmanFordContracts {
         }
     }
 
+    private record Run(
+            Result result,
+            int completedMainPasses,
+            long mainEdgeScans,
+            long mainReachableChecks,
+            long mainUnreachableSkips,
+            long mainRelaxations,
+            long lastMainPassRelaxations,
+            long detectionEdgeScans,
+            long detectionReachableChecks,
+            long detectionUnreachableSkips,
+            long detectionRelaxableEdges,
+            boolean stoppedAtFixedPoint) {}
+
     private GraphBellmanFordContracts() {}
 
     public static Result bellmanFord(int vertexCount, int[][] edges, int source) {
+        return run(vertexCount, edges, source).result();
+    }
+
+    /** Runs the checked core and retains the exact full-pass scan certificate. */
+    private static Run run(int vertexCount, int[][] edges, int source) {
         validate(vertexCount, edges, source);
         long[] distance = new long[vertexCount];
         Arrays.fill(distance, UNREACHABLE);
         distance[source] = 0L;
 
+        int completedMainPasses = 0;
+        long mainEdgeScans = 0L;
+        long mainReachableChecks = 0L;
+        long mainUnreachableSkips = 0L;
+        long mainRelaxations = 0L;
+        long lastMainPassRelaxations = 0L;
+        boolean stoppedAtFixedPoint = false;
+
         for (int pass = 1; pass < vertexCount; pass++) {
             boolean changed = false;
+            long passRelaxations = 0L;
             for (int[] edge : edges) {
+                mainEdgeScans++;
                 int from = edge[0];
                 int to = edge[1];
                 if (distance[from] == UNREACHABLE) {
+                    mainUnreachableSkips++;
                     continue;
                 }
+                mainReachableChecks++;
                 long candidate = Math.addExact(distance[from], (long) edge[2]);
                 if (candidate < distance[to]) {
                     distance[to] = candidate;
                     changed = true;
+                    passRelaxations++;
+                    mainRelaxations++;
                 }
             }
+            completedMainPasses++;
+            lastMainPassRelaxations = passRelaxations;
             if (!changed) {
+                stoppedAtFixedPoint = true;
                 break;
             }
         }
 
-        boolean hasReachableNegativeCycle = false;
+        long detectionEdgeScans = 0L;
+        long detectionReachableChecks = 0L;
+        long detectionUnreachableSkips = 0L;
+        long detectionRelaxableEdges = 0L;
         for (int[] edge : edges) {
+            detectionEdgeScans++;
             int from = edge[0];
             int to = edge[1];
             if (distance[from] == UNREACHABLE) {
+                detectionUnreachableSkips++;
                 continue;
             }
+            detectionReachableChecks++;
             long candidate = Math.addExact(distance[from], (long) edge[2]);
             if (candidate < distance[to]) {
-                hasReachableNegativeCycle = true;
-                break;
+                detectionRelaxableEdges++;
             }
         }
-        return new Result(distance, hasReachableNegativeCycle);
+        return new Run(
+                new Result(distance, detectionRelaxableEdges > 0L),
+                completedMainPasses,
+                mainEdgeScans,
+                mainReachableChecks,
+                mainUnreachableSkips,
+                mainRelaxations,
+                lastMainPassRelaxations,
+                detectionEdgeScans,
+                detectionReachableChecks,
+                detectionUnreachableSkips,
+                detectionRelaxableEdges,
+                stoppedAtFixedPoint);
     }
 
     private static void validate(int vertexCount, int[][] edges, int source) {
@@ -185,6 +238,12 @@ public final class GraphBellmanFordContracts {
         }
     }
 
+    private static void expectEquals(String label, long expected, long actual) {
+        if (expected != actual) {
+            throw new AssertionError(label + ": expected " + expected + " but got " + actual);
+        }
+    }
+
     private static void deterministicChecks() {
         int groups = 0;
         expectResult("selected example", new long[]{0, 1, -1}, false,
@@ -233,6 +292,26 @@ public final class GraphBellmanFordContracts {
                 bellmanFord(4, adverse, 0));
         groups++;
 
+        Run adverseRun = run(4, adverse, 0);
+        expectEquals("adverse completed passes", 3L, adverseRun.completedMainPasses());
+        expectEquals("adverse main scans", 12L, adverseRun.mainEdgeScans());
+        expectEquals("adverse detection scans", 4L, adverseRun.detectionEdgeScans());
+        expectEquals("adverse relaxable detection edges", 0L,
+                adverseRun.detectionRelaxableEdges());
+        groups++;
+
+        Run unreachableCycleRun = run(4,
+                new int[][]{{0, 1, 2}, {2, 3, -5}, {3, 2, 1}}, 0);
+        expectEquals("unreachable-cycle detection scans", 3L,
+                unreachableCycleRun.detectionEdgeScans());
+        expectEquals("unreachable-cycle reachable checks", 1L,
+                unreachableCycleRun.detectionReachableChecks());
+        expectEquals("unreachable-cycle skips", 2L,
+                unreachableCycleRun.detectionUnreachableSkips());
+        expectEquals("unreachable-cycle relaxable edges", 0L,
+                unreachableCycleRun.detectionRelaxableEdges());
+        groups++;
+
         int[][] original = deepCopy(adverse);
         bellmanFord(4, adverse, 0);
         expectTrue("input ownership", Arrays.deepEquals(original, adverse));
@@ -267,8 +346,8 @@ public final class GraphBellmanFordContracts {
         expectThrows("bad to", () -> bellmanFord(2, new int[][]{{0, 2, 3}}, 0));
         groups++;
 
-        if (groups != 20) {
-            throw new AssertionError("expected 20 deterministic groups, got " + groups);
+        if (groups != 22) {
+            throw new AssertionError("expected 22 deterministic groups, got " + groups);
         }
     }
 
@@ -282,7 +361,8 @@ public final class GraphBellmanFordContracts {
             int[][] snapshot = deepCopy(edges);
 
             Result expected = floydWarshallOracle(vertexCount, edges, source);
-            Result actual = bellmanFord(vertexCount, edges, source);
+            Run run = run(vertexCount, edges, source);
+            Result actual = run.result();
             expectTrue("random cycle flag " + trial,
                     expected.hasReachableNegativeCycle() == actual.hasReachableNegativeCycle());
             if (!expected.hasReachableNegativeCycle()) {
@@ -296,15 +376,32 @@ public final class GraphBellmanFordContracts {
                     actual.hasReachableNegativeCycle() == reordered.hasReachableNegativeCycle()
                             && (actual.hasReachableNegativeCycle()
                             || Arrays.equals(actual.distances(), reordered.distances())));
+
+            expectTrue("random main scan accounting " + trial,
+                    run.mainEdgeScans() == (long) run.completedMainPasses() * edges.length);
+            expectTrue("random main scan partition " + trial,
+                    run.mainEdgeScans()
+                            == run.mainReachableChecks() + run.mainUnreachableSkips());
+            expectTrue("random detection scan accounting " + trial,
+                    run.detectionEdgeScans() == edges.length);
+            expectTrue("random detection scan partition " + trial,
+                    run.detectionEdgeScans()
+                            == run.detectionReachableChecks() + run.detectionUnreachableSkips());
+            expectTrue("random cycle certificate " + trial,
+                    actual.hasReachableNegativeCycle() == (run.detectionRelaxableEdges() > 0L));
+            expectTrue("random pass cap/fixed point " + trial,
+                    run.completedMainPasses() <= vertexCount - 1
+                            && (!run.stoppedAtFixedPoint()
+                            || run.lastMainPassRelaxations() == 0L));
         }
         System.out.println("Randomized checks: " + trials
-                + " graphs / 80,000 oracle, distance, ownership and edge-order checks");
+                + " graphs / 200,000 oracle, ownership, order and scan-certificate checks");
     }
 
     public static void main(String[] args) {
         deterministicChecks();
         randomizedChecks();
-        System.out.println("PASS GraphBellmanFordContracts — 20 deterministic groups, "
-                + "50,000-vertex chain and 80,000 randomized checks");
+        System.out.println("PASS GraphBellmanFordContracts — 22 deterministic groups, "
+                + "50,000-vertex chain and 200,000 randomized checks");
     }
 }
