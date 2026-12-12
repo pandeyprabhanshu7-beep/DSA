@@ -5873,7 +5873,7 @@ The selected G-31 source explicitly requires BFS distances/parents plus DFS back
 
 **Problem.** Given a weighted directed or undirected graph, a source `s`, and **non-negative edge weights**, compute the minimum total weight from `s` to every vertex. A vertex that cannot be reached keeps an infinity sentinel (or is converted to `-1` if the platform requires it).
 
-**Repository contract.** Vertices are exactly `0..vertexCount-1`; each edge row is `[from,to,weight]`; parallel edges, self-loops and zero weights are legal; `undirected=true` adds the reverse direction; the source and every endpoint must be in range; weights must be non-negative; the edge table is read-only. Results use `long`, reserve `Long.MAX_VALUE` for unreachable vertices and fail with `ArithmeticException` if a reachable sum overflows or equals that reserved sentinel. A judge with bounded `int` weights can use a smaller documented INF, but must not silently wrap a path sum.
+**Repository contract.** Vertices are exactly `0..vertexCount-1`; each edge row is `[from,to,weight]`; parallel edges, self-loops and zero weights are legal; `undirected=true` adds the reverse direction; the source and every endpoint must be in range; weights must be non-negative; the edge table is read-only. A second entry point accepts a caller-owned `List<List<Edge>>`, validates every row and edge, snapshots the rows, and delegates to the same heap core. Results use `long`, reserve `Long.MAX_VALUE` for unreachable vertices and fail with `ArithmeticException` if a reachable sum overflows or equals that reserved sentinel. A judge with bounded `int` weights can use a smaller documented INF, but must not silently wrap a path sum.
 
 Before coding, write:
 
@@ -5885,7 +5885,7 @@ STATE     = (best-known distance, vertex)
 GOAL      = minimum source-to-vertex total cost
 ```
 
-**Verified source note (refreshed 2026-12-11).** The selected G-32 source identifies the priority-queue variant, the non-negative-weight gate, relaxation and the standard heap bound. Its supplemental dry run at lines 3059–3061 is the same stale-entry boundary already taught by Example 1 and the larger trace below, so it is not added as a redundant fifth example. Instead, its exact three-edge graph is retained as an executable operational certificate. Take U Forward's current lesson and practice statement independently confirm the min-heap, stale-entry and unreachable-output behavior. The older Graph editions add the useful “heap entries are routes, not unique vertices” warning, but their `int` snippets are not copied because they omit reusable validation and checked `long` arithmetic. The exact ownership/overflow contract, four-case test matrix, full trace, proof and executable oracle below are repository additions.
+**Verified source note (refreshed 2026-12-12).** The selected G-32 source identifies the priority-queue variant, the non-negative-weight gate, relaxation and the standard heap bound. Its supplemental dry run at lines 3059–3061 is the same stale-entry boundary already taught by Example 1 and the larger trace below, so it is not added as a redundant fifth example. Instead, its exact three-edge graph is retained as an executable operational certificate. The later explicit-heap pattern at lines 3209–3241 repeats that same state/stale/update loop but contributes a useful `List<List<Edge>>` calling shape. The canonical card retains only that nonduplicate adapter and routes it into the already stronger checked heap core. Take U Forward's current lesson and practice statement independently confirm the min-heap, stale-entry and unreachable-output behavior. The older Graph editions add the useful “heap entries are routes, not unique vertices” warning, but their `int` snippets are not copied because they omit reusable validation and checked `long` arithmetic. The exact ownership/overflow contract, four-case test matrix, full trace, proof and executable oracle below are repository additions.
 
 ### Four requirement-clarifying examples
 
@@ -6091,7 +6091,37 @@ final class DijkstraGuide {
 
 Executable checks: [`GraphDijkstraPriorityQueueContracts.java`](../java/GraphDijkstraPriorityQueueContracts.java)
 
-The executable companion compares the heap result with independent repeated edge relaxation, checks input nonmutation and edge-order invariance, applies a positive-weight scaling metamorphic property, and verifies the operational stale-skip certificate. Its fail-closed overflow policy is intentionally stronger than the bounded judge snippets in the source editions.
+#### Adjacency-list adapter without a second Dijkstra
+
+The selected pattern-library snippet receives `List<List<Edge>>` directly. That shape is useful when a caller has already built the graph, but copying its complete loop would create two Dijkstra implementations that could drift. The companion therefore validates and snapshots the caller-owned rows, then calls the same private heap core as the edge-table overload:
+
+```java
+static long[] shortestPaths(List<List<Edge>> graph, int source) {
+    return runAdjacency(validatedAdjacencyCopy(graph, source), source).distance();
+}
+```
+
+The adapter's boundary is exact:
+
+| # | Adjacency input | Outcome | Contract exposed |
+|---:|---|---|---|
+| 1 | `0:[(1,10),(2,1)]`, `2:[(1,1)]`, source 0 | `[0,2,1]` | preserves the selected source's useful calling shape and stale-entry fixture |
+| 2 | parallel `0→1(9), 0→1(2)`, self-loop `1→1(0)`, `1→2(3)`, isolated 3 | `[0,2,5,INF]` | legal multigraph structure is retained; row order is not semantic |
+| 3 | a null row, null edge, or destination outside `0..V-1` | reject before the heap runs | malformed ownership boundaries do not become late indexing failures |
+| 4 | any negative weight | reject before the heap runs | an adapter cannot weaken Dijkstra's non-negative-weight proof obligation |
+
+```mermaid
+flowchart TD
+    A[edge table] --> V[validate and build]
+    B[caller adjacency] --> S[validate and snapshot]
+    V --> H[one checked heap core]
+    S --> H
+    H --> D[distance array]
+```
+
+Snapshotting is deliberate: neither the outer list nor any row is modified, and the core sees a stable private representation. `Edge` is an immutable record, so copying row membership is sufficient. This is a read-only ownership guarantee, not a promise to support concurrent mutation while the snapshot itself is being created.
+
+The executable companion compares both entry points with independent repeated edge relaxation, checks input nonmutation and edge-order invariance, applies a positive-weight scaling metamorphic property, and verifies the operational stale-skip certificate. Its fail-closed overflow policy is intentionally stronger than the bounded judge snippets in the source editions.
 
 ### Why Dijkstra is correct
 
@@ -6129,9 +6159,9 @@ This is not recursive memoization, but `dist[]` is reusable solved-state knowled
 
 ### Source consolidation and current primary references
 
-Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`. The original G-32 card at source lines 1750–1800 was already promoted; this pass reconciles only the supplemental stale-entry dry run at lines 3059–3061 into the same canonical card. The exact fixture, counter instrumentation and operational laws are repository additions.
+Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`. The original G-32 card at source lines 1750–1800 and supplemental stale-entry dry run at lines 3059–3061 were already promoted. This pass compares only the explicit-heap pattern at lines 3209–3241: its state record, stale check and update-before-enqueue rule were already canonical, so only its adjacency-list calling shape is retained as a validated adapter. The immutable snapshot, shared-core structure, exact fixture, counter instrumentation and operational laws are repository additions.
 
-The companion now runs 21 deterministic groups plus 20,000 seeded graphs and 100,000 independent distance-oracle, nonmutation, operational-certificate, edge-order and positive-scaling checks.
+The companion now runs 33 deterministic groups plus 20,000 seeded graphs and 120,000 independent distance-oracle, edge-table nonmutation, adjacency-adapter parity/nonmutation, operational-certificate, edge-order and positive-scaling checks.
 
 - [Take U Forward — Dijkstra's Algorithm](https://takeuforward.org/blogs/data-structure-and-algorithm/dijkstras-algorithm) — current baseline/heap comparison, stale-entry rule, Java implementation and complexity.
 - [Take U Forward practice — Dijkstra's algorithm](https://takeuforward.org/practice/dsa/dijkstra%27s-algorithm?tab=editorial) — exact undirected edge-table statement, constraints, samples and unreachable convention.
