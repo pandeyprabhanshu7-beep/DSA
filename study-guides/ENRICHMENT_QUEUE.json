@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-12T13:37:53-05:00",
+      "last_read_at": "2026-12-12T17:37:54-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3430 are promoted. Compare Floyd-Warshall lines 3432-3451 next; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3451 are promoted. Compare Online Number of Islands with DSU lines 3453-3486 next; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-12T13:37:53-05:00",
+      "last_processed_at": "2026-12-12T17:37:54-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -519,17 +519,18 @@
         "Java pattern-library Bridge low-link loop — source lines 3309-3335; retained as exact adjacency-transition accounting over canonical G-55's stack-safe iterative edge-ID core; the recursive duplicate was not copied",
         "Java pattern-library Cheapest-flights edge-budget loop — source lines 3337-3361; retained as a non-negative n-1 useful-layer cap, whole-layer fixed-point stop and exact qE scan certificate over canonical G-38; the unchecked fixed-round duplicate was not copied",
         "Java pattern-library Count-shortest-paths Dijkstra loop — source lines 3363-3396; retained as exact useful/stale heap-removal and 2E adjacency-scan certificates over canonical G-40; the unchecked compact duplicate was not copied",
-        "Java pattern-library Bellman-Ford loop — source lines 3398-3430; retained as exact qE+E main/detection scan and reachability-partition certificates over canonical G-41; the unchecked compact duplicate was not copied"
+        "Java pattern-library Bellman-Ford loop — source lines 3398-3430; retained as exact qE+E main/detection scan and reachability-partition certificates over canonical G-41; the unchecked compact duplicate was not copied",
+        "Java pattern-library Floyd-Warshall loop — source lines 3432-3451; retained as an exact V^3 transition partition and phase-relaxation certificate over canonical G-42; the unchecked finite-sentinel duplicate was not copied"
       ],
-      "last_successful_commit": "b08d0a8e89ecf00a37a434a125aa17f1c290a8a2",
-      "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Bellman-Ford pattern was bounded to lines 3398-3430 (section SHA-256 9b469a9ec959d2c25b73f3bca92937cca9212148fcd099ba3b8488a38a7eb3d9). Its guarded relaxation and whole-pass fixed-point stop were already canonical; the unchecked compact duplicate was not copied, while the comparison added exact qE+E main/detection scan and reachability-partition certificates. GraphBellmanFordContracts passed 22 deterministic groups, a 50,000-vertex chain and 20,000 seeded graphs with 200,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 706,776-byte Markdown at SHA-256 201786a798ad5040182ca16301395f8c6155188e6d9c043f361e072629f38eb0 with 56 anchors, 336 fences, sixty-five Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is e39233383a342939ba245afb14f785d75bc5952431817c49c3a4fed5a5b8aa48. Content commit b08d0a8e89ecf00a37a434a125aa17f1c290a8a2. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Floyd-Warshall loop at selected source lines 3432-3451 against canonical G-42; retain only a nonduplicate improvement.",
+      "last_successful_commit": "5f4db8765c3a0519c9017edbc919f14302a84c8f",
+      "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Floyd-Warshall pattern was bounded to lines 3432-3451 (section SHA-256 f75d2b79465a3602273b11d1d72ce09932d8bd1ad956330925a16bd6d8e0fd19). Its loop order and guarded recurrence were already canonical; the unchecked finite-sentinel duplicate was not copied, while the comparison added an exact V^3 transition partition and per-phase relaxation certificate. GraphFloydWarshallContracts passed 21 deterministic groups, a 280-vertex dense run and 20,000 seeded matrices with 80,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 708,847-byte Markdown at SHA-256 60d198bf92d32e69a2d3bab14c8a32c96f788207ecbcc04b590da72bbd7db6e1 with 56 anchors, 336 fences, sixty-five Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is 94e29a346d47c37c317971f3a678454cdd534fea227956be6cc3803a4b632e71. Content commit 5f4db8765c3a0519c9017edbc919f14302a84c8f. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Online Number of Islands with DSU loop at selected source lines 3453-3486 against canonical G-51; retain only a nonduplicate improvement.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "201786a798ad5040182ca16301395f8c6155188e6d9c043f361e072629f38eb0"
+        "canonical_markdown_sha256_after": "60d198bf92d32e69a2d3bab14c8a32c96f788207ecbcc04b590da72bbd7db6e1"
       }
     },
     {
@@ -1260,7 +1261,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Floyd-Warshall loop at selected source lines 3432-3451 against canonical G-42; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
+    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Online Number of Islands with DSU loop at selected source lines 3453-3486 against canonical G-51; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1560,14 +1561,15 @@
     "Graph Java pattern-library Bridge low-link loop: source lines 3309-3335 retained as exact adjacency-transition accounting over canonical G-55's stack-safe iterative edge-ID core; the recursive duplicate was not copied",
     "Graph Java pattern-library Cheapest-flights edge-budget loop: source lines 3337-3361 retained as a non-negative n-1 useful-layer cap, whole-layer fixed-point stop and exact qE scan certificate over canonical G-38; the unchecked fixed-round duplicate was not copied",
     "Graph Java pattern-library Count-shortest-paths Dijkstra loop: source lines 3363-3396 retained as exact useful/stale heap-removal and 2E adjacency-scan certificates over canonical G-40; the unchecked compact duplicate was not copied",
-    "Graph Java pattern-library Bellman-Ford loop: source lines 3398-3430 retained as exact qE+E main/detection scan and reachability-partition certificates over canonical G-41; the unchecked compact duplicate was not copied"
+    "Graph Java pattern-library Bellman-Ford loop: source lines 3398-3430 retained as exact qE+E main/detection scan and reachability-partition certificates over canonical G-41; the unchecked compact duplicate was not copied",
+    "Graph Java pattern-library Floyd-Warshall loop: source lines 3432-3451 retained as an exact V^3 transition partition and per-phase relaxation certificate over canonical G-42; the unchecked finite-sentinel duplicate was not copied"
     ],
-    "processed_section": "Graph Java pattern-library Bellman-Ford loop at selected source lines 3398-3430 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3430",
-    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Bellman-Ford pattern was bounded to lines 3398-3430 (section SHA-256 9b469a9ec959d2c25b73f3bca92937cca9212148fcd099ba3b8488a38a7eb3d9). Its guarded relaxation and whole-pass fixed-point stop were already canonical; the unchecked compact duplicate was not copied, while the comparison added exact qE+E main/detection scan and reachability-partition certificates. GraphBellmanFordContracts passed 22 deterministic groups, a 50,000-vertex chain and 20,000 seeded graphs with 200,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 706,776-byte Markdown at SHA-256 201786a798ad5040182ca16301395f8c6155188e6d9c043f361e072629f38eb0 with 56 anchors, 336 fences, sixty-five Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is e39233383a342939ba245afb14f785d75bc5952431817c49c3a4fed5a5b8aa48. Content commit b08d0a8e89ecf00a37a434a125aa17f1c290a8a2. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+    "processed_section": "Graph Java pattern-library Floyd-Warshall loop at selected source lines 3432-3451 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3451",
+    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Floyd-Warshall pattern was bounded to lines 3432-3451 (section SHA-256 f75d2b79465a3602273b11d1d72ce09932d8bd1ad956330925a16bd6d8e0fd19). Its loop order and guarded recurrence were already canonical; the unchecked finite-sentinel duplicate was not copied, while the comparison added an exact V^3 transition partition and per-phase relaxation certificate. GraphFloydWarshallContracts passed 21 deterministic groups, a 280-vertex dense run and 20,000 seeded matrices with 80,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 708,847-byte Markdown at SHA-256 60d198bf92d32e69a2d3bab14c8a32c96f788207ecbcc04b590da72bbd7db6e1 with 56 anchors, 336 fences, sixty-five Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is 94e29a346d47c37c317971f3a678454cdd534fea227956be6cc3803a4b632e71. Content commit 5f4db8765c3a0519c9017edbc919f14302a84c8f. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
     "estimated_next_tokens": 4500,
-    "estimate_method": "Heuristic reserve for one bounded Graph Floyd-Warshall comparison or fair-domain alternative; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "b08d0a8e89ecf00a37a434a125aa17f1c290a8a2",
-    "last_processed_at": "2026-12-12T13:37:53-05:00",
-    "next_batch_decision": "The Graph Java pattern-library Bellman-Ford loop at source lines 3398-3430 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, the Floyd-Warshall loop at source lines 3432-3451 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
+    "estimate_method": "Heuristic reserve for one bounded Graph Online Number of Islands with DSU comparison or fair-domain alternative; no reliable account-quota telemetry was exposed.",
+    "last_successful_commit": "5f4db8765c3a0519c9017edbc919f14302a84c8f",
+    "last_processed_at": "2026-12-12T17:37:54-05:00",
+    "next_batch_decision": "The Graph Java pattern-library Floyd-Warshall loop at source lines 3432-3451 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, the Online Number of Islands with DSU loop at source lines 3453-3486 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
   }
 }
