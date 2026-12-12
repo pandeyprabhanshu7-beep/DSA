@@ -10478,7 +10478,39 @@ assert Arrays.equals(certificate.discovery(), new int[]{0, 1, 2, 3});
 assert Arrays.equals(certificate.low(), new int[]{0, 0, 0, 3});
 ```
 
-Two seeded operational laws now run beside the edge-deletion oracle: discovery times must be a permutation of `0..V-1`, and every final value must satisfy `0 <= low[v] <= tin[v]`. These laws do not replace the deletion oracle; they catch broken timer assignment or a low-link update that moves forward in DFS time even when the final bridge set happens to match.
+Two seeded operational laws run beside the edge-deletion oracle: discovery times must be a permutation of `0..V-1`, and every final value must satisfy `0 <= low[v] <= tin[v]`. These laws do not replace the deletion oracle; they catch broken timer assignment or a low-link update that moves forward in DFS time even when the final bridge set happens to match.
+
+### Exact loop-transition accounting
+
+The selected pattern-library loop makes one useful executable certificate visible: each stored adjacency entry must take **exactly one** of three branches. For `E` undirected edge occurrences and `C` DFS roots/components:
+
+| Transition | Exact count | Why |
+|---|---:|---|
+| adjacency entries scanned | `2E` | every occurrence is stored at both endpoints; a self-loop is also stored twice |
+| undiscovered-neighbor descents | `V-C` | a DFS forest on `V` vertices with `C` roots has `V-C` tree edges |
+| exact parent-edge skips | `V-C` | each tree edge is skipped once from its child endpoint |
+| visited non-parent entries | `2E-2(V-C)` | every remaining adjacency entry takes the `tin[neighbor]` update |
+
+```mermaid
+flowchart TD
+    A[Read one adjacency entry] --> B{Exact parent edge ID?}
+    B -->|yes| C[Count one parent skip]
+    B -->|no| D{Neighbor undiscovered?}
+    D -->|yes| E[Count one tree descent]
+    D -->|no| F[Count one visited-entry update]
+```
+
+For the four-vertex source certificate, `V=4`, `E=4`, `C=1`: the traversal performs eight scans, three descents, three parent skips and two visited-entry updates. A second adversarial certificate uses two parallel `0-1` occurrences, self-loop `2-2`, and isolated vertex `3`. It has `V=4`, `E=3`, `C=3`, so the exact counts are six scans, one descent, one parent skip and four visited entries. Those four entries are the two directions of the extra parallel occurrence plus both stored directions of the self-loop.
+
+```java
+assert analysis.adjacencyScans() == 2 * edgeCount;
+assert analysis.treeEdges() == vertexCount - analysis.roots();
+assert analysis.parentSkips() == analysis.treeEdges();
+assert analysis.visitedEntries()
+        == 2 * edgeCount - 2 * analysis.treeEdges();
+```
+
+This accounting catches a parent-**vertex** skip that accidentally discards every parallel occurrence, an adjacency iterator that stops early, and a self-loop stored only once. It certifies the mechanics of the low-link loop; the independent edge-deletion oracle still certifies the bridge answer.
 
 ### Java implementation — iterative and edge-ID safe
 
@@ -10571,6 +10603,7 @@ These lines handle three different relationships. Skipping by parent vertex lose
 3. **Bridge sufficiency:** if `low[v] > tin[u]`, no vertex in `v`'s subtree has an alternate edge to `u` or an ancestor. The tree edge `u-v` is its only connection to the earlier DFS tree, so deleting it increases component count.
 4. **Bridge necessity:** if `low[v] <= tin[u]`, a non-parent route from the subtree reaches `u` or above. Combining that route with DFS-tree paths preserves connectivity after deleting `u-v`, so the edge is not a bridge.
 5. **Coverage:** the outer loop starts a tree in every component; each vertex is discovered once and each edge occurrence is examined from both endpoints. Every bridge is a DFS-tree edge and is tested exactly when its child finishes.
+6. **Transition partition:** every one of the `2E` adjacency entries is classified once as a tree descent, its matching child-side parent skip, or a visited non-parent entry. A forest has `V-C` tree edges, proving the exact counts above and exposing missing/duplicated edge handling.
 
 ### Complexity, boundaries, and reuse
 
@@ -10594,6 +10627,7 @@ This is not classical memoization: every DFS subtree is solved once. `tin[]` is 
 
 - Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2929–2979.
 - Supplemental selected-source dry run: exact lines 3063–3065. The source labels this concept G-51, while the canonical problem spine labels Bridges G-55 and already uses G-51 for Number of Islands II; conceptual identity therefore maps the supplement here instead of creating a conflicting duplicate card.
+- Selected Java pattern-library bridge loop: exact lines 3309–3335. Its edge-ID parent skip, `tin` update for visited neighbors and strict bridge test agree with the canonical implementation. The recursive snippet was not copied over the stack-safe iterative core; its branch structure was retained as the exact transition-accounting certificate above.
 - Three earlier accessible Graph Markdown editions were compared. They contain a genuine bridge card and useful low-link/strict-inequality explanation, but their compact recursive snippets skip a parent vertex and therefore contradict their own parallel-edge warning. That code was not copied. The iterative frame machine, deterministic generalized contract, four adversarial examples and executable deletion oracle are repository additions.
 - [LeetCode 1192 — Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) — current connected-simple-network contract and `10^5` limits.
 - [Take U Forward practice — Bridges in graph](https://takeuforward.org/practice/dsa/bridges-in-graph) — current practice constraints and selected lesson identity.
@@ -10601,7 +10635,7 @@ This is not classical memoization: every DFS subtree is solved once. `tin[]` is 
 - [CP-Algorithms — Finding bridges in `O(N+M)`](https://cp-algorithms.com/graph/bridge-searching.html) — low-link definition, strict bridge theorem, disconnected outer loop and parallel-edge warning.
 - [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) and [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — LIFO `push`/`pop` semantics and the resizable-array implementation used by the explicit DFS frame stack.
 
-The Take U Forward article/practice contract, CP-Algorithms theorem and Oracle Java 21 `Deque`/`ArrayDeque` stack operations were reverified on 2026-12-11 before this supplemental certificate was promoted.
+The Take U Forward article/practice contract, CP-Algorithms theorem and Oracle Java 21 `Deque`/`ArrayDeque` stack operations were reverified on 2026-12-12 before this pattern-loop certificate was promoted.
 
 ### Interview follow-ups and variations
 

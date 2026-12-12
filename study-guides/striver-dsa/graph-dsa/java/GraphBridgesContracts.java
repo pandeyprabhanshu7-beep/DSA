@@ -12,7 +12,9 @@ public final class GraphBridgesContracts {
 
     public record Pair(int first, int second) {}
     private record Edge(int to, int id) {}
-    private record Analysis(List<Pair> bridges, int[] discovery, int[] low) {}
+    private record Analysis(List<Pair> bridges, int[] discovery, int[] low,
+            int roots, int adjacencyScans, int treeEdges, int parentSkips,
+            int visitedEntries) {}
 
     private static final class Frame {
         private final int vertex;
@@ -46,11 +48,17 @@ public final class GraphBridgesContracts {
         int[] low = new int[vertexCount];
         Arrays.fill(discovery, -1);
         int timer = 0;
+        int roots = 0;
+        int adjacencyScans = 0;
+        int treeEdges = 0;
+        int parentSkips = 0;
+        int visitedEntries = 0;
         List<Pair> bridges = new ArrayList<>();
         Deque<Frame> stack = new ArrayDeque<>();
 
         for (int start = 0; start < vertexCount; start++) {
             if (discovery[start] != -1) continue;
+            roots++;
             discovery[start] = low[start] = timer++;
             stack.push(new Frame(start, -1, -1));
 
@@ -59,13 +67,19 @@ public final class GraphBridgesContracts {
                 List<Edge> neighbors = graph.get(frame.vertex);
                 if (frame.nextIndex < neighbors.size()) {
                     Edge edge = neighbors.get(frame.nextIndex++);
-                    if (edge.id() == frame.parentEdge) continue;
+                    adjacencyScans++;
+                    if (edge.id() == frame.parentEdge) {
+                        parentSkips++;
+                        continue;
+                    }
 
                     int next = edge.to();
                     if (discovery[next] == -1) {
+                        treeEdges++;
                         discovery[next] = low[next] = timer++;
                         stack.push(new Frame(next, frame.vertex, edge.id()));
                     } else {
+                        visitedEntries++;
                         low[frame.vertex] = Math.min(low[frame.vertex], discovery[next]);
                     }
                     continue;
@@ -82,7 +96,8 @@ public final class GraphBridgesContracts {
         }
 
         bridges.sort(Comparator.comparingInt(Pair::first).thenComparingInt(Pair::second));
-        return new Analysis(List.copyOf(bridges), discovery, low);
+        return new Analysis(List.copyOf(bridges), discovery, low, roots, adjacencyScans,
+                treeEdges, parentSkips, visitedEntries);
     }
 
     private static Pair normalized(int first, int second) {
@@ -231,6 +246,20 @@ public final class GraphBridgesContracts {
         return List.copyOf(result);
     }
 
+    private static void checkTransitionAccounting(
+            String label, Analysis analysis, int vertexCount, int edgeCount) {
+        int expectedTreeEdges = vertexCount - analysis.roots();
+        int expectedVisitedEntries = 2 * edgeCount - 2 * expectedTreeEdges;
+        if (analysis.adjacencyScans() != 2 * edgeCount
+                || analysis.treeEdges() != expectedTreeEdges
+                || analysis.parentSkips() != expectedTreeEdges
+                || analysis.visitedEntries() != expectedVisitedEntries
+                || analysis.treeEdges() + analysis.parentSkips() + analysis.visitedEntries()
+                        != analysis.adjacencyScans()) {
+            throw new AssertionError(label + " transition accounting: " + analysis);
+        }
+    }
+
     private static void deterministicChecks() {
         int groups = 0;
         expectEquals("triangle tail", pairs(1, 3), findBridges(4,
@@ -257,6 +286,14 @@ public final class GraphBridgesContracts {
                 || !Arrays.equals(sourceCertificate.low(), new int[]{0, 0, 0, 3})) {
             throw new AssertionError("supplemental source low-link certificate");
         }
+        checkTransitionAccounting("supplemental source", sourceCertificate, 4, 4);
+        groups++;
+
+        Analysis occurrenceAccounting = analyze(4,
+                new int[][]{{0, 1}, {0, 1}, {2, 2}});
+        expectEquals("parallel/self-loop accounting bridges", List.of(),
+                occurrenceAccounting.bridges());
+        checkTransitionAccounting("parallel/self-loop", occurrenceAccounting, 4, 3);
         groups++;
 
         expectThrows("zero vertices", () -> findBridges(0, new int[][]{})); groups++;
@@ -281,7 +318,7 @@ public final class GraphBridgesContracts {
         if (!Arrays.deepEquals(snapshot, readOnly)) throw new AssertionError("read-only deterministic input");
         groups++;
 
-        if (groups != 21) throw new AssertionError("expected 21 deterministic groups, got " + groups);
+        if (groups != 22) throw new AssertionError("expected 22 deterministic groups, got " + groups);
         System.out.println("PASS deterministic groups=" + groups);
     }
 
@@ -329,6 +366,8 @@ public final class GraphBridgesContracts {
             assertions++;
             checkDiscoveryPermutation(analysis, vertexCount, trial); assertions++;
             checkLowBounds(analysis, trial); assertions++;
+            checkTransitionAccounting("trial " + trial, analysis, vertexCount, edges.length);
+            assertions++;
             expectEquals("edge-order trial " + trial, actual,
                     findBridges(vertexCount, shuffled(edges, random))); assertions++;
             expectEquals("orientation trial " + trial, actual,
@@ -339,7 +378,7 @@ public final class GraphBridgesContracts {
                     != actual.size()) throw new AssertionError("relabel trial " + trial);
             assertions++;
         }
-        if (assertions != 160_000) throw new AssertionError("unexpected randomized assertion count");
+        if (assertions != 180_000) throw new AssertionError("unexpected randomized assertion count");
         System.out.println("PASS randomized datasets=" + datasets + " metamorphic assertions=" + assertions);
     }
 
