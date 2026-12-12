@@ -17,6 +17,33 @@ public final class GraphFloydWarshallContracts {
         }
     }
 
+    /** Exact accounting for the conceptual V^3 transition cube. */
+    public record TransitionCertificate(
+            long theoreticalTransitions,
+            long prunedByUnreachableFromMiddle,
+            long skippedByUnreachableMiddleTo,
+            long candidatesChecked,
+            long successfulRelaxations,
+            long[] successfulRelaxationsByPhase) {
+        public TransitionCertificate {
+            successfulRelaxationsByPhase = successfulRelaxationsByPhase.clone();
+            if (theoreticalTransitions
+                    != prunedByUnreachableFromMiddle
+                    + skippedByUnreachableMiddleTo
+                    + candidatesChecked) {
+                throw new IllegalArgumentException("transition partition must cover V^3");
+            }
+            if (successfulRelaxations < 0 || successfulRelaxations > candidatesChecked) {
+                throw new IllegalArgumentException("relaxations must be checked candidates");
+            }
+        }
+
+        @Override
+        public long[] successfulRelaxationsByPhase() {
+            return successfulRelaxationsByPhase.clone();
+        }
+    }
+
     private GraphFloydWarshallContracts() {}
 
     /**
@@ -61,6 +88,55 @@ public final class GraphFloydWarshallContracts {
             }
         }
         return new Result(distance, hasNegativeCycle);
+    }
+
+    /**
+     * Replays the guarded loop and certifies where every conceptual (middle,from,to)
+     * transition went. An unreachable from->middle prunes all V choices of to.
+     */
+    public static TransitionCertificate transitionCertificate(int[][] matrix) {
+        validate(matrix);
+        int vertexCount = matrix.length;
+        long[][] distance = new long[vertexCount][vertexCount];
+        for (int from = 0; from < vertexCount; from++) {
+            for (int to = 0; to < vertexCount; to++) {
+                distance[from][to] = from != to && matrix[from][to] == JUDGE_INFINITY
+                        ? UNREACHABLE : matrix[from][to];
+            }
+        }
+
+        long outerPruned = 0L;
+        long innerSkipped = 0L;
+        long candidatesChecked = 0L;
+        long successfulRelaxations = 0L;
+        long[] successfulByPhase = new long[vertexCount];
+        for (int middle = 0; middle < vertexCount; middle++) {
+            for (int from = 0; from < vertexCount; from++) {
+                if (distance[from][middle] == UNREACHABLE) {
+                    outerPruned += vertexCount;
+                    continue;
+                }
+                for (int to = 0; to < vertexCount; to++) {
+                    if (distance[middle][to] == UNREACHABLE) {
+                        innerSkipped++;
+                        continue;
+                    }
+                    candidatesChecked++;
+                    long candidate = Math.addExact(
+                            distance[from][middle], distance[middle][to]);
+                    if (candidate < distance[from][to]) {
+                        distance[from][to] = candidate;
+                        successfulRelaxations++;
+                        successfulByPhase[middle]++;
+                    }
+                }
+            }
+        }
+
+        long theoretical = Math.multiplyExact(
+                Math.multiplyExact((long) vertexCount, vertexCount), vertexCount);
+        return new TransitionCertificate(theoretical, outerPruned, innerSkipped,
+                candidatesChecked, successfulRelaxations, successfulByPhase);
     }
 
     /** Exact current judge adapter: mutate the int matrix and preserve 10^8 for unreachable. */
@@ -234,6 +310,18 @@ public final class GraphFloydWarshallContracts {
                 allPairsShortestPaths(new int[][]{{0, 3, inf}, {inf, 0, 1}, {inf, inf, 0}}));
         groups++;
 
+        TransitionCertificate selectedCertificate = transitionCertificate(
+                new int[][]{{0, 3, inf}, {inf, 0, 1}, {inf, inf, 0}});
+        expectTrue("selected transition partition",
+                selectedCertificate.theoreticalTransitions() == 27
+                && selectedCertificate.prunedByUnreachableFromMiddle() == 9
+                && selectedCertificate.skippedByUnreachableMiddleTo() == 9
+                && selectedCertificate.candidatesChecked() == 9
+                && selectedCertificate.successfulRelaxations() == 1
+                && Arrays.equals(selectedCertificate.successfulRelaxationsByPhase(),
+                        new long[]{0, 1, 0}));
+        groups++;
+
         expectResult("ordered intermediates", new long[][]{
                 {0, 5, 8, 9}, {inf(), 0, 3, 4}, {inf(), inf(), 0, 1}, {inf(), inf(), inf(), 0}}, false,
                 allPairsShortestPaths(new int[][]{
@@ -316,8 +404,8 @@ public final class GraphFloydWarshallContracts {
         expectTrue("transpose invariance", Arrays.deepEquals(expectedTranspose, transposed.distances()));
         groups++;
 
-        if (groups != 20) {
-            throw new AssertionError("expected 20 deterministic groups, got " + groups);
+        if (groups != 21) {
+            throw new AssertionError("expected 21 deterministic groups, got " + groups);
         }
     }
 
@@ -367,7 +455,7 @@ public final class GraphFloydWarshallContracts {
     public static void main(String[] args) {
         deterministicChecks();
         randomizedChecks();
-        System.out.println("PASS deterministic groups=20");
+        System.out.println("PASS deterministic groups=21");
         System.out.println("PASS dense vertices=280");
     }
 }

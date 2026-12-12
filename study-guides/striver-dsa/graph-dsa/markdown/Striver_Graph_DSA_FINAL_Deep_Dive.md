@@ -7853,6 +7853,12 @@ Run a single-source shortest-path algorithm from every vertex. Repeated Bellman-
 
 The reachability guards are semantic, not just overflow hygiene: “unreachable + negative edge” must remain unreachable. The code uses `long` for path sums and `Math.addExact` so overflow fails loudly instead of fabricating a shorter path.
 
+**Exact transition certificate.** The selected pattern-library loop makes the full `(middle,from,to)` cube explicit. The optimized implementation may skip an entire `to` loop when `from→middle` is unreachable, but that is still exactly `V` conceptual transitions. Therefore every run can certify
+
+`V³ = outer-pruned transitions + inner unreachable skips + checked candidates`,
+
+with `successful relaxations <= checked candidates`. The companion exposes this partition and phase-by-phase relaxation counts; the identity catches missing cells, a misplaced loop, and guards that silently discard reachable candidates without requiring a second shortest-path implementation.
+
 ```mermaid
 flowchart LR
     A((A)) -->|3| B((B))
@@ -7874,6 +7880,8 @@ Use `INF` for unreachable and the graph in the diagram:
 | `middle=C` | `{A,B,C}` | unchanged | `C` has no outgoing edge to improve another pair |
 
 The selected-source example is the same transition with no direct `0→2`: `INF` becomes `3+1=4`. Notice that the phase is about an **allowed internal vertex**, not a BFS/heap frontier and not a fixed number of edges.
+
+For that selected three-vertex example, the certificate accounts for all `3³ = 27` conceptual transitions: `9` are pruned because `from→middle` is unreachable, `9` reach the inner loop but skip an unreachable `middle→to`, and `9` check a finite candidate. Exactly one candidate improves a cell, in phase `middle=1`, so the phase vector is `[0,1,0]`. Self-pairs are included in the nine checked candidates; they are valid zero-length competitors, not special-case omissions.
 
 ### Java implementation / template
 
@@ -7913,6 +7921,8 @@ static Result allPairsShortestPaths(int[][] matrix) {
 
 The executable companion includes the complete validation, defensive-copy record and current judge adapter, plus deterministic and randomized checks.
 
+Its `transitionCertificate` method deliberately replays the same guarded transition order while counting the mutually exclusive outcomes. The returned record defensively owns its phase array and rejects a partition that does not sum to `V³` or claims more relaxations than checked candidates.
+
 ### Key line to highlight
 
 `dist[from][to] = min(dist[from][to], dist[from][middle] + dist[middle][to])` is the only state transition. The outer `middle` loop guarantees both subproblems already obey the previous-phase restriction. The two reachability guards must run before addition.
@@ -7938,7 +7948,7 @@ The executable companion includes the complete validation, defensive-copy record
 
 ### Complexity — derive it instead of memorizing it
 
-There are `V` choices each for `middle`, `from` and `to`, and each transition is constant time: **`O(V³)` time**. The reusable contract returns an owned `V×V` long matrix, so it uses **`O(V²)` output/working space**. A platform implementation that safely reuses the supplied distance matrix has **`O(1)` auxiliary space**, excluding the input/output matrix itself.
+There are `V` choices each for `middle`, `from` and `to`, so the conceptual cube has exactly `V³` transitions. An outer reachability guard can prune `V` inner cells at once, but the worst case still checks every cell: **`O(V³)` time**. The reusable contract returns an owned `V×V` long matrix, so it uses **`O(V²)` output/working space**. A platform implementation that safely reuses the supplied distance matrix has **`O(1)` auxiliary space**, excluding the input/output matrix itself; the optional certificate adds `O(V)` phase counters.
 
 ### Memoization / repeated-work note
 
@@ -7957,8 +7967,9 @@ The matrix is a compressed DP table: later phases reuse all earlier pair distanc
 ### Verification and source provenance
 
 - Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2268–2314.
+- The same confirmed source's Java pattern library, exact lines 3432–3451 and section SHA-256 `f75d2b79465a3602273b11d1d72ce09932d8bd1ad956330925a16bd6d8e0fd19`, supplies the explicit full triple-loop ownership used for the transition certificate. Its unchecked finite-sentinel addition was not copied over the checked-`long` core.
 - Three earlier Graph Markdown editions and the corroborating DOCX agree on the intermediate-set invariant and the `A→B→C` improvement trace. Their compact unchecked-addition snippets were not copied.
-- Current contract/reference checks: [Take U Forward G-42](https://takeuforward.org/data-structure/floyd-warshall-algorithm-g-42), [current GeeksforGeeks judge](https://www.geeksforgeeks.org/problems/implementing-floyd-warshall2042/1), [Floyd-Warshall recurrence and negative-cycle note](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html), and [Java 21 `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)).
+- Current contract/reference checks: [Take U Forward G-42](https://takeuforward.org/data-structure/floyd-warshall-algorithm-g-42), [current GeeksforGeeks judge](https://www.geeksforgeeks.org/problems/implementing-floyd-warshall2042/1), [NIST DADS Floyd-Warshall definition and Θ(V³) bound](https://xlinux.nist.gov/dads/HTML/floydWarshall.html), [Floyd-Warshall recurrence and negative-cycle note](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html), and [Java 21 `Math.addExact`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#addExact(long,long)).
 
 [↑ Back to Index](#navigation-and-index)
 
