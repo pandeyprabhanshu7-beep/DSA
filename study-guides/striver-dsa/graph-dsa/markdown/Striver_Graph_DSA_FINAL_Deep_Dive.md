@@ -8741,12 +8741,13 @@ Enumerate every subset of `V-1` edges, reject any subset that is cyclic or disco
 
 ### Optimized reasoning
 
-1. Copy the input into sortable edge values and order by `(weight,lowEndpoint,highEndpoint,inputIndex)` for a reproducible trace.
-2. Initialize DSU with one component per vertex.
-3. For each edge in that order, call `union(u,v)`.
+1. At a reusable API boundary, validate the **entire** edge table before sorting or changing any caller-visible state. This includes rows that the later `V-1` early stop will not scan.
+2. Copy the input into sortable edge values and order by `(weight,lowEndpoint,highEndpoint,inputIndex)` for a reproducible trace.
+3. Initialize DSU with one component per vertex.
+4. For each edge in that order, call `union(u,v)`.
    - `false`: both endpoints are already connected; accepting it would create a cycle.
    - `true`: accept it, add its weight and increment the selected-edge count.
-4. Stop as soon as `V-1` edges are accepted. If the sorted list ends earlier, the graph is disconnected.
+5. Stop as soon as `V-1` edges are accepted. If the sorted list ends earlier, the graph is disconnected.
 
 **Loop invariant after the first `i` sorted edges:** the accepted edges form an acyclic forest; DSU components are exactly that forest's connected components; and some MST contains every accepted edge. Initially the empty forest satisfies it. A rejected edge preserves it. For an accepted edge, the cut property makes the light edge joining its two components safe, and DSU merging preserves the component representation.
 
@@ -8760,6 +8761,21 @@ graph TD
 ```
 
 In this study graph the sorted weights are `1,2,3,4,5`. The first three edges merge four components into one for total `6`; later edges have endpoints in the same DSU component.
+
+#### Why full preflight must precede the early stop
+
+For `V=3`, rows `[[0,1,1],[1,2,2],[2,2,999]]` contain a complete two-edge tree followed by an illegal self-loop. A scan that validates only the row it is about to use can accept two edges, return `3`, and never inspect the invalid final row. The reusable contract instead rejects the call before DSU construction. Because validation is read-only and sorting uses copied edge values, both successful and rejected calls preserve the caller's row order and contents.
+
+```mermaid
+flowchart TD
+    A[Validate every row] --> B[Copy and sort values]
+    B --> C[Union and add]
+    C --> D{Selected V-1?}
+    D -->|yes| E[Return total]
+    D -->|no| C
+```
+
+This is a **contract-order** rule, not a change to Kruskal's greedy proof: preflight establishes that the whole input belongs to the declared domain; the sorted DSU loop then establishes the MST result.
 
 ### Detailed dry run
 
@@ -8780,11 +8796,14 @@ The rejected weight-3 edge is not “bad because it is heavy”—another weight
 ```java
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 
 class Solution {
     private record Edge(int u, int v, int weight, int inputIndex) {}
 
     static int spanningTree(int vertexCount, int[][] edges) {
+        validateAllRows(vertexCount, edges); // must precede the V-1 early return
         Edge[] ordered = new Edge[edges.length];
         for (int i = 0; i < edges.length; i++) {
             int low = Math.min(edges[i][0], edges[i][1]);
@@ -8809,6 +8828,34 @@ class Solution {
             }
         }
         throw new IllegalArgumentException("graph must be connected");
+    }
+
+    private static void validateAllRows(int vertexCount, int[][] edges) {
+        if (vertexCount < 2 || vertexCount > 1_000) {
+            throw new IllegalArgumentException("vertexCount must be inside 2..1000");
+        }
+        int maxEdges = vertexCount * (vertexCount - 1) / 2;
+        if (edges == null || edges.length < vertexCount - 1 || edges.length > maxEdges) {
+            throw new IllegalArgumentException("edge count is outside the judge range");
+        }
+        Set<Long> pairs = new HashSet<>();
+        for (int index = 0; index < edges.length; index++) {
+            int[] edge = edges[index];
+            if (edge == null || edge.length != 3) {
+                throw new IllegalArgumentException("edge " + index + " must be [u,v,w]");
+            }
+            int u = edge[0], v = edge[1], weight = edge[2];
+            if (u < 0 || u >= vertexCount || v < 0 || v >= vertexCount || u == v) {
+                throw new IllegalArgumentException("endpoints must be distinct vertices");
+            }
+            if (weight < 1 || weight > 1_000) {
+                throw new IllegalArgumentException("weight must be inside 1..1000");
+            }
+            int low = Math.min(u, v), high = Math.max(u, v);
+            if (!pairs.add((long) low * vertexCount + high)) {
+                throw new IllegalArgumentException("parallel edge outside simple-graph contract");
+            }
+        }
     }
 
     private static final class Dsu {
@@ -8869,6 +8916,7 @@ This single test is both the **cycle gate** and the **forest transition**. Check
 3. **Induction:** the empty forest is contained in an MST. Replacing that MST's crossing edge when necessary preserves its total while adding the chosen edge, so the safe-edge claim continues after every acceptance.
 4. **Termination:** `V-1` accepted acyclic edges on `V` vertices, when connected by the final merge, form a spanning tree. Because every accepted edge is safe, its total is minimum.
 5. **Failure extension:** if fewer than `V-1` edges can be accepted, more than one component remains and no spanning tree exists.
+6. **Whole-input certificate:** validation visits every caller-owned row before the greedy scan. Therefore early success cannot hide a malformed trailing row, and neither validation nor copied-edge sorting mutates the input.
 
 ### Boundary conditions
 
@@ -8877,6 +8925,7 @@ This single test is both the **cycle gate** and the **forest transition**. Check
 - The current judge excludes self-loops and parallel edges. A reusable multigraph version may ignore loops and keep parallel edges as distinct candidates.
 - Reversing `(u,v)` to `(v,u)` cannot change an undirected result.
 - Sorting caller-owned `int[][]` rows in place is an observable mutation; copy first unless mutation is explicitly allowed.
+- Validate all rows before the `V-1` early return. Per-row lazy validation can incorrectly accept a valid tree prefix followed by malformed data.
 - The current connected promise lets the judge return directly after `V-1` acceptances. Reusable code should still detect a disconnected input instead of returning a partial forest.
 - Negative weights are valid for the general MST problem and do not break Kruskal, but they are outside this judge's `1..1000` contract.
 - Use a widened accumulator before narrowing even though the current documented maximum fits `int`; this keeps arithmetic intent explicit.
@@ -8902,8 +8951,8 @@ There are no overlapping subproblems to memoize. DSU is the reusable state: it c
 
 ### Verification and source provenance
 
-- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2521–2567.
-- Three earlier Markdown workbooks and the corroborating DOCX agree on global edge sorting, DSU cycle rejection, the `V-1` certificate and `O(E log E)` sorting cost. Their compact snippets sort caller-owned rows in place, omit contract validation and offer no independent oracle, so those weaker parts were not copied and no duplicate guide was created.
+- Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, problem card lines 2521–2567 and Java pattern-library core lines 3284–3307.
+- The pattern-library loop confirms sorted-edge DSU acceptance, the `V-1` certificate and disconnected rejection. Its direct `Arrays.sort(edges, ...)` mutates caller-owned row order, and it has no whole-table preflight, so those weaker boundary semantics were not copied. Canonical G-47 instead validates every row before an early return and sorts immutable copied values; executable checks cover both successful and rejected-call nonmutation without creating a duplicate guide.
 - Current primary/reference checks: [current GeeksforGeeks Kruskal judge contract](https://www.geeksforgeeks.org/problems/minimum-spanning-tree-kruskals-algorithm/1), [Take U Forward Kruskal lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/kruskals-algorithm-minimum-spanning-tree), [Princeton MST cut property and Kruskal analysis](https://algs4.cs.princeton.edu/43mst/), and [Oracle Java 21 `Arrays` sorting contract](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html).
 
 [↑ Back to Index](#navigation-and-index)

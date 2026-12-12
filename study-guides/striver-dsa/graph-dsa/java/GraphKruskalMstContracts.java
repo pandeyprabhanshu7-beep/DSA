@@ -22,6 +22,7 @@ public final class GraphKruskalMstContracts {
      * The caller's edge array is read-only. A disconnected graph is rejected explicitly.
      */
     public static int spanningTree(int vertexCount, int[][] edges) {
+        // Validate the complete table before the V-1 early return can bypass a trailing row.
         validate(vertexCount, edges);
         Edge[] ordered = new Edge[edges.length];
         for (int index = 0; index < edges.length; index++) {
@@ -251,6 +252,13 @@ public final class GraphKruskalMstContracts {
         throw new AssertionError(label + ": expected IllegalArgumentException");
     }
 
+    private static void expectRejectsWithoutMutation(
+            String label, int vertexCount, int[][] edges) {
+        int[][] snapshot = deepCopy(edges);
+        expectThrows(label, () -> spanningTree(vertexCount, edges));
+        expectTrue(label + " preserves caller-owned rows", Arrays.deepEquals(snapshot, edges));
+    }
+
     private static void deterministicChecks() {
         int groups = 0;
         expectEquals("current sample one", 4, spanningTree(3,
@@ -311,10 +319,13 @@ public final class GraphKruskalMstContracts {
         expectThrows("parallel edge", () -> spanningTree(3,
                 new int[][]{{0, 1, 1}, {1, 0, 2}, {1, 2, 3}}));
         groups++;
-        expectThrows("disconnected extension", () -> spanningTree(4,
-                new int[][]{{0, 1, 1}, {1, 2, 2}, {0, 2, 3}}));
+        expectRejectsWithoutMutation("disconnected extension", 4,
+                new int[][]{{1, 2, 2}, {0, 2, 3}, {0, 1, 1}});
         groups++;
-        expectEquals("deterministic group count", 20, groups);
+        expectRejectsWithoutMutation("invalid trailing row cannot hide behind early completion", 3,
+                new int[][]{{0, 1, 1}, {1, 2, 2}, {2, 2, 999}});
+        groups++;
+        expectEquals("deterministic group count", 21, groups);
         System.out.println("deterministic groups=" + groups + ", boundary vertices=1000");
     }
 
