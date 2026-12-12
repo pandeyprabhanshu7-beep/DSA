@@ -3931,7 +3931,7 @@ All three earlier Markdown editions and the parsed DOCX teach the Kahn BFS varia
 
 ### Detailed question understanding
 
-Given a directed graph with vertices `0..V-1`, return any permutation containing every vertex exactly once such that each arc `u → v` places `u` before `v`. Kahn's algorithm constructs that order from the front by repeatedly removing vertices with no unresolved incoming arcs. If a directed cycle prevents full processing, return an empty array.
+Given a directed graph with vertices `0..V-1`, return any permutation containing every vertex exactly once such that each arc `u → v` places `u` before `v`. Kahn's algorithm constructs that order from the front by repeatedly removing vertices with no unresolved incoming arcs. If a directed cycle prevents full processing, return an empty array. The reusable diagnostic form in this card also exposes the safe FIFO removal prefix and the vertices still blocked when the queue empties.
 
 **Contract used by this guide**
 
@@ -3941,15 +3941,16 @@ Given a directed graph with vertices `0..V-1`, return any permutation containing
 - Isolated vertices and disconnected DAG components must all appear exactly once.
 - Multiple answers can be correct. This FIFO implementation is deterministic for a fixed vertex-label and neighbor order, but validation must check precedence rather than one golden permutation.
 - Input adjacency arrays are read-only. The repository extension permits `V = 0`; its valid order is empty.
+- `analyze` returns two disjoint arrays that partition `0..V-1`: `partialOrder` in FIFO removal order and `residualBlocked` in ascending label order. The residual is **cycle-affected**, not necessarily the exact set of vertices lying on cycles.
 
 ### Four requirement-clarifying examples
 
-| # | Directed adjacency | FIFO result | Why it matters |
-|---:|---|---|---|
-| 1 | `[[],[],[3],[1],[0,1],[0,2]]` | `[4,5,0,2,3,1]` | Two initial zero-indegree vertices expose the queue tie rule; the result still respects all six arcs. |
-| 2 | `[[1,2],[],[]]` | `[0,1,2]` | Removing `0` unlocks two siblings; their relative order is unconstrained. |
-| 3 | `[[1],[],[3],[]]` | `[0,2,1,3]` | The initial queue contains one source from each disconnected component, and every vertex is retained. |
-| 4 | `[[1],[2],[0]]` | `[]` | Every vertex has indegree one, so the initial queue is empty and the cycle blocks all progress. |
+| # | Directed adjacency | `partialOrder`; `residualBlocked` | Public order | Why it matters |
+|---:|---|---|---|---|
+| 1 | `[[],[],[3],[1],[0,1],[0,2]]` | `[4,5,0,2,3,1]`; `[]` | `[4,5,0,2,3,1]` | Two initial zero-indegree vertices expose the queue tie rule; the result respects all six arcs. |
+| 2 | `[[1,2],[],[]]` | `[0,1,2]`; `[]` | `[0,1,2]` | Removing `0` unlocks two siblings; their relative order is unconstrained. |
+| 3 | `[[1],[2],[1,3],[]]` | `[0]`; `[1,2,3]` | `[]` | `1↔2` is a cycle, while `3` is only downstream and blocked; residual does not mean “on a cycle.” |
+| 4 | `[[1],[],[3],[2,4],[]]` | `[0,1]`; `[2,3,4]` | `[]` | One component finishes, but the `2↔3` cycle blocks its tail `4`, invalidating the global order. |
 
 ### Pattern recognition
 
@@ -3970,6 +3971,8 @@ Build `indegree[v]` by scanning every outgoing adjacency entry `u → v`. Seed a
 1. remove one ready vertex and append it to the result;
 2. conceptually delete every outgoing arc from that vertex by decrementing its destination's indegree;
 3. enqueue a destination exactly when its count transitions from one to zero.
+
+When the queue empties, copy the written prefix. Every unprocessed vertex then has positive residual indegree; scan labels once to collect that residual set deterministically. The same analysis supports three projections without rerunning Kahn: full order or empty, cycle existence, and cycle-affected diagnostics.
 
 The invariant is precise: for every unprocessed vertex, `indegree` equals the number of incoming **edge occurrences** whose sources are also unprocessed; the queue contains exactly the discovered unprocessed vertices with count zero. A parallel pair `u → v` contributes two initially and is decremented twice when `u` is removed—no special deduplication is needed.
 
@@ -3998,16 +4001,32 @@ For Example 1, `indegree = [2,2,1,1,0,0]` and `ready = [4,5]` initially.
 | 5 | `3` | `in[1]: 1→0` | `[1]` | `[4,5,0,2,3]` |
 | 6 | `1` | none | `[]` | `[4,5,0,2,3,1]` |
 
-All six vertices were removed, so the graph is acyclic. If the queue emptied with fewer than six results, the remaining vertices would be cycle-blocked and the method would return `[]` rather than a misleading partial order.
+All six vertices were removed, so the graph is acyclic: `partialOrder` is the full array and `residualBlocked` is empty. If the queue emptied with fewer than six results, the public order projection would return `[]` rather than a misleading partial order, while the diagnostic result would retain both the valid removal prefix and the ascending residual labels.
 
 ### Java implementation / template
 
 ```java
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.*;
 
 public final class TopologicalKahn {
-    public static int[] orderOrEmpty(int[][] graph) {
+    public record Analysis(int[] partialOrder, int[] residualBlocked) {
+        public Analysis {
+            partialOrder = Arrays.copyOf(partialOrder, partialOrder.length);
+            residualBlocked = Arrays.copyOf(residualBlocked, residualBlocked.length);
+        }
+        @Override public int[] partialOrder() {
+            return Arrays.copyOf(partialOrder, partialOrder.length);
+        }
+        @Override public int[] residualBlocked() {
+            return Arrays.copyOf(residualBlocked, residualBlocked.length);
+        }
+        public boolean hasCycle() { return residualBlocked.length != 0; }
+        public int[] orderOrEmpty() {
+            return hasCycle() ? new int[0] : partialOrder();
+        }
+    }
+
+    public static Analysis analyze(int[][] graph) {
         validate(graph);
         int[] indegree = new int[graph.length];
         for (int[] row : graph) {
@@ -4019,16 +4038,26 @@ public final class TopologicalKahn {
             if (indegree[vertex] == 0) ready.addLast(vertex);
         }
 
-        int[] order = new int[graph.length];
+        int[] prefix = new int[graph.length];
         int written = 0;
         while (!ready.isEmpty()) {
             int vertex = ready.removeFirst();
-            order[written++] = vertex;
+            prefix[written++] = vertex;
             for (int neighbor : graph[vertex]) {
                 if (--indegree[neighbor] == 0) ready.addLast(neighbor);
             }
         }
-        return written == graph.length ? order : new int[0];
+
+        int[] residual = new int[graph.length - written];
+        int at = 0;
+        for (int vertex = 0; vertex < graph.length; vertex++) {
+            if (indegree[vertex] > 0) residual[at++] = vertex;
+        }
+        return new Analysis(Arrays.copyOf(prefix, written), residual);
+    }
+
+    public static int[] orderOrEmpty(int[][] graph) {
+        return analyze(graph).orderOrEmpty();
     }
 
     private static void validate(int[][] graph) {
@@ -4051,7 +4080,7 @@ The complete executable companion is [`GraphTopologicalKahnContracts.java`](../j
 
 ### Key line to highlight
 
-`if (--indegree[neighbor] == 0) ready.addLast(neighbor);` both removes the processed edge occurrence and schedules the destination only on the exact transition to readiness. Testing before decrementing delays the vertex; using `<= 0` can enqueue it repeatedly after inconsistent updates.
+`if (--indegree[neighbor] == 0) ready.addLast(neighbor);` both removes the processed edge occurrence and schedules the destination only on the exact transition to readiness. Testing before decrementing delays the vertex; using `<= 0` can enqueue it repeatedly after inconsistent updates. After queue exhaustion, `indegree[vertex] > 0` identifies the residual blocked set—not proven cycle membership.
 
 ### Correctness argument
 
@@ -4061,7 +4090,7 @@ The initial full edge scan establishes the counts, and seeding adds exactly the 
 
 Therefore, whenever an arc `u → v` exists, `v` cannot reach indegree zero until `u` has been removed, so every returned arc points forward in the result. No vertex is enqueued twice because its count has only one transition to zero; thus processing all `V` vertices returns a permutation satisfying every arc.
 
-Finally, every nonempty finite DAG has an indegree-zero vertex. If the queue becomes empty while vertices remain, the remaining induced graph cannot be a DAG and therefore contains a directed cycle. Conversely, a directed cycle's vertices cannot all lose their predecessor edges, so fewer than `V` vertices are processed. Returning empty exactly captures the impossible case.
+Finally, every nonempty finite DAG has an indegree-zero vertex. If the queue becomes empty while vertices remain, the remaining induced graph cannot be a DAG and therefore contains a directed cycle. Conversely, a directed cycle's vertices cannot all lose their predecessor edges, so fewer than `V` vertices are processed. The removed and residual arrays are disjoint and together contain all vertices because each vertex is either dequeued once or remains with positive residual indegree. Returning empty exactly captures the impossible full-order case; retaining the partition explains where progress stopped without falsely claiming that every residual vertex lies on a cycle.
 
 ### Boundary conditions
 
@@ -4071,8 +4100,10 @@ Finally, every nonempty finite DAG has an indegree-zero vertex. If the queue bec
 - Multiple valid answers are normal; check uniqueness, coverage and every arc rather than array equality.
 - Parallel arcs are safe only when represented consistently: increment and decrement once per stored occurrence.
 - A cycle in any disconnected component invalidates the whole order.
+- A vertex downstream of a cycle remains in `residualBlocked` even if it belongs to no cycle; use SCCs or residual DFS when exact cycle membership or a witness is required.
 - Validate all endpoints before building indegree so malformed input cannot expose a partial result.
 - The input is not mutated; only the private indegree array changes.
+- The record copies arrays on construction and access so callers cannot corrupt cached analysis state.
 - `int` indegree is sufficient for Java arrays because the number of stored entries cannot exceed `Integer.MAX_VALUE`.
 
 ### Complexity — derive it instead of memorizing it
@@ -4080,9 +4111,9 @@ Finally, every nonempty finite DAG has an indegree-zero vertex. If the queue bec
 The first pass scans all `E` adjacency entries. Each vertex is enqueued and removed at most once; processing it scans its outgoing entries once.
 
 - **Time:** `O(V+E)`.
-- **Auxiliary working space:** `O(V)` for indegree and the queue; the returned order is another `O(V)`.
+- **Auxiliary working space:** `O(V)` for indegree and the queue; the diagnostic prefix plus residual partition stores exactly `V` integers.
 - **Input mutation:** none.
-- **Output:** exactly `V` integers for a DAG; empty on a cycle.
+- **Output:** `orderOrEmpty` returns exactly `V` integers for a DAG and empty on a cycle; `analyze` always returns a `V`-vertex partition.
 
 ### Memoization / repeated-work note
 
@@ -4092,14 +4123,16 @@ The indegree array is cached unresolved-work state. Without it, every round woul
 
 ### Validation strategy and source comparison
 
-The companion runs 20 deterministic groups covering the empty extension, singleton, self-loop, simple and reverse arcs, a diamond, the official six-vertex graph, isolated vertices, directed and disconnected cycles, consistently counted parallel arcs, cross-edges, independent chains, validation failures, nonmutation, repeatability, a 50,000-vertex path and a long back edge. It then runs 20,000 seeded directed-multigraph trials. Every trial checks three-state DFS cycle parity plus order validity, transitive-closure self-reachability, input nonmutation and vertex-relabeling validity: 80,000 randomized checks.
+The companion runs 24 deterministic groups covering the empty extension, singleton, self-loop, simple and reverse arcs, a diamond, the official six-vertex graph, isolated vertices, directed and disconnected cycles, consistently counted parallel arcs, cross-edges, independent chains, validation failures, nonmutation, repeatability, defensive result ownership, exact residual partitions, a 50,000-vertex path and a long back edge. It then runs 20,000 seeded directed-multigraph trials. Every trial checks three-state DFS cycle parity plus order validity, transitive-closure self-reachability, exact residual agreement with an independent repeated-rescan oracle, partition integrity, input nonmutation and vertex-relabeling validity: 120,000 randomized checks.
 
-The selected G-22 source supplies two examples and the high-level indegree rule. Three earlier Markdown editions and the parsed DOCX share a fuller queue trace and compact snippet; their useful invariant, edge-direction warning and processed-count cycle test are retained. This card corrects the vague claim that duplicate edges inherently corrupt indegree: parallel arcs work when both counting and removal operate per occurrence. It adds exact ownership, validation, proof and adversarial testing rather than creating a duplicate guide.
+The selected confirmed source section, “Directed cycle and Kahn topological sort,” supplies the three-state DFS contrast, compact queue code and the comment `size < V means a directed cycle`. Three earlier Markdown editions and the parsed DOCX share the same core observation. Their correct material is retained rather than copied into a duplicate guide. This pass turns that comment into a reusable one-pass diagnostic contract, preserves the valid prefix, separates cycle-affected residual vertices from actual cycle membership, and adds exact ownership and independent residual-oracle validation. The card also retains its correction that parallel arcs are safe when counting and removal both operate per occurrence.
 
 ### Current primary references
 
 - [A. B. Kahn, “Topological sorting of large networks,” CACM 5(11), 1962](https://doi.org/10.1145/368996.369025) — the original general topological-ordering method.
 - [Take U Forward practice — Topological sort or Kahn's algorithm](https://takeuforward.org/strivers-a2z-dsa-sheet/practice/topological-sort-or-kahns-algorithm) — current lesson contract and multiple-valid-order discussion.
+- [Take U Forward — Detect a Cycle in a Directed Graph](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/detect-a-cycle-in-a-directed-graph) — current Kahn cycle-detection explanation and processed-count criterion.
+- [Princeton Algorithms 4/e — Directed Graphs](https://algs4.cs.princeton.edu/42digraph/) — topological-order iff DAG proposition and directed-cycle context.
 - [LeetCode — Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) — prerequisite-order application and empty-on-impossible contract.
 - [Oracle Java 21 — `Queue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Queue.html) — FIFO collection contract.
 - [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used as the queue implementation.
@@ -4108,10 +4141,11 @@ The selected G-22 source supplies two examples and the high-level indegree rule.
 
 1. Use a min-heap instead of FIFO to return the lexicographically smallest valid order, increasing time to `O((V+E) log V)` in the worst case.
 2. Determine uniqueness: the order is unique exactly when the ready frontier has size one at every removal.
-3. Return only cycle feasibility by comparing `written` with `V`; G-23 specializes this observation.
+3. Return only cycle feasibility via `analysis.hasCycle()`; G-23 specializes this observation.
 4. Convert Course Schedule pairs carefully: `[course, prerequisite]` becomes `prerequisite → course` before running Kahn.
 5. Compare with DFS reverse postorder: both are linear, but Kahn exposes ready prerequisites while DFS exposes finish times.
 6. Dynamic edge insertion/deletion requires updating affected indegrees and possibly repairing the order; a stale one-shot queue cannot simply be reused.
+7. Return exact cycle members or a concrete witness by running SCC or DFS on the residual induced subgraph; the residual array alone is intentionally broader.
 
 [↑ Back to Index](#navigation-and-index)
 
