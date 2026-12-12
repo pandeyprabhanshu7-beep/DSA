@@ -9,6 +9,7 @@ public final class GraphCheapestFlightsWithinStopsContracts {
     private static final long UNREACHABLE = Long.MAX_VALUE;
 
     private record Flight(int from, int to, int price) {}
+    private record Run(long price, int roundsCompleted, long flightScans) {}
 
     private GraphCheapestFlightsWithinStopsContracts() {}
 
@@ -26,16 +27,37 @@ public final class GraphCheapestFlightsWithinStopsContracts {
             int source,
             int destination,
             int maxStops) {
+        return run(cityCount, flights, source, destination, maxStops).price();
+    }
+
+    /** Runs the same checked core while retaining its bounded-work certificate. */
+    private static Run run(
+            int cityCount,
+            int[][] flights,
+            int source,
+            int destination,
+            int maxStops) {
         validate(cityCount, flights, source, destination, maxStops);
 
         long[] previous = new long[cityCount];
         Arrays.fill(previous, UNREACHABLE);
         previous[source] = 0L;
 
+        if (source == destination) {
+            return new Run(0L, 0, 0L);
+        }
+
+        // With non-negative prices, deleting cycles never raises route cost.
+        int usefulEdgeLimit = Math.min(maxStops + 1, cityCount - 1);
+        int roundsCompleted = 0;
+        long flightScans = 0L;
+
         // Round r+1 may extend only routes completed before round r+1.
-        for (int edgesAllowed = 1; edgesAllowed <= maxStops + 1; edgesAllowed++) {
+        for (int edgesAllowed = 1; edgesAllowed <= usefulEdgeLimit; edgesAllowed++) {
             long[] current = previous.clone();
+            boolean changed = false;
             for (int[] flight : flights) {
+                flightScans++;
                 int from = flight[0];
                 int to = flight[1];
                 int price = flight[2];
@@ -45,11 +67,18 @@ public final class GraphCheapestFlightsWithinStopsContracts {
                 long candidate = Math.addExact(previous[from], (long) price);
                 if (candidate < current[to]) {
                     current[to] = candidate;
+                    changed = true;
                 }
             }
             previous = current;
+            roundsCompleted++;
+            if (!changed) {
+                break; // A whole unchanged layer is a fixed point.
+            }
         }
-        return previous[destination] == UNREACHABLE ? -1L : previous[destination];
+        long price = previous[destination] == UNREACHABLE
+                ? -1L : previous[destination];
+        return new Run(price, roundsCompleted, flightScans);
     }
 
     private static void validate(
@@ -214,6 +243,24 @@ public final class GraphCheapestFlightsWithinStopsContracts {
         expectIllegal(() -> cheapestPrice(2, new int[][]{{0, 2, 1}}, 0, 1, 0)); // 18
         expectIllegal(() -> cheapestPrice(2, new int[][]{{0, 1, -1}}, 0, 1, 0)); // 19
         expectIllegal(() -> cheapestPrice(2, new int[0][], 0, 1, 2)); // 20
+
+        Run fixedPoint = run(4, new int[][]{{0, 1, 5}}, 0, 3, 3);
+        expectEqual(-1L, fixedPoint.price(), "fixed-point price");
+        expectEqual(2L, fixedPoint.roundsCompleted(), "fixed-point rounds");
+        expectEqual(2L, fixedPoint.flightScans(), "fixed-point scans"); // 21
+
+        int[][] lateImprovement = {{0, 4, 100}, {0, 1, 1}, {1, 2, 1},
+                {2, 3, 1}, {3, 4, 1}};
+        Run late = run(5, lateImprovement, 0, 4, 3);
+        expectEqual(4L, late.price(), "late destination improvement");
+        expectEqual(4L, late.roundsCompleted(), "late rounds");
+        expectEqual(20L, late.flightScans(), "late scans"); // 22
+
+        int[][] cycle = {{0, 1, 1}, {1, 2, 1}, {2, 3, 1}, {3, 0, 0}};
+        Run capped = run(4, cycle, 0, 3, 3);
+        expectEqual(3L, capped.price(), "simple-path cap price");
+        expectEqual(3L, capped.roundsCompleted(), "simple-path cap rounds");
+        expectEqual(12L, capped.flightScans(), "simple-path cap scans"); // 23
     }
 
     private static int[][] randomFlights(int cityCount, Random random) {
@@ -242,8 +289,9 @@ public final class GraphCheapestFlightsWithinStopsContracts {
             int maxStops = random.nextInt(cityCount);
             int[][] before = copy(flights);
 
-            long actual = cheapestPrice(
+            Run run = run(
                     cityCount, flights, source, destination, maxStops);
+            long actual = run.price();
             long oracle = exhaustiveOracle(
                     cityCount, flights, source, destination, maxStops);
             expectEqual(oracle, actual, "exhaustive oracle");
@@ -263,9 +311,18 @@ public final class GraphCheapestFlightsWithinStopsContracts {
                     scaledCopy(flights, 2), source, destination, maxStops);
             expectEqual(actual < 0 ? -1L : actual * 2L, scaled, "positive scaling");
             checks++;
+
+            int usefulEdgeLimit = source == destination
+                    ? 0 : Math.min(maxStops + 1, cityCount - 1);
+            if (run.roundsCompleted() > usefulEdgeLimit) {
+                throw new AssertionError("round budget exceeded");
+            }
+            expectEqual((long) run.roundsCompleted() * flights.length,
+                    run.flightScans(), "scan accounting");
+            checks++;
         }
 
         System.out.println("PASS GraphCheapestFlightsWithinStopsContracts"
-                + " groups=20 trials=" + trials + " checks=" + checks);
+                + " groups=23 trials=" + trials + " checks=" + checks);
     }
 }

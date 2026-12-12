@@ -7106,14 +7106,16 @@ If maximum out-degree is `b`, enumeration may examine `O(b^(k+1))` walks. Cycles
 ### Optimized reasoning
 
 1. Initialize `previous[src]=0` and every other city to infinity. This is the cheapest price using at most zero flights.
-2. Run exactly `k+1` rounds. At the start of a round, clone `previous` into `current`; the clone retains every route that already uses fewer flights.
+2. Let `R=min(k+1,n-1)`. The request permits `k+1` edges, but with non-negative prices a cheapest route never needs a repeated-vertex cycle, so at most `n-1` edges are useful. At the start of a round, clone `previous` into `current`; the clone retains every route that already uses fewer flights.
 3. For each flight `(u,v,w)`, relax `current[v]` from `previous[u]+w`, never from a value written to `current` during this same round.
-4. Replace `previous` only after every flight has been scanned. Its meaning advances from “at most `r` flights” to “at most `r+1` flights.”
-5. After the final round, convert infinity at `dst` to `-1`; otherwise return the stored price.
+4. Replace `previous` only after every flight has been scanned. Its meaning advances from “at most `r` flights” to “at most `r+1` flights.” Count whether any label changed during that complete scan.
+5. Stop after `R` rounds, or earlier only when an entire completed layer is unchanged. Then convert infinity at `dst` to `-1`; otherwise return the stored price.
 
 **Layer invariant:** before round `r+1`, `previous[v]` equals the minimum cost of every source-to-`v` route using at most `r` edges. `current=previous.clone()` represents not taking a new edge; every relaxation appends exactly one edge to a route from the completed layer.
 
 This is intentionally not an in-place Bellman–Ford pass. If `current[u]` fed another relaxation in the same scan, the answer would depend on flight-array order and one round could consume several edges, violating the stop limit.
+
+**Fixed-point certificate:** labels are componentwise non-increasing from one completed layer to the next because `current` starts as a clone. If one complete round changes nothing, applying the same relaxation operator again has exactly the same inputs and cannot change anything later. Finding `dst` is *not* such a certificate: a later layer may still replace an expensive direct flight with a cheaper multi-flight route.
 
 ### Detailed dry run
 
@@ -7128,6 +7130,8 @@ Trace Example 1. `∞` means unreachable with the completed edge allowance.
 
 The same input with `k=2` performs a third round and improves city `3` to `400`. The trace also exposes the in-place bug: if the first pass immediately reused the just-written cost of city `1`, edge order could produce `400` despite a two-edge budget.
 
+The executable companion also checks the operational boundary. For `0→4 (100), 0→1→2→3→4 (1 each)` with a four-edge allowance, destination `4` is finite after round 1 but improves only in round 4; early return on first reach would be wrong. Conversely, with only `0→1 (5)` and unreachable destination `3`, round 1 changes city 1, round 2 changes nothing, and the fixed-point certificate safely avoids the remaining permitted scan. A run that completes `q` rounds must report exactly `qE` flight scans.
+
 ### Java implementation / template
 
 ```java
@@ -7135,8 +7139,12 @@ long[] previous = new long[cityCount];
 Arrays.fill(previous, Long.MAX_VALUE);
 previous[source] = 0L;
 
-for (int edgesAllowed = 1; edgesAllowed <= maxStops + 1; edgesAllowed++) {
+if (source == destination) return 0L;
+int usefulEdgeLimit = Math.min(maxStops + 1, cityCount - 1);
+
+for (int edgesAllowed = 1; edgesAllowed <= usefulEdgeLimit; edgesAllowed++) {
     long[] current = previous.clone();
+    boolean changed = false;
     for (int[] flight : flights) {
         int from = flight[0];
         int to = flight[1];
@@ -7144,9 +7152,13 @@ for (int edgesAllowed = 1; edgesAllowed <= maxStops + 1; edgesAllowed++) {
         if (previous[from] == Long.MAX_VALUE) continue;
 
         long candidate = Math.addExact(previous[from], (long) price);
-        current[to] = Math.min(current[to], candidate);
+        if (candidate < current[to]) {
+            current[to] = candidate;
+            changed = true;
+        }
     }
     previous = current;
+    if (!changed) break; // whole-layer fixed point, not first reach of dst
 }
 return previous[destination] == Long.MAX_VALUE
         ? -1L : previous[destination];
@@ -7156,7 +7168,7 @@ Executable checks: [`GraphCheapestFlightsWithinStopsContracts.java`](../java/Gra
 
 ### Key line to highlight
 
-`long[] current = previous.clone();` separates consecutive edge-count layers. The scan reads only `previous[from]` and writes only `current[to]`. Replacing either read with `current[from]` permits a route to use multiple flights in one round and makes the stop guarantee false.
+`long[] current = previous.clone();` separates consecutive edge-count layers. The scan reads only `previous[from]` and writes only `current[to]`. Replacing either read with `current[from]` permits a route to use multiple flights in one round and makes the stop guarantee false. The `changed` flag is meaningful only after the whole scan; destination discovery alone cannot justify stopping.
 
 ### Correctness checklist
 
@@ -7164,16 +7176,19 @@ Executable checks: [`GraphCheapestFlightsWithinStopsContracts.java`](../java/Gra
 2. **Inductive retention:** cloning preserves every optimum that uses at most `r` edges, covering routes that do not need the new allowance.
 3. **Inductive extension:** every route using exactly `r+1` edges ends with some flight `(u,v,w)`. Its prefix uses at most `r` edges, so by the hypothesis `previous[u]` is no more expensive than that prefix. Relaxing every flight offers a cost no greater than this route.
 4. Conversely, each finite candidate appends one real flight to a certified at-most-`r`-edge route, so `current` never represents an illegal longer route. Taking minima yields exactly the optimum with at most `r+1` edges.
-5. After `k+1` rounds, the layer covers exactly every route with at most `k` intermediate stops. Its destination label is the required minimum, and infinity means no legal route exists.
+5. **Simple-path cap:** deleting a repeated-vertex cycle from a non-negative-price walk never increases cost. Therefore some cheapest legal route has at most `n-1` edges, and replacing `k+1` by `min(k+1,n-1)` cannot discard an optimum.
+6. **Fixed-point stop:** if one complete round changes no label, the next round applies the same minimum recurrence to the same vector and also changes nothing. Induction makes every later layer identical. Otherwise, after the useful round limit the destination label is the required minimum, and infinity means no legal route exists.
 
 ### Boundary conditions
 
 - convert stops to edges exactly once: `maxEdges=k+1`; do not run only `k` rounds;
+- with non-negative prices, cap useful work at `n-1` edges; this is a cycle-removal theorem, not a rule for arbitrary negative-price extensions;
 - `k=0` still performs one round and permits a direct flight;
 - unreachable departure cities must be skipped before arithmetic;
 - `src==dst` is `0` in the reusable extension because the empty route is legal, although the published LeetCode constraint makes them distinct;
 - retain the previous layer with a clone so “at most” does not become “exactly”;
 - never read a value written during the current round;
+- stop early only after a complete unchanged layer; do not stop merely because the destination became reachable;
 - disconnected destinations return `-1`, not the infinity sentinel;
 - parallel flights and zero-price edges remain safe under minimum relaxation; negative prices are rejected by the reusable contract;
 - validate every flight triple and 0-based endpoint before indexing;
@@ -7183,7 +7198,7 @@ Executable checks: [`GraphCheapestFlightsWithinStopsContracts.java`](../java/Gra
 
 ### Complexity — derive it instead of memorizing it
 
-There are exactly `k+1` rounds, and each scans all `E` flight triples once. Cloning a `V`-entry layer once per round adds `O((k+1)V)`, so the precise bound is `O((k+1)(E+V))`; under the usual connected-flight focus this is reported as `O((k+1)E)`.
+Let `R=min(k+1,V-1)`, and let `q<=R` be the rounds actually completed before a fixed point. Each completed round scans all `E` flight triples and clones a `V`-entry layer, so measured work is exactly `qE` edge scans plus `qV` clone entries: `O(q(E+V))`, with worst case `O(R(E+V))`. Under the usual connected-flight focus this is reported as `O(RE)`.
 
 Only two `V`-entry `long` arrays are live at once, so auxiliary space is `O(V)`. The flight input remains unchanged. An expanded-state heap alternative uses `O((k+2)V)` labels and logarithmic frontier operations; it can return early but is more complex than the deterministic layered scan.
 
@@ -7195,12 +7210,14 @@ Layering compresses the full DP table `best[edgesAllowed][city]` to two rows bec
 
 ### Source consolidation and current primary references
 
-The selected corrected source fixes the `k`-stops/`k+1`-edges contract but supplies only two examples and generic frontier guidance. Three older accessible Markdown workbooks and the corroborating DOCX contain the useful layered Bellman–Ford invariant, diagram and clone-before-scan warning; these were retained without copying their compact unchecked `int` snippet or its mislabeled dry-run columns. The exact validation, widened arithmetic, immutable-input check, exhaustive bounded-walk oracle and edge-order/scaling tests are repository additions.
+The selected corrected source fixes the `k`-stops/`k+1`-edges contract but supplies only two examples and generic frontier guidance. Its Java pattern-library loop at exact lines 3337–3361, source SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3` and section SHA-256 `69f554c1c71e8333d007e692e4333ea6d05e514af63687a7ff80fc86ec219a2f`, agrees with the old-layer/new-layer invariant. It was not copied over the checked-long core; instead, this comparison added the non-negative simple-path round cap, whole-layer fixed-point stop and exact `qE` scan certificate. Three older accessible Markdown workbooks and the corroborating DOCX contain the useful layered Bellman–Ford invariant, diagram and clone-before-scan warning; these were retained without copying their compact unchecked `int` snippet or its mislabeled dry-run columns. The exact validation, widened arithmetic, immutable-input check, exhaustive bounded-walk oracle and edge-order/scaling tests are repository additions.
 
 - [Take U Forward — Cheapest Flights Within K Stops](https://takeuforward.org/blogs/data-structure-and-algorithm/cheapest-flights-within-k-stops) — current directed-flight contract, `k+1` rounds, separate layers and complexity.
 - [Take U Forward practice — Cheapest Flight Within K Stops](https://takeuforward.org/practice/dsa/cheapest-flight-within-k-stops) — current examples, constraints and unreachable return value.
 - [LeetCode 787 — Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) — exact stop semantics, examples and published input bounds.
 - [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
+
+The Take U Forward article/practice contract, LeetCode constraints and Oracle Java 21 checked-addition behavior were reverified on 2026-12-12 before the pattern-loop certificate was promoted.
 
 ### Interview follow-ups and variations
 
