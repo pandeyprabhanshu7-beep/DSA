@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-11T23:37:52-05:00",
+      "last_read_at": "2026-12-12T00:45:46-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3207 are promoted. Compare Dijkstra/explicit-heap lines 3209-3241 next; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3241 are promoted. Compare Disjoint Set Union lines 3243-3282 next; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -1252,7 +1252,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Dijkstra/explicit-heap section at selected source lines 3209-3241 against canonical G-32/G-34; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
+    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Disjoint Set Union section at selected source lines 3243-3282 against canonical G-46; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1545,14 +1545,15 @@
     "Graph G-56: deterministic undirected-multigraph articulation contract, four examples, root/non-root low-link trace and diagram, iterative edge-ID Java, correctness proof and independent vertex-deletion/metamorphic checks",
     "Graph Java pattern-library BFS/DFS traversal: source lines 3092-3129 retained as immutable order-only projections over the richer G-5/G-6 results, with four paired examples, a side-by-side trace, an adapter-flow diagram and executable parity/immutability checks",
     "Graph Java pattern-library multi-source grid BFS: source lines 3131-3166 retained as deterministic nearest-source ownership over the richer G-13 distance transform, with four examples, a competing-wave trace, propagation diagram, tie proof and exact owner oracles",
-    "Graph Java pattern-library directed-cycle/Kahn section: source lines 3168-3207 retained as one defensive G-22 Kahn analysis with FIFO removal prefix, ascending residual blocked set, cycle/full-order projections and independent residual oracles; thinner duplicate DFS/order-only snippets were not copied"
+    "Graph Java pattern-library directed-cycle/Kahn section: source lines 3168-3207 retained as one defensive G-22 Kahn analysis with FIFO removal prefix, ascending residual blocked set, cycle/full-order projections and independent residual oracles; thinner duplicate DFS/order-only snippets were not copied",
+    "Graph Java pattern-library Dijkstra/explicit-heap section: source lines 3209-3241 retained only as a validated read-only adjacency-list adapter over the existing checked G-32 heap core; duplicate state/stale/update logic was not copied"
     ],
-    "processed_section": "Graph Java pattern-library directed-cycle and Kahn topological-sort section at selected source lines 3168-3207 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3207",
-    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the directed-cycle/Kahn pattern was bounded to lines 3168-3207. Thinner duplicate DFS/order-only snippets were not copied; G-22 now exposes one defensive Kahn removal-prefix/residual analysis. GraphTopologicalKahnContracts passed 24 deterministic groups, a 50,000-vertex path, 20,000 seeded directed multigraphs and 120,000 DFS/closure, independent repeated-rescan residual, partition, nonmutation and relabeling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 685,873-byte Markdown recovery, SHA-256 bdffbdfd208f2e81a46fce978eda7c610d76828a3ea8ace8dc09a1c86d1f944a, 56 explicit anchors, 316 fences, sixty Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, real Markdown rendering, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 8add989b3a8b0a8ec57b286c2c5cfec2e694e06b76922aa889773a3d1243802f. Content commit 9d2fabc75a58d48bf52e30ab7b347f6cd4a61eca. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-    "estimated_next_tokens": 5500,
-    "estimate_method": "Heuristic reserve for one bounded Graph supplemental dry-run section or fair-domain alternative; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "9d2fabc75a58d48bf52e30ab7b347f6cd4a61eca",
-    "last_processed_at": "2026-12-11T23:37:52-05:00",
-    "next_batch_decision": "The Graph Java pattern-library directed-cycle/Kahn section at source lines 3168-3207 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, Dijkstra with explicit heap state at source lines 3209-3241 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
+    "processed_section": "Graph Java pattern-library Dijkstra/explicit-heap section at selected source lines 3209-3241 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3241",
+    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Dijkstra/explicit-heap pattern was bounded to lines 3209-3241. Its duplicate state/stale/update loop was not copied; G-32 now exposes one validated read-only adjacency-list adapter over the existing checked heap core. GraphDijkstraPriorityQueueContracts passed 33 deterministic groups, 20,000 seeded graphs and 120,000 distance-oracle, edge-table nonmutation, adjacency-adapter parity/nonmutation, operational-certificate, edge-order and positive-scaling checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 688,397-byte Markdown recovery, SHA-256 ac9cca9385fcfd2d87503fbd8f07a0f530b4aaa6051838f6a33484541b8e6e5a, 56 explicit anchors, 320 fences, sixty-one Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, real Markdown rendering, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 b2eeffd5d8dbe07da37d3f22a6053902a1dd3cdd426fab7d8a10f7cd69e0b2eb. Content commit 6ce9e261ec89f0e2dc770e99b47536c5e6a7e1f9. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+    "estimated_next_tokens": 5000,
+    "estimate_method": "Heuristic reserve for one bounded Graph DSU comparison or fair-domain alternative; no reliable account-quota telemetry was exposed.",
+    "last_successful_commit": "6ce9e261ec89f0e2dc770e99b47536c5e6a7e1f9",
+    "last_processed_at": "2026-12-12T00:45:46-05:00",
+    "next_batch_decision": "The Graph Java pattern-library Dijkstra/explicit-heap section at source lines 3209-3241 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, Disjoint Set Union at source lines 3243-3282 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
   }
 }
