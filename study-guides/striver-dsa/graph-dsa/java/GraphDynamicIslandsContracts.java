@@ -11,37 +11,94 @@ public final class GraphDynamicIslandsContracts {
 
     private GraphDynamicIslandsContracts() {}
 
+    /** Mutually exclusive branch totals for the online activation loop. */
+    public record WorkCertificate(
+            int operations,
+            int duplicateNoOps,
+            int activations,
+            int directionSlots,
+            int outOfBoundsSkips,
+            int waterSkips,
+            int alreadyConnectedSkips,
+            int successfulUnions,
+            int finalIslands) {
+        public WorkCertificate {
+            if (operations != duplicateNoOps + activations) {
+                throw new IllegalArgumentException("each operation is duplicate or activation");
+            }
+            if (directionSlots != Math.multiplyExact(4, activations)
+                    || directionSlots != outOfBoundsSkips + waterSkips
+                    + alreadyConnectedSkips + successfulUnions) {
+                throw new IllegalArgumentException("direction outcomes must partition 4A");
+            }
+            if (finalIslands != activations - successfulUnions) {
+                throw new IllegalArgumentException("component conservation is A-U");
+            }
+        }
+    }
+
+    public record CertifiedResult(List<Integer> islandCounts, WorkCertificate certificate) {
+        public CertifiedResult {
+            islandCounts = List.copyOf(islandCounts);
+        }
+    }
+
     public static List<Integer> numOfIslands(int rows, int columns, int[][] operators) {
+        return analyze(rows, columns, operators).islandCounts();
+    }
+
+    /** Runs the same checked core while certifying every operation and direction branch. */
+    public static CertifiedResult analyze(int rows, int columns, int[][] operators) {
         validate(rows, columns, operators);
         int cells = rows * columns;
         Dsu dsu = new Dsu(cells);
         boolean[] land = new boolean[cells];
         List<Integer> answer = new ArrayList<>(operators.length);
         int islands = 0;
+        int duplicateNoOps = 0;
+        int activations = 0;
+        int outOfBoundsSkips = 0;
+        int waterSkips = 0;
+        int alreadyConnectedSkips = 0;
+        int successfulUnions = 0;
 
         for (int[] operator : operators) {
             int row = operator[0];
             int column = operator[1];
             int id = row * columns + column;
             if (land[id]) {
+                duplicateNoOps++;
                 answer.add(islands);
                 continue;
             }
 
             land[id] = true;
+            activations++;
             islands++;
             for (int[] direction : DIRECTIONS) {
                 int nextRow = row + direction[0];
                 int nextColumn = column + direction[1];
                 if (nextRow < 0 || nextRow >= rows || nextColumn < 0 || nextColumn >= columns) {
+                    outOfBoundsSkips++;
                     continue;
                 }
                 int neighbor = nextRow * columns + nextColumn;
-                if (land[neighbor] && dsu.union(id, neighbor)) islands--;
+                if (!land[neighbor]) {
+                    waterSkips++;
+                } else if (dsu.union(id, neighbor)) {
+                    successfulUnions++;
+                    islands--;
+                } else {
+                    alreadyConnectedSkips++;
+                }
             }
             answer.add(islands);
         }
-        return answer;
+        WorkCertificate certificate = new WorkCertificate(
+                operators.length, duplicateNoOps, activations,
+                Math.multiplyExact(4, activations), outOfBoundsSkips, waterSkips,
+                alreadyConnectedSkips, successfulUnions, islands);
+        return new CertifiedResult(answer, certificate);
     }
 
     private static void validate(int rows, int columns, int[][] operators) {
@@ -173,6 +230,13 @@ public final class GraphDynamicIslandsContracts {
                 new int[][]{{1, 1}, {0, 1}, {3, 3}, {3, 4}})); groups++;
         expectEquals("duplicate then bridge", List.of(1, 1, 2, 1), numOfIslands(3, 3,
                 new int[][]{{0, 0}, {0, 0}, {1, 1}, {0, 1}})); groups++;
+        WorkCertificate bridgeCertificate = analyze(3, 3,
+                new int[][]{{0, 0}, {0, 0}, {1, 1}, {0, 1}}).certificate();
+        if (!bridgeCertificate.equals(new WorkCertificate(
+                4, 1, 3, 12, 3, 7, 0, 2, 1))) {
+            throw new AssertionError("duplicate/bridge work certificate");
+        }
+        groups++;
         expectEquals("diagonal stays separate", List.of(1, 2, 3, 4), numOfIslands(4, 5,
                 new int[][]{{0, 0}, {1, 1}, {2, 2}, {3, 3}})); groups++;
         expectEquals("multi-component bridge", List.of(1, 2, 2, 2, 1), numOfIslands(3, 3,
@@ -186,6 +250,13 @@ public final class GraphDynamicIslandsContracts {
                 new int[][]{{3, 0}, {2, 0}, {1, 0}, {0, 0}})); groups++;
         expectEquals("two neighbors same component", List.of(1, 1, 1, 1), numOfIslands(2, 2,
                 new int[][]{{0, 0}, {0, 1}, {1, 0}, {1, 1}})); groups++;
+        WorkCertificate cycleCertificate = analyze(2, 2,
+                new int[][]{{0, 0}, {0, 1}, {1, 0}, {1, 1}}).certificate();
+        if (!cycleCertificate.equals(new WorkCertificate(
+                4, 0, 4, 16, 8, 4, 1, 3, 1))) {
+            throw new AssertionError("already-connected work certificate");
+        }
+        groups++;
 
         expectThrows("null operators", () -> numOfIslands(1, 1, null)); groups++;
         expectThrows("rows below range", () -> numOfIslands(0, 1, new int[][]{{0, 0}})); groups++;
@@ -212,7 +283,7 @@ public final class GraphDynamicIslandsContracts {
             throw new AssertionError("1000x1000 / 10000-operation boundary");
         }
         groups++;
-        if (groups != 20) throw new AssertionError("expected 20 deterministic groups, got " + groups);
+        if (groups != 22) throw new AssertionError("expected 22 deterministic groups, got " + groups);
         System.out.println("PASS deterministic groups=" + groups);
     }
 

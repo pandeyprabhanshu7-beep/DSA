@@ -9710,6 +9710,23 @@ Keep a Boolean `land[id]`, a DSU over all possible cell IDs, and an integer `isl
 
 **Invariant after each operator:** among active cells, DSU sets are exactly the four-direction land components, and `islands` equals the number of those sets.
 
+**Exact work certificate.** Let `K` be operations, `D` duplicate no-ops, `A` new activations and `U` successful unions. The source loop exposes three conservation laws:
+
+- `K = D + A` because every operation takes exactly one of those branches;
+- the `4A` direction slots partition into out-of-bounds, water, already-connected and successful-union outcomes;
+- after any prefix—and therefore at the end—`islands = A - U`.
+
+The companion returns these mutually exclusive totals from the same checked core. The identities catch a lost direction, an accidental duplicate activation, or an island decrement after a failed union without depending on the slower BFS oracle.
+
+```mermaid
+flowchart TD
+    O["One operator"] --> D{"Already land?"}
+    D -->|yes| N["Duplicate no-op"]
+    D -->|no| A["Activate: islands + 1"]
+    A --> S["Classify four direction slots"]
+    S --> P["boundary | water | same set | successful union"]
+```
+
 ```mermaid
 flowchart TD
     A["(0,0) land"] --- B["(0,1) added"]
@@ -9732,6 +9749,8 @@ Trace example 2 on the `3 × 3` grid:
 | 4 | `(0,1)` | new singleton; active `(0,0)` and `(1,1)` | 2 | 1 |
 
 At step 4 the provisional count is `3`; two successful unions reduce it to `1`. If two active neighbors already belonged to the same island, the second `union` would return `false`, preventing an incorrect extra decrement.
+
+The same run's certificate is `K=4, D=1, A=3, 4A=12`: the direction outcomes are `3` out-of-bounds, `7` water, `0` already-connected and `2` successful unions. They total `12`, and the final count is `A-U = 3-2 = 1`. In the `2 × 2` fill order `[(0,0),(0,1),(1,0),(1,1)]`, the last cell sees one neighbor that has already joined its component; the totals become `8` boundary, `4` water, `1` already-connected and `3` successful unions, proving why active-neighbor checks alone cannot justify decrements.
 
 ### Java implementation / template
 
@@ -9807,6 +9826,8 @@ class Solution {
 }
 ```
 
+The executable companion's `analyze` method runs this same core and returns immutable counts plus the work certificate; `numOfIslands` is only its count-list projection. The certificate constructor rejects any broken operation partition, direction partition or `A-U` component identity.
+
 ### Key line to highlight
 
 ```java
@@ -9836,7 +9857,7 @@ Testing only `land[neighbor]` is insufficient: two neighbors may already be in o
 
 ### Complexity — derive it instead of memorizing it
 
-Each of `K` operators examines at most four neighbors and performs at most four DSU operations. With path compression and union-by-size, time is `O(K α(nm))`, effectively linear in the operator stream. DSU and activation state use `O(nm)` auxiliary space; the required result uses `O(K)` additional space.
+Each of `K` operators examines at most four neighbors and performs at most four DSU operations. With path compression and union-by-size, time is `O(K α(nm))`, effectively linear in the operator stream. DSU and activation state use `O(nm)` auxiliary space; the required result uses `O(K)` additional space. The optional certificate adds only constant-sized counters and does not change either bound.
 
 ### Memoization / repeated-work note
 
@@ -9856,8 +9877,9 @@ There is no recursive memo table. `land` remembers which implicit vertices exist
 ### Verification and source provenance
 
 - Selected corrected source: `Take_U_Forward_Graph_Verified_Problem_Guide_v3.md`, SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3`, exact lines 2722–2775.
+- The same confirmed source's Java pattern library, exact lines 3453–3486 and section SHA-256 `8a55befb1f50234e3bf6cda88f698c95b561b8e5df17a0f25f20d3e2949c08e0`, supplies the explicit duplicate/activation and four-direction branch ownership used for the work certificate. Its thinner unchecked wrapper was not copied over the validated canonical core.
 - Three earlier Graph Markdown editions were checked. They cover static island counting or a differently numbered MST sequence rather than this online-addition contract, so no incompatible static traversal or duplicate guide was imported.
-- Current contract/reference checks: [GeeksforGeeks Number of Islands After K Operations](https://www.geeksforgeeks.org/problems/number-of-islands/1), [Take U Forward Number of Islands II practice contract](https://takeuforward.org/practice/dsa/number-of-islands-ii), [Take U Forward G-51 lesson](https://takeuforward.org/graph/number-of-islands-ii-online-queries-dsu-g-51), and [CP-Algorithms DSU analysis](https://cp-algorithms.com/data_structures/disjoint_set_union.html).
+- Current contract/reference checks: [GeeksforGeeks Number of Islands After K Operations](https://www.geeksforgeeks.org/problems/number-of-islands/1), [Take U Forward Number of Islands II practice contract](https://takeuforward.org/practice/dsa/number-of-islands-ii), [Take U Forward G-51 lesson](https://takeuforward.org/graph/number-of-islands-ii-online-queries-dsu-g-51), [Princeton union-find API and component semantics](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/UF.html), and [Java 21 `List.copyOf`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#copyOf(java.util.Collection)).
 
 [↑ Back to Index](#navigation-and-index)
 
