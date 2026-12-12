@@ -174,10 +174,10 @@
       "modified_at": "2026-09-08T04:49:59.864498Z",
       "size_bytes": 166312,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-12T05:39:17-05:00",
+      "last_read_at": "2026-12-12T06:45:49-05:00",
       "sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
       "canonical_target": "study-guides/striver-dsa/graph-dsa/markdown/Striver_Graph_DSA_FINAL_Deep_Dive.md",
-      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3282 are promoted. Compare Kruskal core loop lines 3284-3307 next; the source remains in progress."
+      "selection": "Selected after comparing the accessible Graph workbooks. The corrected G-1 through G-56 problem spine at source lines 163-3030, supplements through line 3065 and Java pattern-library sections through line 3307 are promoted. Compare Bridge low-link loop lines 3309-3335 next; the source remains in progress."
     },
     {
       "name": "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
@@ -450,7 +450,7 @@
         "Take_U_Forward_Graph_Java_Mermaid_Deep_Guide.md",
         "DSA_Graph_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-11T16:37:52-05:00",
+      "last_processed_at": "2026-12-12T06:45:49-05:00",
       "processed_sections": [
         "G-1 Graph vocabulary and conventions — source lines 163-213; explicit model contract, four examples, multigraph/self-loop trace, two diagrams, executable Java builder and conservation proof",
         "G-2 Graph representation — source lines 214-264; matrix/list operation contracts, four examples, parity trace, two diagrams, executable Java cross-check and equivalence proof",
@@ -511,17 +511,21 @@
         "Supplemental source-numbered G-51/canonical G-55 Bridges dry run — source lines 3063-3065; exact tin/low certificate, strict bridge decision, discovery-permutation and low-bound checks without duplicating the existing triangle-tail example",
         "Java pattern-library Graph construction — source lines 3073-3090; retained as a validated immutable int-table adapter over the richer typed G-1 model with isolated-vertex, multiplicity, self-loop, parity and nonmutation checks",
         "Java pattern-library BFS/DFS traversal — source lines 3092-3129; retained as immutable source-first order projections over the richer G-5/G-6 certificates with source-scope, adjacency-order, cycle/parallel-entry, stack-safety and exact-parity checks",
-        "Java pattern-library multi-source grid BFS — source lines 3131-3166; retained as a deterministic nearest-source ownership extension over G-13 with row-major tie-breaking, four examples, competing-wave trace, proof and exact owner oracles"
+        "Java pattern-library multi-source grid BFS — source lines 3131-3166; retained as a deterministic nearest-source ownership extension over G-13 with row-major tie-breaking, four examples, competing-wave trace, proof and exact owner oracles",
+        "Java pattern-library directed-cycle/Kahn section — source lines 3168-3207; retained as one defensive G-22 analysis with FIFO removal prefix and ascending residual blocked set; duplicate DFS/order-only snippets were not copied",
+        "Java pattern-library Dijkstra/explicit-heap section — source lines 3209-3241; retained only as a validated read-only adjacency-list adapter over the existing checked G-32 heap core",
+        "Java pattern-library Disjoint Set Union section — source lines 3243-3282; retained as an atomic multi-argument validation repair in canonical G-46",
+        "Java pattern-library Kruskal core loop — source lines 3284-3307; retained as a whole-table preflight certificate before G-47's V-1 early return; the caller-mutating in-place sort was not copied"
       ],
-      "last_successful_commit": "c7e3dac1f886be5dec42c8e491bae1cd0eb5ee83",
-      "validation": "The Java pattern-library multi-source grid BFS at selected source lines 3131-3166 was retained as a deterministic nearest-source ownership extension over canonical G-13 rather than copied as an equivalent distance-only duplicate. GraphNearestOneDistancesContracts passed 24 deterministic groups, a 50,000-cell line, 20,000 seeded grids and 120,000 distance, nonmutation, symmetry and exact row-major owner checks under OpenJDK 21 source-file launch; all fifty-six Graph companions passed. Reader validation passed exact 682,199-byte Markdown recovery at SHA-256 28c742ed80c99c7b19e4533fc8517040ddb2ec1e8b57d1a521edf9069cf87de1, 56 explicit anchors, 316 balanced fence markers, sixty Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, real Markdown rendering, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 f2bc766f6e9c07131fb939c0b6744e7dc59a7e1c9c635f7e94fb4af4cd7b77a2. Content commit c7e3dac1f886be5dec42c8e491bae1cd0eb5ee83. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
-      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library directed-cycle and Kahn topological-sort section at selected source lines 3168-3207 against canonical G-19/G-22/G-23; retain only a nonduplicate improvement.",
+      "last_successful_commit": "f24e8eb0e994f6097ab34bb1f01eebaf0a243d28",
+      "validation": "The Java pattern-library Kruskal core at selected source lines 3284-3307 was retained as a G-47 whole-table preflight certificate rather than copied as a thinner caller-mutating loop. GraphKruskalMstContracts passed 21 deterministic groups, the 1,000-vertex boundary, 20,000 seeded graphs and 80,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 694,367-byte Markdown at SHA-256 e66e894711277202f7f9170122f5a3171566e70579897d645a9c6a023d50090a with 56 anchors, 326 fences, sixty-three Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is 191bd54d803411fab09281f03f62700d5a5677806c10ed7b23068ffba833f036. Content commit f24e8eb0e994f6097ab34bb1f01eebaf0a243d28. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+      "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Bridge low-link loop at selected source lines 3309-3335 against canonical G-55; retain only a nonduplicate improvement.",
       "priority": 1,
       "source_revision": {
         "library_file_id": "libfile_4ce4c60ac9c881918a412133400539be",
         "file_id": "file_0000000019ac81fd96289a9f6f15bb12",
         "source_sha256": "2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3",
-        "canonical_markdown_sha256_after": "28c742ed80c99c7b19e4533fc8517040ddb2ec1e8b57d1a521edf9069cf87de1"
+        "canonical_markdown_sha256_after": "e66e894711277202f7f9170122f5a3171566e70579897d645a9c6a023d50090a"
       }
     },
     {
@@ -1252,7 +1256,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Kruskal core loop at selected source lines 3284-3307 against canonical G-47; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
+    "next_action": "After the next fair-domain check, compare exactly the Java pattern-library Bridge low-link loop at selected source lines 3309-3335 against canonical G-55; retain only a nonduplicate improvement and the open 119-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1547,14 +1551,15 @@
     "Graph Java pattern-library multi-source grid BFS: source lines 3131-3166 retained as deterministic nearest-source ownership over the richer G-13 distance transform, with four examples, a competing-wave trace, propagation diagram, tie proof and exact owner oracles",
     "Graph Java pattern-library directed-cycle/Kahn section: source lines 3168-3207 retained as one defensive G-22 Kahn analysis with FIFO removal prefix, ascending residual blocked set, cycle/full-order projections and independent residual oracles; thinner duplicate DFS/order-only snippets were not copied",
     "Graph Java pattern-library Dijkstra/explicit-heap section: source lines 3209-3241 retained only as a validated read-only adjacency-list adapter over the existing checked G-32 heap core; duplicate state/stale/update logic was not copied",
-    "Graph Java pattern-library Disjoint Set Union section: source lines 3243-3282 retained as an atomic-validation repair in canonical G-46; the unchecked recursive class was not copied over the safer iterative implementation"
+    "Graph Java pattern-library Disjoint Set Union section: source lines 3243-3282 retained as an atomic-validation repair in canonical G-46; the unchecked recursive class was not copied over the safer iterative implementation",
+    "Graph Java pattern-library Kruskal core loop: source lines 3284-3307 retained as a whole-table preflight certificate before G-47's V-1 early return; the in-place caller-mutating sort was not copied"
     ],
-    "processed_section": "Graph Java pattern-library Disjoint Set Union section at selected source lines 3243-3282 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3282",
-    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the DSU pattern was bounded to lines 3243-3282 (section SHA-256 43765840704f844838c7ff1218a297284efae732a07a8e44113c4c345522b5da). Its recursive compression/union-by-size logic was already canonical and was not copied; comparison exposed and closed a G-46 partial-compression-on-invalid-second-argument defect by validating every argument before the shared compression core. GraphDisjointSetContracts passed 22 deterministic groups, a 1,000,000-element boundary, 20,000 seeded operation streams and 80,000 independent checks under OpenJDK 21 source-file launch; exact parent snapshots certify invalid union/connected calls are mutation-atomic, and all fifty-six Graph companions passed. Reader validation passed exact 691,173-byte Markdown recovery, SHA-256 3eefa2c612b876aaf6578a91c22e31fa74701ecc1851fc68232d290e0b328fcd, 56 explicit anchors, 324 fences, sixty-two Mermaid sources, fifty-six relative links, 279 internal fragments, three script elements, real Markdown rendering, responsive/search controls, inline JavaScript syntax and deterministic HTML SHA-256 2f4dc2f60ff8982dae87f7f7e18bf6c56d3ad503942f6d7f4de5e0e4be44d2b8. Content commit bd6d4c08e454263f434f29716e7e30ba0fba559b. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
+    "processed_section": "Graph Java pattern-library Kruskal core loop at selected source lines 3284-3307 only; the G-1 through G-56 spine, supplements and Java pattern library are promoted through line 3307",
+    "validation": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Kruskal pattern was bounded to lines 3284-3307 (section SHA-256 74167c33db952e1cd8d5edb074323b17db6f04f36b49e3a71ff37d359b21cc47). Its DSU acceptance and V-1 certificate were already canonical; comparison exposed the whole-table preflight requirement before early return, while its caller-mutating in-place sort was not copied. GraphKruskalMstContracts passed 21 deterministic groups, the 1,000-vertex boundary, 20,000 seeded graphs and 80,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 694,367-byte Markdown at SHA-256 e66e894711277202f7f9170122f5a3171566e70579897d645a9c6a023d50090a with 56 anchors, 326 fences, sixty-three Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is 191bd54d803411fab09281f03f62700d5a5677806c10ed7b23068ffba833f036. Content commit f24e8eb0e994f6097ab34bb1f01eebaf0a243d28. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
     "estimated_next_tokens": 4500,
-    "estimate_method": "Heuristic reserve for one bounded Graph Kruskal comparison or fair-domain alternative; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "bd6d4c08e454263f434f29716e7e30ba0fba559b",
-    "last_processed_at": "2026-12-12T05:39:17-05:00",
-    "next_batch_decision": "The Graph Java pattern-library Disjoint Set Union section at source lines 3243-3282 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, the Kruskal core loop at source lines 3284-3307 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
+    "estimate_method": "Heuristic reserve for one bounded Graph Bridge low-link comparison or fair-domain alternative; no reliable account-quota telemetry was exposed.",
+    "last_successful_commit": "f24e8eb0e994f6097ab34bb1f01eebaf0a243d28",
+    "last_processed_at": "2026-12-12T06:45:49-05:00",
+    "next_batch_decision": "The Graph Java pattern-library Kruskal core loop at source lines 3284-3307 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. After the next fair-domain check, the Bridge low-link loop at source lines 3309-3335 is the exact selected-source continuation. The selected source, wider intake and 119-placeholder backlog remain open."
   }
 }
