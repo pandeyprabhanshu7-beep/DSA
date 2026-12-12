@@ -7448,6 +7448,17 @@ The number of simple routes can still be exponential—complete graphs contain f
 
 **Settled-count invariant:** when a non-stale vertex `u` leaves the heap, `distance[u]` is its shortest travel time and `ways[u]` is the number of shortest routes to `u`, modulo the required constant. Every final edge on such a route has positive weight, so its predecessor has strictly smaller shortest distance and was processed earlier. This is why equal contributions cannot arrive after `u` has already propagated its count.
 
+**Operational certificate:** for the selected connected positive-weight contract, every vertex has exactly one non-stale removal and scans its adjacency row exactly once. Therefore a run over `V` vertices and `E` undirected roads must satisfy:
+
+```text
+useful heap removals = V
+adjacency scans      = 2E
+heap removals        = 1 + strict relaxations
+stale removals       = strict relaxations - (V - 1)
+```
+
+The source state creates the initial heap record. Every strict relaxation creates exactly one more record; an equal relaxation changes only `ways` and creates none. Connectivity guarantees one final useful record per vertex, so every surplus record must later be rejected as stale. These identities detect missing stale guards, accidental tie enqueues and duplicate adjacency scans without changing the algorithm's answer.
+
 ### Detailed dry run
 
 Trace Example 1. The deterministic companion breaks equal heap distances by vertex number; `∞` means no route has been found.
@@ -7465,6 +7476,15 @@ Trace Example 1. The deterministic companion breaks equal heap distances by vert
 
 The two contributions to vertex `5` are complete before distance `6` is popped because both predecessors have distance `5`. That strict ordering is exactly what a zero-time road would invalidate.
 
+Two compact certificate traces isolate the branch behavior:
+
+| Graph | Strict | Equal | Heap removals | Stale | Adjacency scans | Result |
+|---|---:|---:|---:|---:|---:|---:|
+| diamond `0-{1,2}-3`, all weights `1` | `3` | `1` | `4` | `0` | `8=2E` | `2` routes |
+| roads `0-1:10, 0-2:1, 2-1:1, 1-3:1, 2-3:10` | `5` | `0` | `6` | `2` | `10=2E` | `1` route |
+
+In the second graph, tentative records `(10,1)` and `(11,3)` become stale after shorter labels `2` and `3` replace them. They still leave the heap, but the stale guard prevents either record from scanning neighbors again.
+
 ### Java implementation / template
 
 ```java
@@ -7481,17 +7501,24 @@ frontier.add(new State(0L, 0));
 
 while (!frontier.isEmpty()) {
     State current = frontier.remove();
+    heapRemovals++;
     int from = current.vertex();
-    if (current.distance() != distance[from]) continue;
+    if (current.distance() != distance[from]) {
+        staleRemovals++;
+        continue;
+    }
 
     for (Edge edge : graph[from]) {
+        adjacencyScans++;
         long candidate = Math.addExact(current.distance(), (long) edge.weight());
         int to = edge.to();
         if (candidate < distance[to]) {
+            strictRelaxations++;
             distance[to] = candidate;
             ways[to] = ways[from];
             frontier.add(new State(candidate, to));
         } else if (candidate == distance[to]) {
+            equalRelaxations++;
             ways[to] = (int) (((long) ways[to] + ways[from]) % 1_000_000_007);
         }
     }
@@ -7503,7 +7530,7 @@ Executable checks: [`GraphShortestPathCountingContracts.java`](../java/GraphShor
 
 ### Key line to highlight
 
-`ways[to] = ways[from]` on a strict improvement **replaces** obsolete longer-route evidence; `ways[to] += ways[from]` on an exact tie **adds** another shortest-prefix family. Reversing either action overcounts routes that are not shortest or erases valid ties.
+`ways[to] = ways[from]` on a strict improvement **replaces** obsolete longer-route evidence; `ways[to] += ways[from]` on an exact tie **adds** another shortest-prefix family. Reversing either action overcounts routes that are not shortest or erases valid ties. Only the strict branch enqueues, which is the key to the exact heap/stale accounting above.
 
 ### Correctness checklist
 
@@ -7513,6 +7540,7 @@ Executable checks: [`GraphShortestPathCountingContracts.java`](../java/GraphShor
 4. **Strict relaxation:** when `candidate<distance[v]`, every previously counted route to `v` is longer. Replacing the distance and copying `ways[u]` records exactly the newly best routes through `u`.
 5. **Equal relaxation:** when `candidate==distance[v]`, shortest routes through `u` are disjoint from previously counted routes by their final predecessor edge. Adding `ways[u]` therefore counts their union exactly, modulo the requested constant.
 6. Every shortest source-to-destination route has a final road that is examined from its predecessor, so no valid route is omitted. No longer route contributes. Thus the final destination count is correct.
+7. **Work partition:** each non-source vertex receives at least one strict relaxation because the graph is connected, and its final record is the unique non-stale removal for that vertex. Every strict relaxation enqueues once; ties never enqueue. Thus `1+strict=useful+stale`, useful removals equal `V`, and their row scans total the `2E` stored undirected adjacency entries.
 
 ### Boundary conditions
 
@@ -7522,6 +7550,7 @@ Executable checks: [`GraphShortestPathCountingContracts.java`](../java/GraphShor
 - a strict improvement copies the predecessor count; an exact tie adds it;
 - stale heap entries must not relax neighbors after their vertex receives a shorter label;
 - do not enqueue on a count-only tie; the distance key did not change;
+- operational counters belong around the exact branch they measure: count every removal before the stale guard and every adjacency entry only after it;
 - keep distances as `long`; three legal `10^9`-time roads already total `3,000,000,000`;
 - apply modulo only to `ways`, never to travel times or heap ordering;
 - widen the count addition before the modulus even though each stored count is already reduced;
@@ -7533,7 +7562,7 @@ Executable checks: [`GraphShortestPathCountingContracts.java`](../java/GraphShor
 
 Each undirected road produces two adjacency entries, so graph construction is `O(V+E)` space and time. Every strict distance improvement creates one heap entry; across the run there are `O(E)` such entries, and each heap insertion/removal costs `O(log V)` up to the usual equivalent `O(log E)` bound. Every adjacency entry is scanned once from its settled endpoint.
 
-Therefore time is `O((V+E) log V)` and stored adjacency, labels and frontier use `O(V+E)` space. Equal-distance count updates are constant-time and do not create extra heap entries.
+Therefore time is `O((V+E) log V)` and stored adjacency, labels and frontier use `O(V+E)` space. More precisely, useful removals scan exactly `2E` adjacency entries; strict improvements create every non-seed heap record; and equal-distance count updates are constant-time and create no heap entry.
 
 ### Memoization / repeated-work note
 
@@ -7543,11 +7572,13 @@ Therefore time is `O((V+E) log V)` and stored adjacency, labels and frontier use
 
 ### Source consolidation and current primary references
 
-The selected corrected source supplies the destination-count goal, modulus and two abstract examples, but labels weights as non-negative and leaves the count invariant generic. The current LeetCode contract requires strictly positive times, connectivity, no self-roads and at most one road per pair; the canonical card follows that exact contract because positivity is also central to the count-finality proof. Three earlier accessible Markdown editions contain the useful two-array invariant, diamond diagram and compact Dijkstra snippet. Those ideas were retained without copying their unchecked addition or their suggestion that zero-weight and parallel-edge cases belong to the same platform contract. The corroborating DOCX has no matching titled section. Exact validation, checked-long arithmetic, ownership checks, the exhaustive simple-path oracle and order/scaling tests are repository additions.
+The selected corrected source supplies the destination-count goal, modulus and two abstract examples, but labels weights as non-negative and leaves the count invariant generic. Its Java pattern-library loop at exact lines 3363–3396, source SHA-256 `2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3` and section SHA-256 `8c588f592e2106e76e5ef5b4229e6d4cc1353eebcf6f7e4bfbb30f409ca12d2a`, agrees with the shorter-replaces/equal-adds rule and stale guard. It was not copied over the validated checked-long core; its branch structure instead contributes the exact useful/stale/scan certificate above. The current LeetCode contract requires strictly positive times, connectivity, no self-roads and at most one road per pair; the canonical card follows that exact contract because positivity is also central to the count-finality proof. Three earlier accessible Markdown editions contain the useful two-array invariant, diamond diagram and compact Dijkstra snippet. Those ideas were retained without copying their unchecked addition or their suggestion that zero-weight and parallel-edge cases belong to the same platform contract. The corroborating DOCX has no matching titled section. Exact validation, checked-long arithmetic, ownership checks, the exhaustive simple-path oracle and order/scaling tests are repository additions.
 
 - [LeetCode 1976 — Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/) — current graph contract, official examples, modulus and published constraints.
 - [Oracle Java 21 — `PriorityQueue`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — comparator-ordered heap used for the smallest tentative distance.
 - [Oracle Java 21 — `Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html) — `addExact(long,long)` overflow behavior used by the companion.
+
+The LeetCode 1976 contract and Oracle Java 21 `PriorityQueue`/`Math.addExact` behavior were reverified on 2026-12-12 before this pattern-loop certificate was promoted.
 
 ### Interview follow-ups and variations
 

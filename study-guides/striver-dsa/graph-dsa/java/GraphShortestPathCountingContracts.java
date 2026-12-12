@@ -12,10 +12,22 @@ public final class GraphShortestPathCountingContracts {
 
     private record Edge(int to, int weight) {}
     private record State(long distance, int vertex) {}
+    private record Run(
+            int answer,
+            long strictRelaxations,
+            long equalRelaxations,
+            long heapRemovals,
+            long staleRemovals,
+            long adjacencyScans) {}
 
     private GraphShortestPathCountingContracts() {}
 
     public static int countShortestPaths(int vertexCount, int[][] roads) {
+        return run(vertexCount, roads).answer();
+    }
+
+    /** Runs the checked core and retains its exact useful/stale work certificate. */
+    private static Run run(int vertexCount, int[][] roads) {
         List<Edge>[] graph = validateAndBuild(vertexCount, roads);
 
         long[] distance = new long[vertexCount];
@@ -29,26 +41,43 @@ public final class GraphShortestPathCountingContracts {
         ways[0] = 1;
         frontier.add(new State(0L, 0));
 
+        long strictRelaxations = 0L;
+        long equalRelaxations = 0L;
+        long heapRemovals = 0L;
+        long staleRemovals = 0L;
+        long adjacencyScans = 0L;
+
         while (!frontier.isEmpty()) {
             State current = frontier.remove();
+            heapRemovals++;
             int from = current.vertex();
             if (current.distance() != distance[from]) {
+                staleRemovals++;
                 continue;
             }
 
             for (Edge edge : graph[from]) {
+                adjacencyScans++;
                 long candidate = Math.addExact(current.distance(), (long) edge.weight());
                 int to = edge.to();
                 if (candidate < distance[to]) {
+                    strictRelaxations++;
                     distance[to] = candidate;
                     ways[to] = ways[from];
                     frontier.add(new State(candidate, to));
                 } else if (candidate == distance[to]) {
+                    equalRelaxations++;
                     ways[to] = (int) (((long) ways[to] + ways[from]) % MOD);
                 }
             }
         }
-        return ways[vertexCount - 1];
+        return new Run(
+                ways[vertexCount - 1],
+                strictRelaxations,
+                equalRelaxations,
+                heapRemovals,
+                staleRemovals,
+                adjacencyScans);
     }
 
     @SuppressWarnings("unchecked")
@@ -260,6 +289,12 @@ public final class GraphShortestPathCountingContracts {
         }
     }
 
+    private static void expectEquals(String label, long expected, long actual) {
+        if (expected != actual) {
+            throw new AssertionError(label + ": expected " + expected + " but got " + actual);
+        }
+    }
+
     private static void expectTrue(String label, boolean condition) {
         if (!condition) {
             throw new AssertionError(label);
@@ -306,6 +341,14 @@ public final class GraphShortestPathCountingContracts {
         expectEquals("equal diamond routes", 2, countShortestPaths(4, diamond));
         groups++;
 
+        Run diamondRun = run(4, diamond);
+        expectEquals("diamond strict relaxations", 3L, diamondRun.strictRelaxations());
+        expectEquals("diamond equal relaxations", 1L, diamondRun.equalRelaxations());
+        expectEquals("diamond heap removals", 4L, diamondRun.heapRemovals());
+        expectEquals("diamond stale removals", 0L, diamondRun.staleRemovals());
+        expectEquals("diamond adjacency scans", 8L, diamondRun.adjacencyScans());
+        groups++;
+
         expectEquals("singleton empty route", 1, countShortestPaths(1, new int[0][3]));
         groups++;
 
@@ -321,6 +364,14 @@ public final class GraphShortestPathCountingContracts {
 
         int[][] stale = {{0, 1, 10}, {0, 2, 1}, {2, 1, 1}, {1, 3, 1}, {2, 3, 10}};
         expectEquals("stale heap entry", 1, countShortestPaths(4, stale));
+        groups++;
+
+        Run staleRun = run(4, stale);
+        expectEquals("stale strict relaxations", 5L, staleRun.strictRelaxations());
+        expectEquals("stale equal relaxations", 0L, staleRun.equalRelaxations());
+        expectEquals("stale heap removals", 6L, staleRun.heapRemovals());
+        expectEquals("stale removals", 2L, staleRun.staleRemovals());
+        expectEquals("stale adjacency scans", 10L, staleRun.adjacencyScans());
         groups++;
 
         int[][] threeWays = {
@@ -372,7 +423,8 @@ public final class GraphShortestPathCountingContracts {
             int[][] roads = randomConnectedGraph(random, vertexCount);
             int[][] before = deepCopy(roads);
             int expected = exhaustiveSimplePathOracle(vertexCount, roads);
-            int actual = countShortestPaths(vertexCount, roads);
+            Run run = run(vertexCount, roads);
+            int actual = run.answer();
             expectEquals("oracle parity trial " + trial, expected, actual);
             checks++;
             expectTrue("nonmutation trial " + trial, Arrays.deepEquals(before, roads));
@@ -383,10 +435,23 @@ public final class GraphShortestPathCountingContracts {
             expectEquals("positive-scaling trial " + trial, actual,
                     countShortestPaths(vertexCount, scaledCopy(roads, 1 + random.nextInt(5))));
             checks++;
+
+            expectEquals("heap insertion/removal accounting trial " + trial,
+                    run.strictRelaxations() + 1L, run.heapRemovals());
+            checks++;
+            expectEquals("one useful removal per vertex trial " + trial,
+                    vertexCount, run.heapRemovals() - run.staleRemovals());
+            checks++;
+            expectEquals("adjacency scan accounting trial " + trial,
+                    2L * roads.length, run.adjacencyScans());
+            checks++;
+            expectEquals("stale/strict accounting trial " + trial,
+                    run.strictRelaxations() - (vertexCount - 1L), run.staleRemovals());
+            checks++;
         }
 
-        expectEquals("deterministic group count", 20, groups);
-        expectEquals("random check count", 80_000, checks);
+        expectEquals("deterministic group count", 22, groups);
+        expectEquals("random check count", 160_000, checks);
         System.out.println("PASS GraphShortestPathCountingContracts groups=" + groups
                 + " trials=" + trials + " checks=" + checks);
     }
