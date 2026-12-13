@@ -59,5 +59,6 @@ The hourly pipeline covers the full technical study collection, including DSA, A
 - [AI, RAG, CAG, platform engineering and employment impact](study-guides/ai/) — canonical Markdown, retained source figures, executable evidence contracts and searchable mobile HTML
 - [CI/CD, Kubernetes and cloud delivery](study-guides/devops/) — Jenkins, TeamCity, AWS/Azure identity, immutable promotion and searchable mobile HTML
 - [Selected local-project study notes](study-guides/local-project-notes/) — bounded, deduplicated modules from the uploaded archive, with source hashes and validation checkpoints
+- [Evidence-gated technical project workflow](study-guides/study-workflows/) — one bounded inspect-to-publish loop with worked traces, executable gates, and synchronized searchable HTML
 
 Queued sources are not automatically complete or published; the inventory distinguishes existing canonical guides, discovered source candidates and sources still to locate.

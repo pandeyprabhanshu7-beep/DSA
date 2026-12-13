@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="source-sha256" content="e4a59c71f92215dc958a4113adbdd8e89f3ada7c74b2b28ea48a99f06800a4b1">
+<title>Evidence-Gated Technical Project Workflow</title>
+<style>
+:root{--bg:#f5f7fb;--paper:#fff;--ink:#172033;--muted:#5c667a;--accent:#2854d8;--line:#dfe3ec;--code:#111827;--code-ink:#e5e7eb}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+.layout{display:grid;grid-template-columns:minmax(240px,310px) minmax(0,920px);gap:2rem;max-width:1280px;margin:auto;padding:1rem}
+aside{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem}
+.brand{font-weight:800;margin-bottom:.7rem} input{width:100%;padding:.72rem;border:1px solid var(--line);border-radius:9px;font:inherit}
+#results{list-style:none;padding:0;margin:.7rem 0} #results li{margin:.45rem 0} #results a{text-decoration:none;color:var(--accent);font-size:.92rem}
+#search-status{color:var(--muted);font-size:.82rem;margin:.45rem 0} main{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(1rem,4vw,3rem)}
+h1,h2,h3,h4{line-height:1.25;scroll-margin-top:1rem} h1{border-bottom:2px solid var(--line);padding-bottom:.35rem} h2{margin-top:2.4rem} a{color:#264fd2}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto} th,td{border:1px solid var(--line);padding:.55rem;text-align:left;vertical-align:top}
+pre{background:var(--code);color:var(--code-ink);padding:1rem;border-radius:10px;overflow:auto} code{font:0.9em ui-monospace,SFMono-Regular,Consolas,monospace} :not(pre)>code{background:#edf0f6;padding:.12rem .3rem;border-radius:4px}
+blockquote{margin:1rem 0;padding:.35rem 1rem;border-left:4px solid var(--accent);background:#f0f4ff} .mermaid{overflow:auto;text-align:center}
+@media(max-width:820px){.layout{display:block;padding:.5rem} aside{position:relative;max-height:none;margin-bottom:.75rem} main{padding:1rem} #results{max-height:12rem;overflow:auto}}
+@media print{aside{display:none} .layout{display:block} main{border:0}}
+</style>
+</head>
+<body><div class="layout">
+<aside><div class="brand">Project Workflow</div><label for="guide-search">Search this guide</label>
+<input id="guide-search" type="search" placeholder="Try: evidence, head guard, offline" autocomplete="off">
+<div id="search-status">Type to search headings and section text.</div><ul id="results"></ul>
+<a href="#evidence-gated-technical-project-workflow">Back to top</a></aside>
+<main id="content"><h1 id="evidence-gated-technical-project-workflow">Evidence-Gated Technical Project Workflow</h1>
+<p>This guide turns a broad “build a credible project” instruction into a bounded delivery protocol. The important result is not a large folder tree. It is a small change whose scope, assumptions, behavior, verification, and remaining limitations can be independently inspected.</p>
+<blockquote>
+<p><strong>Bounded source scope.</strong> This pass promotes only <code>MASTER_PROMPT.md</code> lines 11–21, the <code>## Workflow</code> section. Lines 1–10, 23–29, and 31–33 remain queued. The examples, contracts, traces, and diagrams below are newly authored teaching material derived from that workflow.</p>
+</blockquote>
+<h2 id="1-delivery-contract-a-claim-needs-matching-evidence">1. Delivery contract: a claim needs matching evidence</h2>
+<p>The workflow has eight gates. A project may be useful before every gate passes, but it must not be described as complete, live, secure, or production-ready until the evidence for that claim exists.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Gate</th>
+<th>Required evidence</th>
+<th>Reject or relabel when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Inspect</td>
+<td>branch/head, existing files, build entry points, status, and unrelated-change boundary</td>
+<td>the plan assumes a blank repository or overwrites unrelated work</td>
+</tr>
+<tr class="even">
+<td>2. Bound</td>
+<td>one user-visible milestone, explicit non-goals, and stop condition</td>
+<td>the request expands into several projects or “add AI everywhere”</td>
+</tr>
+<tr class="odd">
+<td>3. Resolve</td>
+<td>official compatibility source plus resolved JDK/build/framework identities</td>
+<td>versions are guessed, ranged, or copied from an old article</td>
+</tr>
+<tr class="even">
+<td>4. Separate</td>
+<td>deterministic application contract outside the model adapter</td>
+<td>model prose decides authorization, totals, IDs, or schema validity</td>
+</tr>
+<tr class="odd">
+<td>5. Label</td>
+<td>offline path and live path have distinct configuration and response provenance</td>
+<td>canned text is presented as a provider response</td>
+</tr>
+<tr class="even">
+<td>6. Defend</td>
+<td>input bounds, typed failures, secret boundary, privacy/cost limits, and adversarial cases</td>
+<td>happy-path HTTP 200 is the only behavior specified</td>
+</tr>
+<tr class="odd">
+<td>7. Verify</td>
+<td>exact commands, exit outcomes, scenario counts, artifact/revision identity, and blocked checks</td>
+<td>an unexecuted command is described as passing</td>
+</tr>
+<tr class="even">
+<td>8. Publish</td>
+<td>synchronized docs, minimal diff, reviewed head, guarded write, and next limitation</td>
+<td>history is forced, main changed unnoticed, or README claims exceed evidence</td>
+</tr>
+</tbody>
+</table>
+<p>The invariant is:</p>
+<pre class="text"><code>allowed claim ⊆ evidence produced for the exact revision being described</code></pre>
+<p>A test double can prove application branching; it cannot prove a live provider's availability or quality. A schema validator can prove shape; it cannot prove factual support. A local build can prove that environment; it cannot prove a third-party can reproduce the artifact.</p>
+<pre class="mermaid"><code>flowchart TD
+    I[&quot;Inspect current revision&quot;] --&gt; B[&quot;Bound one milestone&quot;]
+    B --&gt; R[&quot;Resolve official contracts&quot;]
+    R --&gt; C[&quot;Implement deterministic core + adapter&quot;]
+    C --&gt; V[&quot;Verify success and failure paths&quot;]
+    V --&gt; D{&quot;Evidence matches claims?&quot;}
+    D --&gt;|no| L[&quot;Relabel, repair, or block&quot;]
+    D --&gt;|yes| P[&quot;Publish with head guard&quot;]
+    L --&gt; V</code></pre>
+<h3 id="trace-ledger">Trace ledger</h3>
+<p>Use one row per stage rather than a narrative saying “everything works.”</p>
+<table>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Input identity</th>
+<th>Action</th>
+<th>Output evidence</th>
+<th>Terminal state</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>inspect</td>
+<td>branch <code>main</code>, head <code>H0</code></td>
+<td>inventory tracked/untracked files</td>
+<td>paths + clean/dirty boundary</td>
+<td>planned</td>
+</tr>
+<tr class="even">
+<td>resolve</td>
+<td><code>pom.xml</code>, official requirements</td>
+<td>lock supported toolchain</td>
+<td>JDK/framework/build identities</td>
+<td>admitted or blocked</td>
+</tr>
+<tr class="odd">
+<td>implement</td>
+<td>milestone <code>M1</code></td>
+<td>modify owned files only</td>
+<td>diff + source hash</td>
+<td>candidate</td>
+</tr>
+<tr class="even">
+<td>verify</td>
+<td>candidate commit/tree</td>
+<td>run deterministic and failure checks</td>
+<td>commands, exits, counts</td>
+<td>accepted or rejected</td>
+</tr>
+<tr class="odd">
+<td>publish</td>
+<td>expected head <code>H0</code></td>
+<td>compare-and-update ref</td>
+<td>content commit + final head</td>
+<td>promoted or conflict</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-plan-the-smallest-falsifiable-slice">2. Plan the smallest falsifiable slice</h2>
+<p>A weak approach starts by generating controllers, services, agents, vector stores, CI, dashboards, and deployment files. That maximizes the number of unverified boundaries. The bounded approach chooses one observable behavior and identifies the least evidence needed to falsify it.</p>
+<p>For milestone <code>M</code>, write:</p>
+<ol type="1">
+<li><strong>Input:</strong> exact request shape and maximum size.</li>
+<li><strong>Output:</strong> exact success shape and truthful provenance.</li>
+<li><strong>Owned decision:</strong> deterministic rule the application must enforce.</li>
+<li><strong>External uncertainty:</strong> provider, network, model, database, or human judgment.</li>
+<li><strong>Failure outcomes:</strong> invalid input, unavailable dependency, timeout, malformed output, and unsupported mode.</li>
+<li><strong>Evidence:</strong> executable scenarios and checks that justify each claim.</li>
+<li><strong>Non-goals:</strong> capabilities intentionally absent from this slice.</li>
+<li><strong>Stop condition:</strong> objective acceptance rule for ending the pass.</li>
+</ol>
+<p>Let <code>R</code> be the number of declared requirements and <code>E</code> the number of evidence records. A validation pass that indexes evidence by requirement ID costs <code>O(R + E)</code> time and <code>O(R)</code> space. A naive review that rescans every evidence record for every requirement costs <code>O(R × E)</code> and makes missing evidence harder to notice. The executable contract uses the indexed approach.</p>
+<h2 id="3-four-worked-examples">3. Four worked examples</h2>
+<h3 id="example-1--existing-rest-service-add-a-deterministic-offline-summary">Example 1 — existing REST service: add a deterministic offline summary</h3>
+<p><strong>Request.</strong> Add a text-summary endpoint to an existing Spring Boot repository without requiring an API key in CI.</p>
+<p><strong>Bounded milestone.</strong> Accept 1–2,000 Unicode code points, return the first complete sentence up to 240 code points in <code>offline</code> mode, and label the response <code>mode=OFFLINE_RULE</code>. Live generation is a later milestone.</p>
+<p><strong>Expected cases.</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Input</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>"A short sentence. Another sentence."</code></td>
+<td><code>200</code>, <code>"A short sentence."</code>, <code>mode=OFFLINE_RULE</code></td>
+</tr>
+<tr class="even">
+<td>blank text</td>
+<td><code>400</code>, typed <code>INVALID_TEXT</code></td>
+</tr>
+<tr class="odd">
+<td>2,001 code points</td>
+<td><code>413</code>, typed <code>TEXT_TOO_LARGE</code></td>
+</tr>
+<tr class="even">
+<td><code>mode=live</code> without configured provider</td>
+<td><code>503</code>, typed <code>LIVE_MODE_UNAVAILABLE</code>; never fall back silently</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Trace.</strong> <code>request → DTO bounds → mode router → deterministic summarizer → response provenance</code>. The test evidence proves these four application outcomes. It does <strong>not</strong> prove model quality, provider availability, or parity with a future live adapter.</p>
+<h3 id="example-2--action-extraction-validate-syntax-shape-and-business-meaning">Example 2 — action extraction: validate syntax, shape, and business meaning</h3>
+<p><strong>Request.</strong> Extract an action with <code>{owner, dueDate, task}</code> from supplied text.</p>
+<p><strong>Bounded milestone.</strong> One adapter may return JSON, but the application owns parsing and validation. <code>owner</code> must come from the request's allowed participant IDs, <code>dueDate</code> must be an ISO date inside the request's planning window, and <code>task</code> must be 1–200 code points.</p>
+<p><strong>Expected cases.</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Provider output</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>valid JSON and all business predicates pass</td>
+<td>typed accepted action</td>
+</tr>
+<tr class="even">
+<td>JSON syntax error</td>
+<td><code>INVALID_PROVIDER_SYNTAX</code></td>
+</tr>
+<tr class="odd">
+<td>syntactically valid extra field <code>priority</code> under an exact schema</td>
+<td><code>INVALID_PROVIDER_SHAPE</code></td>
+</tr>
+<tr class="even">
+<td>valid shape but unknown owner</td>
+<td><code>UNSUPPORTED_OWNER</code>; no invented participant</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>sequenceDiagram
+    participant C as Client
+    participant A as Application
+    participant M as Model adapter
+    C-&gt;&gt;A: text + allowed owners + date window
+    A-&gt;&gt;A: validate request contract
+    A-&gt;&gt;M: bounded generation request
+    M--&gt;&gt;A: untrusted JSON text
+    A-&gt;&gt;A: syntax → exact shape → business predicates
+    A--&gt;&gt;C: accepted action or typed failure</code></pre>
+<p>The model is a candidate generator, not the authority for participant identity or date policy. Tests should include every rejection layer, because “JSON parsed” is not equivalent to “action accepted.”</p>
+<h3 id="example-3--document-qa-start-with-an-honest-lexical-baseline">Example 3 — document Q&amp;A: start with an honest lexical baseline</h3>
+<p><strong>Request.</strong> Answer questions over four local Markdown files.</p>
+<p><strong>Bounded milestone.</strong> Split by heading, perform case-folded token intersection, return the top three authorized chunks with stable IDs, and answer only by quoting or summarizing those chunks. Call it <strong>lexical retrieval</strong>, not embeddings or semantic search.</p>
+<p><strong>Expected cases.</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Query/evidence state</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>unique matching chunk</td>
+<td>answer + that chunk ID</td>
+</tr>
+<tr class="even">
+<td>two tied chunks</td>
+<td>stable ID tie-break; both candidates recorded</td>
+</tr>
+<tr class="odd">
+<td>no authorized token match</td>
+<td><code>NO_EVIDENCE</code>, no guessed answer</td>
+</tr>
+<tr class="even">
+<td>a matching chunk belongs to another scope</td>
+<td>excluded before ranking and prompt construction</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>flowchart LR
+    Q[&quot;Question + caller scope&quot;] --&gt; A[&quot;Authorize candidate IDs&quot;]
+    A --&gt; T[&quot;Tokenize and score&quot;]
+    T --&gt; K[&quot;Stable top-k evidence&quot;]
+    K --&gt; G[&quot;Generate or deterministic compose&quot;]
+    G --&gt; C{&quot;Citations belong to top-k?&quot;}
+    C --&gt;|yes| O[&quot;Answer + evidence IDs&quot;]
+    C --&gt;|no| X[&quot;Reject output&quot;]</code></pre>
+<p><strong>Trace.</strong> <code>12 source chunks → 9 authorized → lexical scores [4,2,0…] → top IDs [runbook-3,faq-1] → output cites [runbook-3] → membership passes</code>. If the selected set is empty, generation is skipped. A future embedding milestone needs a pinned model/revision, dimension checks, retrieval evaluation, and a new claim.</p>
+<h3 id="example-4--documentation-only-repair-in-a-live-repository">Example 4 — documentation-only repair in a live repository</h3>
+<p><strong>Request.</strong> Correct setup commands and add a failure example without changing runtime code.</p>
+<p><strong>Bounded milestone.</strong> Reproduce the current failure, correct only the owned README section, run the documented commands where the runtime exists, and publish only if remote <code>main</code> still equals the expected head.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Situation</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>command succeeds locally</td>
+<td>record command, environment, exit, and relevant output; do not claim every OS works</td>
+</tr>
+<tr class="even">
+<td>required runtime missing</td>
+<td>state <code>NOT RUN: runtime unavailable</code>; do not replace evidence with confidence</td>
+</tr>
+<tr class="odd">
+<td>remote head advanced without overlap</td>
+<td>reconcile, rerun checks, then use a new expected head</td>
+</tr>
+<tr class="even">
+<td>remote head advanced with conflicting edits</td>
+<td>stop with exact continuation; never force-push</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; Candidate
+    Candidate --&gt; Validated: declared checks pass
+    Candidate --&gt; Blocked: runtime or evidence missing
+    Validated --&gt; Promoted: expected head matches
+    Validated --&gt; Reconcile: head changed
+    Reconcile --&gt; Validated: merge and revalidate
+    Reconcile --&gt; Blocked: unsafe conflict
+    Promoted --&gt; [*]</code></pre>
+<h2 id="4-failure-first-implementation-pattern">4. Failure-first implementation pattern</h2>
+<p>Keep the deterministic application core independently executable:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">record</span> <span class="fu">Requirement</span><span class="op">(</span><span class="bu">String</span> id<span class="op">,</span> <span class="dt">boolean</span> mandatory<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">record</span> <span class="fu">Evidence</span><span class="op">(</span><span class="bu">String</span> requirementId<span class="op">,</span> <span class="bu">String</span> revision<span class="op">,</span> Outcome outcome<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">enum</span> Outcome <span class="op">{</span> PASS<span class="op">,</span> FAIL<span class="op">,</span> BLOCKED <span class="op">}</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Admit only when every mandatory requirement has PASS evidence</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">// for the exact candidate revision. FAIL and BLOCKED are terminal</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">// for promotion but remain distinct for an honest handoff.</span></span></code></pre></div>
+<p>The companion <a href="java/WorkflowGateContracts.java"><code>WorkflowGateContracts.java</code></a> implements that rule, rejects duplicate requirement IDs and unknown evidence, requires revision equality, preserves <code>FAIL</code> versus <code>BLOCKED</code>, and reports missing gates in declaration order. Its test harness includes:</p>
+<ul>
+<li>four named project decisions corresponding to the examples above;</li>
+<li>duplicate, unknown, stale-revision, fail, blocked, and missing-evidence cases;</li>
+<li>a 10,000-trial monotonicity oracle: adding a passing evidence record can remove only its own missing gate and cannot turn another failed gate into success.</li>
+</ul>
+<pre class="mermaid"><code>flowchart TD
+    R[&quot;Requirements: unique IDs&quot;] --&gt; I[&quot;Index mandatory gates&quot;]
+    E[&quot;Evidence: requirement + revision + outcome&quot;] --&gt; V{&quot;Known ID and exact revision?&quot;}
+    V --&gt;|no| X[&quot;Reject malformed ledger&quot;]
+    V --&gt;|yes| M[&quot;Merge strongest terminal outcome&quot;]
+    I --&gt; M
+    M --&gt; G{&quot;Every mandatory gate PASS?&quot;}
+    G --&gt;|yes| A[&quot;ADMIT candidate revision&quot;]
+    G --&gt;|no| B[&quot;BLOCK with ordered reasons&quot;]</code></pre>
+<h3 id="correctness-argument">Correctness argument</h3>
+<p>The gate starts with every mandatory requirement missing. It validates each evidence record against the requirement index and candidate revision, then records its outcome. A mandatory requirement is removed from the failure set only when its final outcome is <code>PASS</code>. Therefore admission implies that every mandatory requirement has exact-revision passing evidence. Conversely, if all mandatory requirements have such evidence and the ledger is well formed, each one is removed and admission follows. Because unknown IDs, duplicate declarations, stale revisions, <code>FAIL</code>, and <code>BLOCKED</code> cannot satisfy a gate, malformed or negative evidence fails closed.</p>
+<h2 id="5-verification-and-truthful-handoff">5. Verification and truthful handoff</h2>
+<p>Report checks in three groups:</p>
+<ol type="1">
+<li><strong>Executed:</strong> exact command, environment/tool identity, exit outcome, scenario/check count, and candidate revision.</li>
+<li><strong>Static:</strong> links, schemas, hashes, synchronized generated artifacts, and source recovery.</li>
+<li><strong>Unavailable:</strong> browser, provider credentials, paid service, container engine, target JDK, or human review—each named without implying success.</li>
+</ol>
+<p>An honest handoff is short but complete:</p>
+<pre class="text"><code>Changed: &lt;owned paths and behavior&gt;
+Why: &lt;one milestone and problem&gt;
+Run: &lt;exact commands&gt;
+Evidence: &lt;executed outcomes tied to revision&gt;
+Unavailable: &lt;checks not performed&gt;
+Limits: &lt;claims intentionally not made&gt;
+Next: &lt;one bounded follow-up&gt;</code></pre>
+<p>For generated documentation, keep one canonical Markdown source and rebuild HTML from it. Embed a digest or recoverable source payload so synchronization can be checked mechanically. A search index should target real unique heading IDs; all relative links and fragments should resolve before promotion.</p>
+<h2 id="6-current-primary-references">6. Current primary references</h2>
+<p>Checked on 2026-12-13 ET:</p>
+<ul>
+<li><a href="https://docs.spring.io/spring-boot/system-requirements.html">Spring Boot system requirements</a> — the current page lists Spring Boot 4.2.0, Java 17–27 compatibility, and Maven 3.6.3+; recheck the selected release instead of treating this snapshot as a permanent version recommendation.</li>
+<li><a href="https://maven.apache.org/guides/mini/guide-reproducible-builds.html">Apache Maven reproducible builds</a> and <a href="https://maven.apache.org/tools/mavenwrapper.html">Maven Wrapper</a> — resolved environments, reproducibility configuration, comparison, and wrapper-owned Maven selection.</li>
+<li><a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax">GitHub Actions workflow syntax</a> and <a href="https://docs.github.com/en/actions/reference/security/secure-use">secure use reference</a> — explicit least-privilege <code>GITHUB_TOKEN</code> permissions and untrusted-workflow boundaries.</li>
+<li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub protected branches</a> — status checks and pull-request/review gates; a repository's actual rules remain authoritative.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/evaluation-best-practices">OpenAI evaluation best practices</a> — variable model output needs structured application-specific evaluation rather than deterministic tests alone.</li>
+<li><a href="https://doi.org/10.6028/NIST.AI.600-1">NIST AI RMF Generative AI Profile</a> — lifecycle risk management and evaluation context; it is guidance, not evidence that a particular application is safe.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/17/language/java-language-changes-release.html">Java SE 17 language changes</a> — records are permanent in Java 17 and support the compact immutable evidence types used by the companion contract.</li>
+</ul>
+<h2 id="7-source-provenance-and-next-boundary">7. Source provenance and next boundary</h2>
+<p>Selected source: Library <code>MASTER_PROMPT.md</code>, 4,169 bytes, SHA-256 <code>6b6a57a042e4efd79f3cd21c9515383bbdebb22e9df51bf2c56438ab2b951b0d</code>, modified 2026-10-06. Processed range: lines 11–21 only, bounded by <code>## My request</code> above and <code>## First portfolio sequence</code> below.</p>
+<p>The workflow's inspect-first, official-documentation, runnable-files, truthful-README, executed-verification, recruiter-facing evidence, safe-publish, and honest-handoff requirements are retained. This guide adds a falsifiable gate model and examples; it does not copy project code or claim that every gate is appropriate for every repository. Source lines 1–10, 23–29, and 31–33 remain open for later fair-domain passes.</p>
+</main></div>
+<script id="source-markdown" type="application/octet-stream">IyBFdmlkZW5jZS1HYXRlZCBUZWNobmljYWwgUHJvamVjdCBXb3JrZmxvdwoKVGhpcyBndWlkZSB0dXJucyBhIGJyb2FkIOKAnGJ1aWxkIGEgY3JlZGlibGUgcHJvamVjdOKAnSBpbnN0cnVjdGlvbiBpbnRvIGEgYm91bmRlZCBkZWxpdmVyeSBwcm90b2NvbC4gVGhlIGltcG9ydGFudCByZXN1bHQgaXMgbm90IGEgbGFyZ2UgZm9sZGVyIHRyZWUuIEl0IGlzIGEgc21hbGwgY2hhbmdlIHdob3NlIHNjb3BlLCBhc3N1bXB0aW9ucywgYmVoYXZpb3IsIHZlcmlmaWNhdGlvbiwgYW5kIHJlbWFpbmluZyBsaW1pdGF0aW9ucyBjYW4gYmUgaW5kZXBlbmRlbnRseSBpbnNwZWN0ZWQuCgo+ICoqQm91bmRlZCBzb3VyY2Ugc2NvcGUuKiogVGhpcyBwYXNzIHByb21vdGVzIG9ubHkgYE1BU1RFUl9QUk9NUFQubWRgIGxpbmVzIDEx4oCTMjEsIHRoZSBgIyMgV29ya2Zsb3dgIHNlY3Rpb24uIExpbmVzIDHigJMxMCwgMjPigJMyOSwgYW5kIDMx4oCTMzMgcmVtYWluIHF1ZXVlZC4gVGhlIGV4YW1wbGVzLCBjb250cmFjdHMsIHRyYWNlcywgYW5kIGRpYWdyYW1zIGJlbG93IGFyZSBuZXdseSBhdXRob3JlZCB0ZWFjaGluZyBtYXRlcmlhbCBkZXJpdmVkIGZyb20gdGhhdCB3b3JrZmxvdy4KCiMjIDEuIERlbGl2ZXJ5IGNvbnRyYWN0OiBhIGNsYWltIG5lZWRzIG1hdGNoaW5nIGV2aWRlbmNlCgpUaGUgd29ya2Zsb3cgaGFzIGVpZ2h0IGdhdGVzLiBBIHByb2plY3QgbWF5IGJlIHVzZWZ1bCBiZWZvcmUgZXZlcnkgZ2F0ZSBwYXNzZXMsIGJ1dCBpdCBtdXN0IG5vdCBiZSBkZXNjcmliZWQgYXMgY29tcGxldGUsIGxpdmUsIHNlY3VyZSwgb3IgcHJvZHVjdGlvbi1yZWFkeSB1bnRpbCB0aGUgZXZpZGVuY2UgZm9yIHRoYXQgY2xhaW0gZXhpc3RzLgoKfCBHYXRlIHwgUmVxdWlyZWQgZXZpZGVuY2UgfCBSZWplY3Qgb3IgcmVsYWJlbCB3aGVuIHwKfCAtLS0gfCAtLS0gfCAtLS0gfAp8IDEuIEluc3BlY3QgfCBicmFuY2gvaGVhZCwgZXhpc3RpbmcgZmlsZXMsIGJ1aWxkIGVudHJ5IHBvaW50cywgc3RhdHVzLCBhbmQgdW5yZWxhdGVkLWNoYW5nZSBib3VuZGFyeSB8IHRoZSBwbGFuIGFzc3VtZXMgYSBibGFuayByZXBvc2l0b3J5IG9yIG92ZXJ3cml0ZXMgdW5yZWxhdGVkIHdvcmsgfAp8IDIuIEJvdW5kIHwgb25lIHVzZXItdmlzaWJsZSBtaWxlc3RvbmUsIGV4cGxpY2l0IG5vbi1nb2FscywgYW5kIHN0b3AgY29uZGl0aW9uIHwgdGhlIHJlcXVlc3QgZXhwYW5kcyBpbnRvIHNldmVyYWwgcHJvamVjdHMgb3Ig4oCcYWRkIEFJIGV2ZXJ5d2hlcmXigJ0gfAp8IDMuIFJlc29sdmUgfCBvZmZpY2lhbCBjb21wYXRpYmlsaXR5IHNvdXJjZSBwbHVzIHJlc29sdmVkIEpESy9idWlsZC9mcmFtZXdvcmsgaWRlbnRpdGllcyB8IHZlcnNpb25zIGFyZSBndWVzc2VkLCByYW5nZWQsIG9yIGNvcGllZCBmcm9tIGFuIG9sZCBhcnRpY2xlIHwKfCA0LiBTZXBhcmF0ZSB8IGRldGVybWluaXN0aWMgYXBwbGljYXRpb24gY29udHJhY3Qgb3V0c2lkZSB0aGUgbW9kZWwgYWRhcHRlciB8IG1vZGVsIHByb3NlIGRlY2lkZXMgYXV0aG9yaXphdGlvbiwgdG90YWxzLCBJRHMsIG9yIHNjaGVtYSB2YWxpZGl0eSB8CnwgNS4gTGFiZWwgfCBvZmZsaW5lIHBhdGggYW5kIGxpdmUgcGF0aCBoYXZlIGRpc3RpbmN0IGNvbmZpZ3VyYXRpb24gYW5kIHJlc3BvbnNlIHByb3ZlbmFuY2UgfCBjYW5uZWQgdGV4dCBpcyBwcmVzZW50ZWQgYXMgYSBwcm92aWRlciByZXNwb25zZSB8CnwgNi4gRGVmZW5kIHwgaW5wdXQgYm91bmRzLCB0eXBlZCBmYWlsdXJlcywgc2VjcmV0IGJvdW5kYXJ5LCBwcml2YWN5L2Nvc3QgbGltaXRzLCBhbmQgYWR2ZXJzYXJpYWwgY2FzZXMgfCBoYXBweS1wYXRoIEhUVFAgMjAwIGlzIHRoZSBvbmx5IGJlaGF2aW9yIHNwZWNpZmllZCB8CnwgNy4gVmVyaWZ5IHwgZXhhY3QgY29tbWFuZHMsIGV4aXQgb3V0Y29tZXMsIHNjZW5hcmlvIGNvdW50cywgYXJ0aWZhY3QvcmV2aXNpb24gaWRlbnRpdHksIGFuZCBibG9ja2VkIGNoZWNrcyB8IGFuIHVuZXhlY3V0ZWQgY29tbWFuZCBpcyBkZXNjcmliZWQgYXMgcGFzc2luZyB8CnwgOC4gUHVibGlzaCB8IHN5bmNocm9uaXplZCBkb2NzLCBtaW5pbWFsIGRpZmYsIHJldmlld2VkIGhlYWQsIGd1YXJkZWQgd3JpdGUsIGFuZCBuZXh0IGxpbWl0YXRpb24gfCBoaXN0b3J5IGlzIGZvcmNlZCwgbWFpbiBjaGFuZ2VkIHVubm90aWNlZCwgb3IgUkVBRE1FIGNsYWltcyBleGNlZWQgZXZpZGVuY2UgfAoKVGhlIGludmFyaWFudCBpczoKCmBgYHRleHQKYWxsb3dlZCBjbGFpbSDiioYgZXZpZGVuY2UgcHJvZHVjZWQgZm9yIHRoZSBleGFjdCByZXZpc2lvbiBiZWluZyBkZXNjcmliZWQKYGBgCgpBIHRlc3QgZG91YmxlIGNhbiBwcm92ZSBhcHBsaWNhdGlvbiBicmFuY2hpbmc7IGl0IGNhbm5vdCBwcm92ZSBhIGxpdmUgcHJvdmlkZXIncyBhdmFpbGFiaWxpdHkgb3IgcXVhbGl0eS4gQSBzY2hlbWEgdmFsaWRhdG9yIGNhbiBwcm92ZSBzaGFwZTsgaXQgY2Fubm90IHByb3ZlIGZhY3R1YWwgc3VwcG9ydC4gQSBsb2NhbCBidWlsZCBjYW4gcHJvdmUgdGhhdCBlbnZpcm9ubWVudDsgaXQgY2Fubm90IHByb3ZlIGEgdGhpcmQtcGFydHkgY2FuIHJlcHJvZHVjZSB0aGUgYXJ0aWZhY3QuCgpgYGBtZXJtYWlkCmZsb3djaGFydCBURAogICAgSVsiSW5zcGVjdCBjdXJyZW50IHJldmlzaW9uIl0gLS0+IEJbIkJvdW5kIG9uZSBtaWxlc3RvbmUiXQogICAgQiAtLT4gUlsiUmVzb2x2ZSBvZmZpY2lhbCBjb250cmFjdHMiXQogICAgUiAtLT4gQ1siSW1wbGVtZW50IGRldGVybWluaXN0aWMgY29yZSArIGFkYXB0ZXIiXQogICAgQyAtLT4gVlsiVmVyaWZ5IHN1Y2Nlc3MgYW5kIGZhaWx1cmUgcGF0aHMiXQogICAgViAtLT4gRHsiRXZpZGVuY2UgbWF0Y2hlcyBjbGFpbXM/In0KICAgIEQgLS0+fG5vfCBMWyJSZWxhYmVsLCByZXBhaXIsIG9yIGJsb2NrIl0KICAgIEQgLS0+fHllc3wgUFsiUHVibGlzaCB3aXRoIGhlYWQgZ3VhcmQiXQogICAgTCAtLT4gVgpgYGAKCiMjIyBUcmFjZSBsZWRnZXIKClVzZSBvbmUgcm93IHBlciBzdGFnZSByYXRoZXIgdGhhbiBhIG5hcnJhdGl2ZSBzYXlpbmcg4oCcZXZlcnl0aGluZyB3b3Jrcy7igJ0KCnwgU3RhZ2UgfCBJbnB1dCBpZGVudGl0eSB8IEFjdGlvbiB8IE91dHB1dCBldmlkZW5jZSB8IFRlcm1pbmFsIHN0YXRlIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGluc3BlY3QgfCBicmFuY2ggYG1haW5gLCBoZWFkIGBIMGAgfCBpbnZlbnRvcnkgdHJhY2tlZC91bnRyYWNrZWQgZmlsZXMgfCBwYXRocyArIGNsZWFuL2RpcnR5IGJvdW5kYXJ5IHwgcGxhbm5lZCB8CnwgcmVzb2x2ZSB8IGBwb20ueG1sYCwgb2ZmaWNpYWwgcmVxdWlyZW1lbnRzIHwgbG9jayBzdXBwb3J0ZWQgdG9vbGNoYWluIHwgSkRLL2ZyYW1ld29yay9idWlsZCBpZGVudGl0aWVzIHwgYWRtaXR0ZWQgb3IgYmxvY2tlZCB8CnwgaW1wbGVtZW50IHwgbWlsZXN0b25lIGBNMWAgfCBtb2RpZnkgb3duZWQgZmlsZXMgb25seSB8IGRpZmYgKyBzb3VyY2UgaGFzaCB8IGNhbmRpZGF0ZSB8CnwgdmVyaWZ5IHwgY2FuZGlkYXRlIGNvbW1pdC90cmVlIHwgcnVuIGRldGVybWluaXN0aWMgYW5kIGZhaWx1cmUgY2hlY2tzIHwgY29tbWFuZHMsIGV4aXRzLCBjb3VudHMgfCBhY2NlcHRlZCBvciByZWplY3RlZCB8CnwgcHVibGlzaCB8IGV4cGVjdGVkIGhlYWQgYEgwYCB8IGNvbXBhcmUtYW5kLXVwZGF0ZSByZWYgfCBjb250ZW50IGNvbW1pdCArIGZpbmFsIGhlYWQgfCBwcm9tb3RlZCBvciBjb25mbGljdCB8CgojIyAyLiBQbGFuIHRoZSBzbWFsbGVzdCBmYWxzaWZpYWJsZSBzbGljZQoKQSB3ZWFrIGFwcHJvYWNoIHN0YXJ0cyBieSBnZW5lcmF0aW5nIGNvbnRyb2xsZXJzLCBzZXJ2aWNlcywgYWdlbnRzLCB2ZWN0b3Igc3RvcmVzLCBDSSwgZGFzaGJvYXJkcywgYW5kIGRlcGxveW1lbnQgZmlsZXMuIFRoYXQgbWF4aW1pemVzIHRoZSBudW1iZXIgb2YgdW52ZXJpZmllZCBib3VuZGFyaWVzLiBUaGUgYm91bmRlZCBhcHByb2FjaCBjaG9vc2VzIG9uZSBvYnNlcnZhYmxlIGJlaGF2aW9yIGFuZCBpZGVudGlmaWVzIHRoZSBsZWFzdCBldmlkZW5jZSBuZWVkZWQgdG8gZmFsc2lmeSBpdC4KCkZvciBtaWxlc3RvbmUgYE1gLCB3cml0ZToKCjEuICoqSW5wdXQ6KiogZXhhY3QgcmVxdWVzdCBzaGFwZSBhbmQgbWF4aW11bSBzaXplLgoyLiAqKk91dHB1dDoqKiBleGFjdCBzdWNjZXNzIHNoYXBlIGFuZCB0cnV0aGZ1bCBwcm92ZW5hbmNlLgozLiAqKk93bmVkIGRlY2lzaW9uOioqIGRldGVybWluaXN0aWMgcnVsZSB0aGUgYXBwbGljYXRpb24gbXVzdCBlbmZvcmNlLgo0LiAqKkV4dGVybmFsIHVuY2VydGFpbnR5OioqIHByb3ZpZGVyLCBuZXR3b3JrLCBtb2RlbCwgZGF0YWJhc2UsIG9yIGh1bWFuIGp1ZGdtZW50Lgo1LiAqKkZhaWx1cmUgb3V0Y29tZXM6KiogaW52YWxpZCBpbnB1dCwgdW5hdmFpbGFibGUgZGVwZW5kZW5jeSwgdGltZW91dCwgbWFsZm9ybWVkIG91dHB1dCwgYW5kIHVuc3VwcG9ydGVkIG1vZGUuCjYuICoqRXZpZGVuY2U6KiogZXhlY3V0YWJsZSBzY2VuYXJpb3MgYW5kIGNoZWNrcyB0aGF0IGp1c3RpZnkgZWFjaCBjbGFpbS4KNy4gKipOb24tZ29hbHM6KiogY2FwYWJpbGl0aWVzIGludGVudGlvbmFsbHkgYWJzZW50IGZyb20gdGhpcyBzbGljZS4KOC4gKipTdG9wIGNvbmRpdGlvbjoqKiBvYmplY3RpdmUgYWNjZXB0YW5jZSBydWxlIGZvciBlbmRpbmcgdGhlIHBhc3MuCgpMZXQgYFJgIGJlIHRoZSBudW1iZXIgb2YgZGVjbGFyZWQgcmVxdWlyZW1lbnRzIGFuZCBgRWAgdGhlIG51bWJlciBvZiBldmlkZW5jZSByZWNvcmRzLiBBIHZhbGlkYXRpb24gcGFzcyB0aGF0IGluZGV4ZXMgZXZpZGVuY2UgYnkgcmVxdWlyZW1lbnQgSUQgY29zdHMgYE8oUiArIEUpYCB0aW1lIGFuZCBgTyhSKWAgc3BhY2UuIEEgbmFpdmUgcmV2aWV3IHRoYXQgcmVzY2FucyBldmVyeSBldmlkZW5jZSByZWNvcmQgZm9yIGV2ZXJ5IHJlcXVpcmVtZW50IGNvc3RzIGBPKFIgw5cgRSlgIGFuZCBtYWtlcyBtaXNzaW5nIGV2aWRlbmNlIGhhcmRlciB0byBub3RpY2UuIFRoZSBleGVjdXRhYmxlIGNvbnRyYWN0IHVzZXMgdGhlIGluZGV4ZWQgYXBwcm9hY2guCgojIyAzLiBGb3VyIHdvcmtlZCBleGFtcGxlcwoKIyMjIEV4YW1wbGUgMSDigJQgZXhpc3RpbmcgUkVTVCBzZXJ2aWNlOiBhZGQgYSBkZXRlcm1pbmlzdGljIG9mZmxpbmUgc3VtbWFyeQoKKipSZXF1ZXN0LioqIEFkZCBhIHRleHQtc3VtbWFyeSBlbmRwb2ludCB0byBhbiBleGlzdGluZyBTcHJpbmcgQm9vdCByZXBvc2l0b3J5IHdpdGhvdXQgcmVxdWlyaW5nIGFuIEFQSSBrZXkgaW4gQ0kuCgoqKkJvdW5kZWQgbWlsZXN0b25lLioqIEFjY2VwdCAx4oCTMiwwMDAgVW5pY29kZSBjb2RlIHBvaW50cywgcmV0dXJuIHRoZSBmaXJzdCBjb21wbGV0ZSBzZW50ZW5jZSB1cCB0byAyNDAgY29kZSBwb2ludHMgaW4gYG9mZmxpbmVgIG1vZGUsIGFuZCBsYWJlbCB0aGUgcmVzcG9uc2UgYG1vZGU9T0ZGTElORV9SVUxFYC4gTGl2ZSBnZW5lcmF0aW9uIGlzIGEgbGF0ZXIgbWlsZXN0b25lLgoKKipFeHBlY3RlZCBjYXNlcy4qKgoKfCBJbnB1dCB8IEV4cGVjdGVkIHJlc3VsdCB8CnwgLS0tIHwgLS0tIHwKfCBgIkEgc2hvcnQgc2VudGVuY2UuIEFub3RoZXIgc2VudGVuY2UuImAgfCBgMjAwYCwgYCJBIHNob3J0IHNlbnRlbmNlLiJgLCBgbW9kZT1PRkZMSU5FX1JVTEVgIHwKfCBibGFuayB0ZXh0IHwgYDQwMGAsIHR5cGVkIGBJTlZBTElEX1RFWFRgIHwKfCAyLDAwMSBjb2RlIHBvaW50cyB8IGA0MTNgLCB0eXBlZCBgVEVYVF9UT09fTEFSR0VgIHwKfCBgbW9kZT1saXZlYCB3aXRob3V0IGNvbmZpZ3VyZWQgcHJvdmlkZXIgfCBgNTAzYCwgdHlwZWQgYExJVkVfTU9ERV9VTkFWQUlMQUJMRWA7IG5ldmVyIGZhbGwgYmFjayBzaWxlbnRseSB8CgoqKlRyYWNlLioqIGByZXF1ZXN0IOKGkiBEVE8gYm91bmRzIOKGkiBtb2RlIHJvdXRlciDihpIgZGV0ZXJtaW5pc3RpYyBzdW1tYXJpemVyIOKGkiByZXNwb25zZSBwcm92ZW5hbmNlYC4gVGhlIHRlc3QgZXZpZGVuY2UgcHJvdmVzIHRoZXNlIGZvdXIgYXBwbGljYXRpb24gb3V0Y29tZXMuIEl0IGRvZXMgKipub3QqKiBwcm92ZSBtb2RlbCBxdWFsaXR5LCBwcm92aWRlciBhdmFpbGFiaWxpdHksIG9yIHBhcml0eSB3aXRoIGEgZnV0dXJlIGxpdmUgYWRhcHRlci4KCiMjIyBFeGFtcGxlIDIg4oCUIGFjdGlvbiBleHRyYWN0aW9uOiB2YWxpZGF0ZSBzeW50YXgsIHNoYXBlLCBhbmQgYnVzaW5lc3MgbWVhbmluZwoKKipSZXF1ZXN0LioqIEV4dHJhY3QgYW4gYWN0aW9uIHdpdGggYHtvd25lciwgZHVlRGF0ZSwgdGFza31gIGZyb20gc3VwcGxpZWQgdGV4dC4KCioqQm91bmRlZCBtaWxlc3RvbmUuKiogT25lIGFkYXB0ZXIgbWF5IHJldHVybiBKU09OLCBidXQgdGhlIGFwcGxpY2F0aW9uIG93bnMgcGFyc2luZyBhbmQgdmFsaWRhdGlvbi4gYG93bmVyYCBtdXN0IGNvbWUgZnJvbSB0aGUgcmVxdWVzdCdzIGFsbG93ZWQgcGFydGljaXBhbnQgSURzLCBgZHVlRGF0ZWAgbXVzdCBiZSBhbiBJU08gZGF0ZSBpbnNpZGUgdGhlIHJlcXVlc3QncyBwbGFubmluZyB3aW5kb3csIGFuZCBgdGFza2AgbXVzdCBiZSAx4oCTMjAwIGNvZGUgcG9pbnRzLgoKKipFeHBlY3RlZCBjYXNlcy4qKgoKfCBQcm92aWRlciBvdXRwdXQgfCBFeHBlY3RlZCByZXN1bHQgfAp8IC0tLSB8IC0tLSB8CnwgdmFsaWQgSlNPTiBhbmQgYWxsIGJ1c2luZXNzIHByZWRpY2F0ZXMgcGFzcyB8IHR5cGVkIGFjY2VwdGVkIGFjdGlvbiB8CnwgSlNPTiBzeW50YXggZXJyb3IgfCBgSU5WQUxJRF9QUk9WSURFUl9TWU5UQVhgIHwKfCBzeW50YWN0aWNhbGx5IHZhbGlkIGV4dHJhIGZpZWxkIGBwcmlvcml0eWAgdW5kZXIgYW4gZXhhY3Qgc2NoZW1hIHwgYElOVkFMSURfUFJPVklERVJfU0hBUEVgIHwKfCB2YWxpZCBzaGFwZSBidXQgdW5rbm93biBvd25lciB8IGBVTlNVUFBPUlRFRF9PV05FUmA7IG5vIGludmVudGVkIHBhcnRpY2lwYW50IHwKCmBgYG1lcm1haWQKc2VxdWVuY2VEaWFncmFtCiAgICBwYXJ0aWNpcGFudCBDIGFzIENsaWVudAogICAgcGFydGljaXBhbnQgQSBhcyBBcHBsaWNhdGlvbgogICAgcGFydGljaXBhbnQgTSBhcyBNb2RlbCBhZGFwdGVyCiAgICBDLT4+QTogdGV4dCArIGFsbG93ZWQgb3duZXJzICsgZGF0ZSB3aW5kb3cKICAgIEEtPj5BOiB2YWxpZGF0ZSByZXF1ZXN0IGNvbnRyYWN0CiAgICBBLT4+TTogYm91bmRlZCBnZW5lcmF0aW9uIHJlcXVlc3QKICAgIE0tLT4+QTogdW50cnVzdGVkIEpTT04gdGV4dAogICAgQS0+PkE6IHN5bnRheCDihpIgZXhhY3Qgc2hhcGUg4oaSIGJ1c2luZXNzIHByZWRpY2F0ZXMKICAgIEEtLT4+QzogYWNjZXB0ZWQgYWN0aW9uIG9yIHR5cGVkIGZhaWx1cmUKYGBgCgpUaGUgbW9kZWwgaXMgYSBjYW5kaWRhdGUgZ2VuZXJhdG9yLCBub3QgdGhlIGF1dGhvcml0eSBmb3IgcGFydGljaXBhbnQgaWRlbnRpdHkgb3IgZGF0ZSBwb2xpY3kuIFRlc3RzIHNob3VsZCBpbmNsdWRlIGV2ZXJ5IHJlamVjdGlvbiBsYXllciwgYmVjYXVzZSDigJxKU09OIHBhcnNlZOKAnSBpcyBub3QgZXF1aXZhbGVudCB0byDigJxhY3Rpb24gYWNjZXB0ZWQu4oCdCgojIyMgRXhhbXBsZSAzIOKAlCBkb2N1bWVudCBRJkE6IHN0YXJ0IHdpdGggYW4gaG9uZXN0IGxleGljYWwgYmFzZWxpbmUKCioqUmVxdWVzdC4qKiBBbnN3ZXIgcXVlc3Rpb25zIG92ZXIgZm91ciBsb2NhbCBNYXJrZG93biBmaWxlcy4KCioqQm91bmRlZCBtaWxlc3RvbmUuKiogU3BsaXQgYnkgaGVhZGluZywgcGVyZm9ybSBjYXNlLWZvbGRlZCB0b2tlbiBpbnRlcnNlY3Rpb24sIHJldHVybiB0aGUgdG9wIHRocmVlIGF1dGhvcml6ZWQgY2h1bmtzIHdpdGggc3RhYmxlIElEcywgYW5kIGFuc3dlciBvbmx5IGJ5IHF1b3Rpbmcgb3Igc3VtbWFyaXppbmcgdGhvc2UgY2h1bmtzLiBDYWxsIGl0ICoqbGV4aWNhbCByZXRyaWV2YWwqKiwgbm90IGVtYmVkZGluZ3Mgb3Igc2VtYW50aWMgc2VhcmNoLgoKKipFeHBlY3RlZCBjYXNlcy4qKgoKfCBRdWVyeS9ldmlkZW5jZSBzdGF0ZSB8IEV4cGVjdGVkIHJlc3VsdCB8CnwgLS0tIHwgLS0tIHwKfCB1bmlxdWUgbWF0Y2hpbmcgY2h1bmsgfCBhbnN3ZXIgKyB0aGF0IGNodW5rIElEIHwKfCB0d28gdGllZCBjaHVua3MgfCBzdGFibGUgSUQgdGllLWJyZWFrOyBib3RoIGNhbmRpZGF0ZXMgcmVjb3JkZWQgfAp8IG5vIGF1dGhvcml6ZWQgdG9rZW4gbWF0Y2ggfCBgTk9fRVZJREVOQ0VgLCBubyBndWVzc2VkIGFuc3dlciB8CnwgYSBtYXRjaGluZyBjaHVuayBiZWxvbmdzIHRvIGFub3RoZXIgc2NvcGUgfCBleGNsdWRlZCBiZWZvcmUgcmFua2luZyBhbmQgcHJvbXB0IGNvbnN0cnVjdGlvbiB8CgpgYGBtZXJtYWlkCmZsb3djaGFydCBMUgogICAgUVsiUXVlc3Rpb24gKyBjYWxsZXIgc2NvcGUiXSAtLT4gQVsiQXV0aG9yaXplIGNhbmRpZGF0ZSBJRHMiXQogICAgQSAtLT4gVFsiVG9rZW5pemUgYW5kIHNjb3JlIl0KICAgIFQgLS0+IEtbIlN0YWJsZSB0b3AtayBldmlkZW5jZSJdCiAgICBLIC0tPiBHWyJHZW5lcmF0ZSBvciBkZXRlcm1pbmlzdGljIGNvbXBvc2UiXQogICAgRyAtLT4gQ3siQ2l0YXRpb25zIGJlbG9uZyB0byB0b3Ataz8ifQogICAgQyAtLT58eWVzfCBPWyJBbnN3ZXIgKyBldmlkZW5jZSBJRHMiXQogICAgQyAtLT58bm98IFhbIlJlamVjdCBvdXRwdXQiXQpgYGAKCioqVHJhY2UuKiogYDEyIHNvdXJjZSBjaHVua3Mg4oaSIDkgYXV0aG9yaXplZCDihpIgbGV4aWNhbCBzY29yZXMgWzQsMiww4oCmXSDihpIgdG9wIElEcyBbcnVuYm9vay0zLGZhcS0xXSDihpIgb3V0cHV0IGNpdGVzIFtydW5ib29rLTNdIOKGkiBtZW1iZXJzaGlwIHBhc3Nlc2AuIElmIHRoZSBzZWxlY3RlZCBzZXQgaXMgZW1wdHksIGdlbmVyYXRpb24gaXMgc2tpcHBlZC4gQSBmdXR1cmUgZW1iZWRkaW5nIG1pbGVzdG9uZSBuZWVkcyBhIHBpbm5lZCBtb2RlbC9yZXZpc2lvbiwgZGltZW5zaW9uIGNoZWNrcywgcmV0cmlldmFsIGV2YWx1YXRpb24sIGFuZCBhIG5ldyBjbGFpbS4KCiMjIyBFeGFtcGxlIDQg4oCUIGRvY3VtZW50YXRpb24tb25seSByZXBhaXIgaW4gYSBsaXZlIHJlcG9zaXRvcnkKCioqUmVxdWVzdC4qKiBDb3JyZWN0IHNldHVwIGNvbW1hbmRzIGFuZCBhZGQgYSBmYWlsdXJlIGV4YW1wbGUgd2l0aG91dCBjaGFuZ2luZyBydW50aW1lIGNvZGUuCgoqKkJvdW5kZWQgbWlsZXN0b25lLioqIFJlcHJvZHVjZSB0aGUgY3VycmVudCBmYWlsdXJlLCBjb3JyZWN0IG9ubHkgdGhlIG93bmVkIFJFQURNRSBzZWN0aW9uLCBydW4gdGhlIGRvY3VtZW50ZWQgY29tbWFuZHMgd2hlcmUgdGhlIHJ1bnRpbWUgZXhpc3RzLCBhbmQgcHVibGlzaCBvbmx5IGlmIHJlbW90ZSBgbWFpbmAgc3RpbGwgZXF1YWxzIHRoZSBleHBlY3RlZCBoZWFkLgoKfCBTaXR1YXRpb24gfCBEZWNpc2lvbiB8CnwgLS0tIHwgLS0tIHwKfCBjb21tYW5kIHN1Y2NlZWRzIGxvY2FsbHkgfCByZWNvcmQgY29tbWFuZCwgZW52aXJvbm1lbnQsIGV4aXQsIGFuZCByZWxldmFudCBvdXRwdXQ7IGRvIG5vdCBjbGFpbSBldmVyeSBPUyB3b3JrcyB8CnwgcmVxdWlyZWQgcnVudGltZSBtaXNzaW5nIHwgc3RhdGUgYE5PVCBSVU46IHJ1bnRpbWUgdW5hdmFpbGFibGVgOyBkbyBub3QgcmVwbGFjZSBldmlkZW5jZSB3aXRoIGNvbmZpZGVuY2UgfAp8IHJlbW90ZSBoZWFkIGFkdmFuY2VkIHdpdGhvdXQgb3ZlcmxhcCB8IHJlY29uY2lsZSwgcmVydW4gY2hlY2tzLCB0aGVuIHVzZSBhIG5ldyBleHBlY3RlZCBoZWFkIHwKfCByZW1vdGUgaGVhZCBhZHZhbmNlZCB3aXRoIGNvbmZsaWN0aW5nIGVkaXRzIHwgc3RvcCB3aXRoIGV4YWN0IGNvbnRpbnVhdGlvbjsgbmV2ZXIgZm9yY2UtcHVzaCB8CgpgYGBtZXJtYWlkCnN0YXRlRGlhZ3JhbS12MgogICAgWypdIC0tPiBDYW5kaWRhdGUKICAgIENhbmRpZGF0ZSAtLT4gVmFsaWRhdGVkOiBkZWNsYXJlZCBjaGVja3MgcGFzcwogICAgQ2FuZGlkYXRlIC0tPiBCbG9ja2VkOiBydW50aW1lIG9yIGV2aWRlbmNlIG1pc3NpbmcKICAgIFZhbGlkYXRlZCAtLT4gUHJvbW90ZWQ6IGV4cGVjdGVkIGhlYWQgbWF0Y2hlcwogICAgVmFsaWRhdGVkIC0tPiBSZWNvbmNpbGU6IGhlYWQgY2hhbmdlZAogICAgUmVjb25jaWxlIC0tPiBWYWxpZGF0ZWQ6IG1lcmdlIGFuZCByZXZhbGlkYXRlCiAgICBSZWNvbmNpbGUgLS0+IEJsb2NrZWQ6IHVuc2FmZSBjb25mbGljdAogICAgUHJvbW90ZWQgLS0+IFsqXQpgYGAKCiMjIDQuIEZhaWx1cmUtZmlyc3QgaW1wbGVtZW50YXRpb24gcGF0dGVybgoKS2VlcCB0aGUgZGV0ZXJtaW5pc3RpYyBhcHBsaWNhdGlvbiBjb3JlIGluZGVwZW5kZW50bHkgZXhlY3V0YWJsZToKCmBgYGphdmEKcmVjb3JkIFJlcXVpcmVtZW50KFN0cmluZyBpZCwgYm9vbGVhbiBtYW5kYXRvcnkpIHt9CnJlY29yZCBFdmlkZW5jZShTdHJpbmcgcmVxdWlyZW1lbnRJZCwgU3RyaW5nIHJldmlzaW9uLCBPdXRjb21lIG91dGNvbWUpIHt9CmVudW0gT3V0Y29tZSB7IFBBU1MsIEZBSUwsIEJMT0NLRUQgfQoKLy8gQWRtaXQgb25seSB3aGVuIGV2ZXJ5IG1hbmRhdG9yeSByZXF1aXJlbWVudCBoYXMgUEFTUyBldmlkZW5jZQovLyBmb3IgdGhlIGV4YWN0IGNhbmRpZGF0ZSByZXZpc2lvbi4gRkFJTCBhbmQgQkxPQ0tFRCBhcmUgdGVybWluYWwKLy8gZm9yIHByb21vdGlvbiBidXQgcmVtYWluIGRpc3RpbmN0IGZvciBhbiBob25lc3QgaGFuZG9mZi4KYGBgCgpUaGUgY29tcGFuaW9uIFtgV29ya2Zsb3dHYXRlQ29udHJhY3RzLmphdmFgXShqYXZhL1dvcmtmbG93R2F0ZUNvbnRyYWN0cy5qYXZhKSBpbXBsZW1lbnRzIHRoYXQgcnVsZSwgcmVqZWN0cyBkdXBsaWNhdGUgcmVxdWlyZW1lbnQgSURzIGFuZCB1bmtub3duIGV2aWRlbmNlLCByZXF1aXJlcyByZXZpc2lvbiBlcXVhbGl0eSwgcHJlc2VydmVzIGBGQUlMYCB2ZXJzdXMgYEJMT0NLRURgLCBhbmQgcmVwb3J0cyBtaXNzaW5nIGdhdGVzIGluIGRlY2xhcmF0aW9uIG9yZGVyLiBJdHMgdGVzdCBoYXJuZXNzIGluY2x1ZGVzOgoKLSBmb3VyIG5hbWVkIHByb2plY3QgZGVjaXNpb25zIGNvcnJlc3BvbmRpbmcgdG8gdGhlIGV4YW1wbGVzIGFib3ZlOwotIGR1cGxpY2F0ZSwgdW5rbm93biwgc3RhbGUtcmV2aXNpb24sIGZhaWwsIGJsb2NrZWQsIGFuZCBtaXNzaW5nLWV2aWRlbmNlIGNhc2VzOwotIGEgMTAsMDAwLXRyaWFsIG1vbm90b25pY2l0eSBvcmFjbGU6IGFkZGluZyBhIHBhc3NpbmcgZXZpZGVuY2UgcmVjb3JkIGNhbiByZW1vdmUgb25seSBpdHMgb3duIG1pc3NpbmcgZ2F0ZSBhbmQgY2Fubm90IHR1cm4gYW5vdGhlciBmYWlsZWQgZ2F0ZSBpbnRvIHN1Y2Nlc3MuCgpgYGBtZXJtYWlkCmZsb3djaGFydCBURAogICAgUlsiUmVxdWlyZW1lbnRzOiB1bmlxdWUgSURzIl0gLS0+IElbIkluZGV4IG1hbmRhdG9yeSBnYXRlcyJdCiAgICBFWyJFdmlkZW5jZTogcmVxdWlyZW1lbnQgKyByZXZpc2lvbiArIG91dGNvbWUiXSAtLT4gVnsiS25vd24gSUQgYW5kIGV4YWN0IHJldmlzaW9uPyJ9CiAgICBWIC0tPnxub3wgWFsiUmVqZWN0IG1hbGZvcm1lZCBsZWRnZXIiXQogICAgViAtLT58eWVzfCBNWyJNZXJnZSBzdHJvbmdlc3QgdGVybWluYWwgb3V0Y29tZSJdCiAgICBJIC0tPiBNCiAgICBNIC0tPiBHeyJFdmVyeSBtYW5kYXRvcnkgZ2F0ZSBQQVNTPyJ9CiAgICBHIC0tPnx5ZXN8IEFbIkFETUlUIGNhbmRpZGF0ZSByZXZpc2lvbiJdCiAgICBHIC0tPnxub3wgQlsiQkxPQ0sgd2l0aCBvcmRlcmVkIHJlYXNvbnMiXQpgYGAKCiMjIyBDb3JyZWN0bmVzcyBhcmd1bWVudAoKVGhlIGdhdGUgc3RhcnRzIHdpdGggZXZlcnkgbWFuZGF0b3J5IHJlcXVpcmVtZW50IG1pc3NpbmcuIEl0IHZhbGlkYXRlcyBlYWNoIGV2aWRlbmNlIHJlY29yZCBhZ2FpbnN0IHRoZSByZXF1aXJlbWVudCBpbmRleCBhbmQgY2FuZGlkYXRlIHJldmlzaW9uLCB0aGVuIHJlY29yZHMgaXRzIG91dGNvbWUuIEEgbWFuZGF0b3J5IHJlcXVpcmVtZW50IGlzIHJlbW92ZWQgZnJvbSB0aGUgZmFpbHVyZSBzZXQgb25seSB3aGVuIGl0cyBmaW5hbCBvdXRjb21lIGlzIGBQQVNTYC4gVGhlcmVmb3JlIGFkbWlzc2lvbiBpbXBsaWVzIHRoYXQgZXZlcnkgbWFuZGF0b3J5IHJlcXVpcmVtZW50IGhhcyBleGFjdC1yZXZpc2lvbiBwYXNzaW5nIGV2aWRlbmNlLiBDb252ZXJzZWx5LCBpZiBhbGwgbWFuZGF0b3J5IHJlcXVpcmVtZW50cyBoYXZlIHN1Y2ggZXZpZGVuY2UgYW5kIHRoZSBsZWRnZXIgaXMgd2VsbCBmb3JtZWQsIGVhY2ggb25lIGlzIHJlbW92ZWQgYW5kIGFkbWlzc2lvbiBmb2xsb3dzLiBCZWNhdXNlIHVua25vd24gSURzLCBkdXBsaWNhdGUgZGVjbGFyYXRpb25zLCBzdGFsZSByZXZpc2lvbnMsIGBGQUlMYCwgYW5kIGBCTE9DS0VEYCBjYW5ub3Qgc2F0aXNmeSBhIGdhdGUsIG1hbGZvcm1lZCBvciBuZWdhdGl2ZSBldmlkZW5jZSBmYWlscyBjbG9zZWQuCgojIyA1LiBWZXJpZmljYXRpb24gYW5kIHRydXRoZnVsIGhhbmRvZmYKClJlcG9ydCBjaGVja3MgaW4gdGhyZWUgZ3JvdXBzOgoKMS4gKipFeGVjdXRlZDoqKiBleGFjdCBjb21tYW5kLCBlbnZpcm9ubWVudC90b29sIGlkZW50aXR5LCBleGl0IG91dGNvbWUsIHNjZW5hcmlvL2NoZWNrIGNvdW50LCBhbmQgY2FuZGlkYXRlIHJldmlzaW9uLgoyLiAqKlN0YXRpYzoqKiBsaW5rcywgc2NoZW1hcywgaGFzaGVzLCBzeW5jaHJvbml6ZWQgZ2VuZXJhdGVkIGFydGlmYWN0cywgYW5kIHNvdXJjZSByZWNvdmVyeS4KMy4gKipVbmF2YWlsYWJsZToqKiBicm93c2VyLCBwcm92aWRlciBjcmVkZW50aWFscywgcGFpZCBzZXJ2aWNlLCBjb250YWluZXIgZW5naW5lLCB0YXJnZXQgSkRLLCBvciBodW1hbiByZXZpZXfigJRlYWNoIG5hbWVkIHdpdGhvdXQgaW1wbHlpbmcgc3VjY2Vzcy4KCkFuIGhvbmVzdCBoYW5kb2ZmIGlzIHNob3J0IGJ1dCBjb21wbGV0ZToKCmBgYHRleHQKQ2hhbmdlZDogPG93bmVkIHBhdGhzIGFuZCBiZWhhdmlvcj4KV2h5OiA8b25lIG1pbGVzdG9uZSBhbmQgcHJvYmxlbT4KUnVuOiA8ZXhhY3QgY29tbWFuZHM+CkV2aWRlbmNlOiA8ZXhlY3V0ZWQgb3V0Y29tZXMgdGllZCB0byByZXZpc2lvbj4KVW5hdmFpbGFibGU6IDxjaGVja3Mgbm90IHBlcmZvcm1lZD4KTGltaXRzOiA8Y2xhaW1zIGludGVudGlvbmFsbHkgbm90IG1hZGU+Ck5leHQ6IDxvbmUgYm91bmRlZCBmb2xsb3ctdXA+CmBgYAoKRm9yIGdlbmVyYXRlZCBkb2N1bWVudGF0aW9uLCBrZWVwIG9uZSBjYW5vbmljYWwgTWFya2Rvd24gc291cmNlIGFuZCByZWJ1aWxkIEhUTUwgZnJvbSBpdC4gRW1iZWQgYSBkaWdlc3Qgb3IgcmVjb3ZlcmFibGUgc291cmNlIHBheWxvYWQgc28gc3luY2hyb25pemF0aW9uIGNhbiBiZSBjaGVja2VkIG1lY2hhbmljYWxseS4gQSBzZWFyY2ggaW5kZXggc2hvdWxkIHRhcmdldCByZWFsIHVuaXF1ZSBoZWFkaW5nIElEczsgYWxsIHJlbGF0aXZlIGxpbmtzIGFuZCBmcmFnbWVudHMgc2hvdWxkIHJlc29sdmUgYmVmb3JlIHByb21vdGlvbi4KCiMjIDYuIEN1cnJlbnQgcHJpbWFyeSByZWZlcmVuY2VzCgpDaGVja2VkIG9uIDIwMjYtMTItMTMgRVQ6CgotIFtTcHJpbmcgQm9vdCBzeXN0ZW0gcmVxdWlyZW1lbnRzXShodHRwczovL2RvY3Muc3ByaW5nLmlvL3NwcmluZy1ib290L3N5c3RlbS1yZXF1aXJlbWVudHMuaHRtbCkg4oCUIHRoZSBjdXJyZW50IHBhZ2UgbGlzdHMgU3ByaW5nIEJvb3QgNC4yLjAsIEphdmEgMTfigJMyNyBjb21wYXRpYmlsaXR5LCBhbmQgTWF2ZW4gMy42LjMrOyByZWNoZWNrIHRoZSBzZWxlY3RlZCByZWxlYXNlIGluc3RlYWQgb2YgdHJlYXRpbmcgdGhpcyBzbmFwc2hvdCBhcyBhIHBlcm1hbmVudCB2ZXJzaW9uIHJlY29tbWVuZGF0aW9uLgotIFtBcGFjaGUgTWF2ZW4gcmVwcm9kdWNpYmxlIGJ1aWxkc10oaHR0cHM6Ly9tYXZlbi5hcGFjaGUub3JnL2d1aWRlcy9taW5pL2d1aWRlLXJlcHJvZHVjaWJsZS1idWlsZHMuaHRtbCkgYW5kIFtNYXZlbiBXcmFwcGVyXShodHRwczovL21hdmVuLmFwYWNoZS5vcmcvdG9vbHMvbWF2ZW53cmFwcGVyLmh0bWwpIOKAlCByZXNvbHZlZCBlbnZpcm9ubWVudHMsIHJlcHJvZHVjaWJpbGl0eSBjb25maWd1cmF0aW9uLCBjb21wYXJpc29uLCBhbmQgd3JhcHBlci1vd25lZCBNYXZlbiBzZWxlY3Rpb24uCi0gW0dpdEh1YiBBY3Rpb25zIHdvcmtmbG93IHN5bnRheF0oaHR0cHM6Ly9kb2NzLmdpdGh1Yi5jb20vZW4vYWN0aW9ucy9yZWZlcmVuY2Uvd29ya2Zsb3dzLWFuZC1hY3Rpb25zL3dvcmtmbG93LXN5bnRheCkgYW5kIFtzZWN1cmUgdXNlIHJlZmVyZW5jZV0oaHR0cHM6Ly9kb2NzLmdpdGh1Yi5jb20vZW4vYWN0aW9ucy9yZWZlcmVuY2Uvc2VjdXJpdHkvc2VjdXJlLXVzZSkg4oCUIGV4cGxpY2l0IGxlYXN0LXByaXZpbGVnZSBgR0lUSFVCX1RPS0VOYCBwZXJtaXNzaW9ucyBhbmQgdW50cnVzdGVkLXdvcmtmbG93IGJvdW5kYXJpZXMuCi0gW0dpdEh1YiBwcm90ZWN0ZWQgYnJhbmNoZXNdKGh0dHBzOi8vZG9jcy5naXRodWIuY29tL2VuL3JlcG9zaXRvcmllcy9jb25maWd1cmluZy1icmFuY2hlcy1hbmQtbWVyZ2VzLWluLXlvdXItcmVwb3NpdG9yeS9tYW5hZ2luZy1wcm90ZWN0ZWQtYnJhbmNoZXMvYWJvdXQtcHJvdGVjdGVkLWJyYW5jaGVzKSDigJQgc3RhdHVzIGNoZWNrcyBhbmQgcHVsbC1yZXF1ZXN0L3JldmlldyBnYXRlczsgYSByZXBvc2l0b3J5J3MgYWN0dWFsIHJ1bGVzIHJlbWFpbiBhdXRob3JpdGF0aXZlLgotIFtPcGVuQUkgZXZhbHVhdGlvbiBiZXN0IHByYWN0aWNlc10oaHR0cHM6Ly9kZXZlbG9wZXJzLm9wZW5haS5jb20vYXBpL2RvY3MvZ3VpZGVzL2V2YWx1YXRpb24tYmVzdC1wcmFjdGljZXMpIOKAlCB2YXJpYWJsZSBtb2RlbCBvdXRwdXQgbmVlZHMgc3RydWN0dXJlZCBhcHBsaWNhdGlvbi1zcGVjaWZpYyBldmFsdWF0aW9uIHJhdGhlciB0aGFuIGRldGVybWluaXN0aWMgdGVzdHMgYWxvbmUuCi0gW05JU1QgQUkgUk1GIEdlbmVyYXRpdmUgQUkgUHJvZmlsZV0oaHR0cHM6Ly9kb2kub3JnLzEwLjYwMjgvTklTVC5BSS42MDAtMSkg4oCUIGxpZmVjeWNsZSByaXNrIG1hbmFnZW1lbnQgYW5kIGV2YWx1YXRpb24gY29udGV4dDsgaXQgaXMgZ3VpZGFuY2UsIG5vdCBldmlkZW5jZSB0aGF0IGEgcGFydGljdWxhciBhcHBsaWNhdGlvbiBpcyBzYWZlLgotIFtKYXZhIFNFIDE3IGxhbmd1YWdlIGNoYW5nZXNdKGh0dHBzOi8vZG9jcy5vcmFjbGUuY29tL2VuL2phdmEvamF2YXNlLzE3L2xhbmd1YWdlL2phdmEtbGFuZ3VhZ2UtY2hhbmdlcy1yZWxlYXNlLmh0bWwpIOKAlCByZWNvcmRzIGFyZSBwZXJtYW5lbnQgaW4gSmF2YSAxNyBhbmQgc3VwcG9ydCB0aGUgY29tcGFjdCBpbW11dGFibGUgZXZpZGVuY2UgdHlwZXMgdXNlZCBieSB0aGUgY29tcGFuaW9uIGNvbnRyYWN0LgoKIyMgNy4gU291cmNlIHByb3ZlbmFuY2UgYW5kIG5leHQgYm91bmRhcnkKClNlbGVjdGVkIHNvdXJjZTogTGlicmFyeSBgTUFTVEVSX1BST01QVC5tZGAsIDQsMTY5IGJ5dGVzLCBTSEEtMjU2IGA2YjZhNTdhMDQyZTRlZmQ3OWYzY2QyMWM5NTE1MzgzYmJkZWJiMjJlOWRmNTFiZjJjNTY0MzhhYjJiOTUxYjBkYCwgbW9kaWZpZWQgMjAyNi0xMC0wNi4gUHJvY2Vzc2VkIHJhbmdlOiBsaW5lcyAxMeKAkzIxIG9ubHksIGJvdW5kZWQgYnkgYCMjIE15IHJlcXVlc3RgIGFib3ZlIGFuZCBgIyMgRmlyc3QgcG9ydGZvbGlvIHNlcXVlbmNlYCBiZWxvdy4KClRoZSB3b3JrZmxvdydzIGluc3BlY3QtZmlyc3QsIG9mZmljaWFsLWRvY3VtZW50YXRpb24sIHJ1bm5hYmxlLWZpbGVzLCB0cnV0aGZ1bC1SRUFETUUsIGV4ZWN1dGVkLXZlcmlmaWNhdGlvbiwgcmVjcnVpdGVyLWZhY2luZyBldmlkZW5jZSwgc2FmZS1wdWJsaXNoLCBhbmQgaG9uZXN0LWhhbmRvZmYgcmVxdWlyZW1lbnRzIGFyZSByZXRhaW5lZC4gVGhpcyBndWlkZSBhZGRzIGEgZmFsc2lmaWFibGUgZ2F0ZSBtb2RlbCBhbmQgZXhhbXBsZXM7IGl0IGRvZXMgbm90IGNvcHkgcHJvamVjdCBjb2RlIG9yIGNsYWltIHRoYXQgZXZlcnkgZ2F0ZSBpcyBhcHByb3ByaWF0ZSBmb3IgZXZlcnkgcmVwb3NpdG9yeS4gU291cmNlIGxpbmVzIDHigJMxMCwgMjPigJMyOSwgYW5kIDMx4oCTMzMgcmVtYWluIG9wZW4gZm9yIGxhdGVyIGZhaXItZG9tYWluIHBhc3Nlcy4K</script>
+<script id="search-index" type="application/json">[{"level": "1", "id": "evidence-gated-technical-project-workflow", "title": "Evidence-Gated Technical Project Workflow", "text": "This guide turns a broad “build a credible project” instruction into a bounded delivery protocol. The important result is not a large folder tree. It is a small change whose scope, assumptions, behavior, verification, and remaining limitations can be independently inspected. Bounded source scope. This pass promotes only MASTER PROMPT.md lines 11–21, the Workflow section. Lines 1–10, 23–29, and 31–33 remain queued. The examples, contracts, traces, and diagrams below are newly authored teaching material derived from that workflow."}, {"level": "2", "id": "1-delivery-contract-a-claim-needs-matching-evidence", "title": "1. Delivery contract: a claim needs matching evidence", "text": "The workflow has eight gates. A project may be useful before every gate passes, but it must not be described as complete, live, secure, or production-ready until the evidence for that claim exists. Gate Required evidence Reject or relabel when --- --- --- 1. Inspect branch/head, existing files, build entry points, status, and unrelated-change boundary the plan assumes a blank repository or overwrites unrelated work 2. Bound one user-visible milestone, explicit non-goals, and stop condition the request expands into several projects or “add AI everywhere” 3. Resolve official compatibility source plus resolved JDK/build/framework identities versions are guessed, ranged, or copied from an old article 4. Separate deterministic application contract outside the model adapter model prose decides authorization, totals, IDs, or schema validity 5. Label offline path and live path have distinct configuration and response provenance canned text is presented as a provider response 6. Defend input bounds, typed failures, secret boundary, privacy/cost limits, and adversarial cases happy-path HTTP 200 is the only behavior specified 7. Verify exact commands, exit outcomes, scenario counts, artifact/revision identity, and blocked checks an unexecuted command is described as passing 8. Publish synchronized docs, minimal diff, reviewed head, guarded write, and next limitation history is forced, main changed unnoticed, or README claims exceed evidence The invariant is: text allowed claim ⊆ evidence produced for the exact revision being described A test double can prove application branching; it cannot prove a live provider's availability or quality. A schema validator can prove shape; it cannot prove factual support. A local build can prove that environment; it cannot prove a third-party can reproduce the artifact. mermaid flowchart TD I \"Inspect current revision\" -- B \"Bound one milestone\" B -- R \"Resolve official contracts\" R -- C \"Implement deterministic core + adapter\" C -- V \"Verify success and failure paths\" V -- D{\"Evidence matches claims?\"} D -- no L \"Relabel, repair, or block\" D -- yes P \"Publish with head guard\" L -- V Trace ledger Use one row per stage rather than a narrative saying “everything works.” Stage Input identity Action Output evidence Terminal state --- --- --- --- --- inspect branch main , head H0 inventory tracked/untracked files paths + clean/dirty boundary planned resolve pom.xml , official requirements lock supported toolchain JDK/framework/build identities admitted or blocked implement milestone M1 modify owned files only diff + source hash candidate verify candidate commit/tree run deterministic and failure checks commands, exits, counts accepted or rejected publish expected head H0 compare-and-update ref content commit + final head promoted or conflict"}, {"level": "2", "id": "2-plan-the-smallest-falsifiable-slice", "title": "2. Plan the smallest falsifiable slice", "text": "A weak approach starts by generating controllers, services, agents, vector stores, CI, dashboards, and deployment files. That maximizes the number of unverified boundaries. The bounded approach chooses one observable behavior and identifies the least evidence needed to falsify it. For milestone M , write: 1. Input: exact request shape and maximum size. 2. Output: exact success shape and truthful provenance. 3. Owned decision: deterministic rule the application must enforce. 4. External uncertainty: provider, network, model, database, or human judgment. 5. Failure outcomes: invalid input, unavailable dependency, timeout, malformed output, and unsupported mode. 6. Evidence: executable scenarios and checks that justify each claim. 7. Non-goals: capabilities intentionally absent from this slice. 8. Stop condition: objective acceptance rule for ending the pass. Let R be the number of declared requirements and E the number of evidence records. A validation pass that indexes evidence by requirement ID costs O R + E time and O R space. A naive review that rescans every evidence record for every requirement costs O R × E and makes missing evidence harder to notice. The executable contract uses the indexed approach."}, {"level": "2", "id": "3-four-worked-examples", "title": "3. Four worked examples", "text": "Example 1 — existing REST service: add a deterministic offline summary Request. Add a text-summary endpoint to an existing Spring Boot repository without requiring an API key in CI. Bounded milestone. Accept 1–2,000 Unicode code points, return the first complete sentence up to 240 code points in offline mode, and label the response mode=OFFLINE RULE . Live generation is a later milestone. Expected cases. Input Expected result --- --- \"A short sentence. Another sentence.\" 200 , \"A short sentence.\" , mode=OFFLINE RULE blank text 400 , typed INVALID TEXT 2,001 code points 413 , typed TEXT TOO LARGE mode=live without configured provider 503 , typed LIVE MODE UNAVAILABLE ; never fall back silently Trace. request → DTO bounds → mode router → deterministic summarizer → response provenance . The test evidence proves these four application outcomes. It does not prove model quality, provider availability, or parity with a future live adapter. Example 2 — action extraction: validate syntax, shape, and business meaning Request. Extract an action with {owner, dueDate, task} from supplied text. Bounded milestone. One adapter may return JSON, but the application owns parsing and validation. owner must come from the request's allowed participant IDs, dueDate must be an ISO date inside the request's planning window, and task must be 1–200 code points. Expected cases. Provider output Expected result --- --- valid JSON and all business predicates pass typed accepted action JSON syntax error INVALID PROVIDER SYNTAX syntactically valid extra field priority under an exact schema INVALID PROVIDER SHAPE valid shape but unknown owner UNSUPPORTED OWNER ; no invented participant mermaid sequenceDiagram participant C as Client participant A as Application participant M as Model adapter C- A: text + allowed owners + date window A- A: validate request contract A- M: bounded generation request M-- A: untrusted JSON text A- A: syntax → exact shape → business predicates A-- C: accepted action or typed failure The model is a candidate generator, not the authority for participant identity or date policy. Tests should include every rejection layer, because “JSON parsed” is not equivalent to “action accepted.” Example 3 — document Q&A: start with an honest lexical baseline Request. Answer questions over four local Markdown files. Bounded milestone. Split by heading, perform case-folded token intersection, return the top three authorized chunks with stable IDs, and answer only by quoting or summarizing those chunks. Call it lexical retrieval , not embeddings or semantic search. Expected cases. Query/evidence state Expected result --- --- unique matching chunk answer + that chunk ID two tied chunks stable ID tie-break; both candidates recorded no authorized token match NO EVIDENCE , no guessed answer a matching chunk belongs to another scope excluded before ranking and prompt construction mermaid flowchart LR Q \"Question + caller scope\" -- A \"Authorize candidate IDs\" A -- T \"Tokenize and score\" T -- K \"Stable top-k evidence\" K -- G \"Generate or deterministic compose\" G -- C{\"Citations belong to top-k?\"} C -- yes O \"Answer + evidence IDs\" C -- no X \"Reject output\" Trace. 12 source chunks → 9 authorized → lexical scores 4,2,0… → top IDs runbook-3,faq-1 → output cites runbook-3 → membership passes . If the selected set is empty, generation is skipped. A future embedding milestone needs a pinned model/revision, dimension checks, retrieval evaluation, and a new claim. Example 4 — documentation-only repair in a live repository Request. Correct setup commands and add a failure example without changing runtime code. Bounded milestone. Reproduce the current failure, correct only the owned README section, run the documented commands where the runtime exists, and publish only if remote main still equals the expected head. Situation Decision --- --- command succeeds locally record command, environment, exit, and relevant output; do not claim every OS works required runtime missing state NOT RUN: runtime unavailable ; do not replace evidence with confidence remote head advanced without overlap reconcile, rerun checks, then use a new expected head remote head advanced with conflicting edits stop with exact continuation; never force-push mermaid stateDiagram-v2 -- Candidate Candidate -- Validated: declared checks pass Candidate -- Blocked: runtime or evidence missing Validated -- Promoted: expected head matches Validated -- Reconcile: head changed Reconcile -- Validated: merge and revalidate Reconcile -- Blocked: unsafe conflict Promoted --"}, {"level": "2", "id": "4-failure-first-implementation-pattern", "title": "4. Failure-first implementation pattern", "text": "Keep the deterministic application core independently executable: java record Requirement String id, boolean mandatory {} record Evidence String requirementId, String revision, Outcome outcome {} enum Outcome { PASS, FAIL, BLOCKED } // Admit only when every mandatory requirement has PASS evidence // for the exact candidate revision. FAIL and BLOCKED are terminal // for promotion but remain distinct for an honest handoff. The companion WorkflowGateContracts.java java/WorkflowGateContracts.java implements that rule, rejects duplicate requirement IDs and unknown evidence, requires revision equality, preserves FAIL versus BLOCKED , and reports missing gates in declaration order. Its test harness includes: - four named project decisions corresponding to the examples above; - duplicate, unknown, stale-revision, fail, blocked, and missing-evidence cases; - a 10,000-trial monotonicity oracle: adding a passing evidence record can remove only its own missing gate and cannot turn another failed gate into success. mermaid flowchart TD R \"Requirements: unique IDs\" -- I \"Index mandatory gates\" E \"Evidence: requirement + revision + outcome\" -- V{\"Known ID and exact revision?\"} V -- no X \"Reject malformed ledger\" V -- yes M \"Merge strongest terminal outcome\" I -- M M -- G{\"Every mandatory gate PASS?\"} G -- yes A \"ADMIT candidate revision\" G -- no B \"BLOCK with ordered reasons\" Correctness argument The gate starts with every mandatory requirement missing. It validates each evidence record against the requirement index and candidate revision, then records its outcome. A mandatory requirement is removed from the failure set only when its final outcome is PASS . Therefore admission implies that every mandatory requirement has exact-revision passing evidence. Conversely, if all mandatory requirements have such evidence and the ledger is well formed, each one is removed and admission follows. Because unknown IDs, duplicate declarations, stale revisions, FAIL , and BLOCKED cannot satisfy a gate, malformed or negative evidence fails closed."}, {"level": "2", "id": "5-verification-and-truthful-handoff", "title": "5. Verification and truthful handoff", "text": "Report checks in three groups: 1. Executed: exact command, environment/tool identity, exit outcome, scenario/check count, and candidate revision. 2. Static: links, schemas, hashes, synchronized generated artifacts, and source recovery. 3. Unavailable: browser, provider credentials, paid service, container engine, target JDK, or human review—each named without implying success. An honest handoff is short but complete: text Changed: <owned paths and behavior Why: <one milestone and problem Run: <exact commands Evidence: <executed outcomes tied to revision Unavailable: <checks not performed Limits: <claims intentionally not made Next: <one bounded follow-up For generated documentation, keep one canonical Markdown source and rebuild HTML from it. Embed a digest or recoverable source payload so synchronization can be checked mechanically. A search index should target real unique heading IDs; all relative links and fragments should resolve before promotion."}, {"level": "2", "id": "6-current-primary-references", "title": "6. Current primary references", "text": "Checked on 2026-12-13 ET: - Spring Boot system requirements https://docs.spring.io/spring-boot/system-requirements.html — the current page lists Spring Boot 4.2.0, Java 17–27 compatibility, and Maven 3.6.3+; recheck the selected release instead of treating this snapshot as a permanent version recommendation. - Apache Maven reproducible builds https://maven.apache.org/guides/mini/guide-reproducible-builds.html and Maven Wrapper https://maven.apache.org/tools/mavenwrapper.html — resolved environments, reproducibility configuration, comparison, and wrapper-owned Maven selection. - GitHub Actions workflow syntax https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax and secure use reference https://docs.github.com/en/actions/reference/security/secure-use — explicit least-privilege GITHUB TOKEN permissions and untrusted-workflow boundaries. - GitHub protected branches https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches — status checks and pull-request/review gates; a repository's actual rules remain authoritative. - OpenAI evaluation best practices https://developers.openai.com/api/docs/guides/evaluation-best-practices — variable model output needs structured application-specific evaluation rather than deterministic tests alone. - NIST AI RMF Generative AI Profile https://doi.org/10.6028/NIST.AI.600-1 — lifecycle risk management and evaluation context; it is guidance, not evidence that a particular application is safe. - Java SE 17 language changes https://docs.oracle.com/en/java/javase/17/language/java-language-changes-release.html — records are permanent in Java 17 and support the compact immutable evidence types used by the companion contract."}, {"level": "2", "id": "7-source-provenance-and-next-boundary", "title": "7. Source provenance and next boundary", "text": "Selected source: Library MASTER PROMPT.md , 4,169 bytes, SHA-256 6b6a57a042e4efd79f3cd21c9515383bbdebb22e9df51bf2c56438ab2b951b0d , modified 2026-10-06. Processed range: lines 11–21 only, bounded by My request above and First portfolio sequence below. The workflow's inspect-first, official-documentation, runnable-files, truthful-README, executed-verification, recruiter-facing evidence, safe-publish, and honest-handoff requirements are retained. This guide adds a falsifiable gate model and examples; it does not copy project code or claim that every gate is appropriate for every repository. Source lines 1–10, 23–29, and 31–33 remain open for later fair-domain passes."}]</script>
+<script>
+const input=document.querySelector('#guide-search'),results=document.querySelector('#results'),status=document.querySelector('#search-status');
+const index=JSON.parse(document.querySelector('#search-index').textContent);
+function esc(v){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function search(){const q=input.value.trim().toLocaleLowerCase();results.replaceChildren();if(!q){status.textContent='Type to search headings and section text.';return;}
+const matches=index.filter(x=>(x.title+' '+x.text).toLocaleLowerCase().includes(q)).slice(0,30);status.textContent=matches.length?`${matches.length} matching sections.`:'No matching section.';
+for(const item of matches){const li=document.createElement('li'),a=document.createElement('a');a.href='#'+item.id;a.innerHTML=esc(item.title);li.append(a);results.append(li);}}
+input.addEventListener('input',search);
+</script>
+<script type="module">
+try{const{default:mermaid}=await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');document.querySelectorAll('pre.mermaid').forEach(pre=>{const div=document.createElement('div');div.className='mermaid';div.textContent=pre.textContent;pre.replaceWith(div);});mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral'});await mermaid.run({querySelector:'.mermaid'});}catch(error){console.warn('Mermaid unavailable; source remains readable.',error);}
+</script></body></html>

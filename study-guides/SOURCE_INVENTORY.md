@@ -26,14 +26,14 @@ Inventory: 2026-10-08. Source metadata has been discovered; file contents have n
 | java-security-protocols | DevOps/backend | NEEDS_SOURCE | `study-guides/backend/java-security-protocols/` | Repository source or earlier analysis; locate as needed |
 | ai-project-docs | AI | IN_PROGRESS | [`study-guides/ai/projects/`](ai/projects/) | spring-boot-ai-labs.zip — Lab 1 prompt-evaluation section promoted; labs 2–5 remain<br>spring-boot-ai-journey.zip<br>GITHUB_PUSH_COMMANDS.md<br>README.md<br>enterprise-rag-assistant.zip |
 | ai-employment-impact | AI | PROMOTED | [`study-guides/ai/employment-impact/`](ai/employment-impact/) | ai_jobs_elimination_deep_research_2026.md — Sections 1–10 lines 16–197 promoted; selected source analysis exhausted; wider intake remains open |
-| technical-study-workflows | Learning workflows | DISCOVERED | `study-guides/study-workflows/` | MASTER_PROMPT.md |
+| technical-study-workflows | Learning workflows | IN_PROGRESS | `study-guides/study-workflows/` | MASTER_PROMPT.md — workflow lines 11–21 promoted; request, sequence and definition-of-done sections remain |
 
 ## Discovered source files
 
 | Filename | Last modified | Intake state |
 |---|---|---|
 | spring-boot-ai-labs.zip | 2026-10-07T16:41:39.053086Z | IN_PROGRESS — archive SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; Lab 1 `04-prompt-evaluation/README.md` promoted; four labs remain |
-| MASTER_PROMPT.md | 2026-10-06T19:51:18.409209Z | DISCOVERED |
+| MASTER_PROMPT.md | 2026-10-06T19:51:18.409209Z | IN_PROGRESS — refreshed SHA-256 `6b6a57a042e4efd79f3cd21c9515383bbdebb22e9df51bf2c56438ab2b951b0d`; workflow lines 11–21 promoted with an evidence-gated canonical guide; lines 1–10, 23–29 and 31–33 remain |
 | spring-boot-ai-journey.zip | 2026-10-06T19:51:18.370213Z | DISCOVERED |
 | cicd_aws_azure_teamcity_jenkins_guide.html | 2026-09-17T05:55:55.269830Z | READY — compared; byte-identical to bundled generated HTML |
 | ai_cicd_spring_python_guides_complete.zip | 2026-09-17T05:55:54.714170Z | PROMOTED — CI/CD source and all 25 Spring/Python sections promoted; selected editable member exhausted through line 1370 |
