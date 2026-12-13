@@ -13,9 +13,9 @@
       "modified_at": "2026-10-07T16:41:39.053086Z",
       "size_bytes": 342166,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-13T05:38:50-05:00",
+      "last_read_at": "2026-12-13T11:43:31-05:00",
       "sha256": "beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09",
-      "selection": "Archive integrity/traversal checks passed for 104 entries. Lab 1 selected 04-prompt-evaluation/README.md (SHA-256 ea63cb1ae889b337232a0e1945154d34ea9b81d13621d87e145a494f0ce9982d). Lab 2 selected 05-redacted-summarizer/README.md lines 1-160 (SHA-256 c4ff27965d56c386835c1e4e7cd295fb84fdb1af2dd5a8a88bf380e09ffa4f67) and compared Redactor.java, Api.java, AiGateway.java and RedactionBoundaryTest.java. Both bounded sections are promoted; semantic search, chat memory and tool calling remain."
+      "selection": "Archive integrity/traversal checks passed for 104 entries. Labs 1-2 selected prompt-evaluation and redacted-summarizer sources. Lab 3 selected 01-semantic-search/README.md lines 1-165 (SHA-256 a08f4723468ae15d295bfcd6605e7e3f4364e46884c3b43978a6820f33a937bf) and compared its index, vector math, lexical demo, provider, API and test sources. Labs 1-3 are promoted; 02-chat-memory/README.md lines 1-159 (SHA-256 959f8e7ede9b4c2c27730c0e6a0c8fea372d1fb1f9934e9d963bba5651828e22) and tool calling remain."
     },
     {
       "name": "MASTER_PROMPT.md",
@@ -1219,14 +1219,15 @@
         "README.md",
         "enterprise-rag-assistant.zip"
       ],
-      "last_processed_at": "2026-12-13T05:38:50-05:00",
+      "last_processed_at": "2026-12-13T11:43:31-05:00",
       "processed_sections": [
         "Lab 1 Prompt evaluation — 04-prompt-evaluation/README.md lines 1-192; eight evidence requirements, four worked examples, four diagrams, paired repeated-trial and missing-run traces, current primary references and an executable Java evidence-gate contract",
-        "Lab 2 Redaction before summarization — 05-redacted-summarizer/README.md lines 1-160; explicit data classes, fail-closed external-processing policy, four examples, two flow diagrams, sequence trace, current primary references and an executable Java boundary contract"
+        "Lab 2 Redaction before summarization — 05-redacted-summarizer/README.md lines 1-160; explicit data classes, fail-closed external-processing policy, four examples, two flow diagrams, sequence trace, current primary references and an executable Java boundary contract",
+        "Lab 3 Semantic search identity — 01-semantic-search/README.md lines 1-165; complete embedding/document/cache identity, numerical admission, four examples, cold/warm/migration traces, three diagrams, current primary references and an executable Java boundary contract"
       ],
-      "last_successful_commit": "e2dd1033ae0146e94a2513e11db8b365f61fda82",
-      "validation": "Refreshed Library archive spring-boot-ai-labs.zip remained SHA-256 beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09 and passed traversal/absolute-path checks across 104 entries. Lab 2 README lines 1-160 were SHA-256 c4ff27965d56c386835c1e4e7cd295fb84fdb1af2dd5a8a88bf380e09ffa4f67; Redactor.java, Api.java, AiGateway.java and RedactionBoundaryTest.java were compared without copying the project repository. RedactedSummarizationBoundaryContracts passed 70,014 checks including 10,000 seeded trials under OpenJDK 21 source-file launch; the Lab 1 contract also remained green. Java 17 bytecode compilation was unavailable because a Java 17 image and standalone javac are absent. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 27,250-byte Markdown at SHA-256 794699593e87b238c7fb10af61aba170c208881decd4465750c19a1a2b22a13f with 48 unique IDs, five search entries, 31 resolved fragments, two Java links, 26 balanced fence markers and seven Mermaid sources; deterministic HTML SHA-256 is 6c416bfaffa7b4745700c44975eab00926e453dc9f10e8a44cbf021837d71d40. Content commit e2dd1033ae0146e94a2513e11db8b365f61fda82 used an expected-head guard. Browser, assistive, live-provider, framework/logging/APM integration and rendered-Mermaid QA were unavailable. The live placeholder audit is 118.",
-      "next_action": "Re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only 01-semantic-search/README.md; chat memory and tool calling remain after it.",
+      "last_successful_commit": "8511a47b95be75b672aa0e0ee64e9f5f72fec426",
+      "validation": "Refreshed 342,166-byte Library archive spring-boot-ai-labs.zip remained SHA-256 beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09 and all 104 paths passed traversal/absolute-path screening. Lab 3 README lines 1-165 were SHA-256 a08f4723468ae15d295bfcd6605e7e3f4364e46884c3b43978a6820f33a937bf; seven implementation/test members were compared without copying the project repository. SemanticSearchBoundaryContracts passed four examples plus 10,000 seeded vector-pair oracle comparisons under OpenJDK 21 source-file launch; both prior AI-project contracts remained green. Java 17 bytecode compilation was unavailable because a Java 17 image and standalone javac are absent. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 39,023-byte Markdown at SHA-256 953dc6859c9040d44bd3724ba51cc8d4b2d1fb6f4aa11476fb0ccaeb7f8229c4 with 65 unique IDs, six search entries, 41 resolved fragments, three Java links, 36 balanced fence markers and ten Mermaid sources; deterministic 146,414-byte HTML SHA-256 is 5d05d59259d2f4654a019d93400013dc06b0a1a33d6fbc8088b44734111ca621. Content commit 8511a47b95be75b672aa0e0ee64e9f5f72fec426 used an expected-head guard and matching Git blob identities. Browser, assistive, live-provider, database/ANN, framework/integration and rendered-Mermaid QA were unavailable. The live placeholder audit is 117.",
+      "next_action": "Re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only 02-chat-memory/README.md lines 1-159 (SHA-256 959f8e7ede9b4c2c27730c0e6a0c8fea372d1fb1f9934e9d963bba5651828e22); tool calling remains after it.",
       "priority": 21,
       "external_repositories": [
         "pandeyprabhanshu7-beep/spring-boot-ai-journey",
@@ -1237,8 +1238,9 @@
         "library_file_id": "libfile_734212c696048191bbaf8a79cab41e1f",
         "file_id": "file_000000005580820c820ebb576b427912",
         "source_sha256": "beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09",
-        "selected_member_sha256": "c4ff27965d56c386835c1e4e7cd295fb84fdb1af2dd5a8a88bf380e09ffa4f67",
-        "canonical_markdown_sha256_after": "794699593e87b238c7fb10af61aba170c208881decd4465750c19a1a2b22a13f"
+        "selected_member": "01-semantic-search/README.md lines 1-165",
+        "selected_member_sha256": "a08f4723468ae15d295bfcd6605e7e3f4364e46884c3b43978a6820f33a937bf",
+        "canonical_markdown_sha256_after": "953dc6859c9040d44bd3724ba51cc8d4b2d1fb6f4aa11476fb0ccaeb7f8229c4"
       }
     },
     {
@@ -1313,7 +1315,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Recursive preorder L-5 is promoted as BT-4 at final content commit c294c621647f95a7bb3f21a0288840042c2c4da3. Re-evaluate fair-domain rotation; on the next Trees pass compare only L-6 lines 407-457 against BT-5. On the next DevOps pass deepen TeamCity/Jenkins agent isolation, and when AI projects recur compare only 01-semantic-search/README.md. Keep the open 117-placeholder backlog.",
+    "next_action": "Semantic-search Lab 3 is promoted at content commit 8511a47b95be75b672aa0e0ee64e9f5f72fec426. Re-evaluate fair-domain rotation; on the next AI-project pass compare only 02-chat-memory/README.md lines 1-159. On the next Trees pass compare L-6 against BT-5, and on the next DevOps pass deepen TeamCity/Jenkins agent isolation. Keep the open 117-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
