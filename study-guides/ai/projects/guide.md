@@ -1,6 +1,6 @@
-# AI Project Labs — Evidence-First Evaluation
+# AI Project Labs — Evidence and Data Boundaries
 
-> **Incremental status:** Lab 1 promotes and deepens the confirmed `04-prompt-evaluation` project from `spring-boot-ai-labs.zip`. The archive contains five labs; semantic search, chat memory, tool calling, and redacted summarization remain unprocessed. This guide is the canonical learning layer for the project evidence, not a copy of the source repository.
+> **Incremental status:** Labs 1–2 promote and deepen the confirmed `04-prompt-evaluation` and `05-redacted-summarizer` projects from `spring-boot-ai-labs.zip`. The archive contains five labs; semantic search, chat memory, and tool calling remain unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
 
 ## Contents
 
@@ -13,6 +13,12 @@
   - [Traces and release decision](#traces-and-release-decision)
   - [Executable Java contract](#executable-java-contract)
   - [Validation boundaries](#validation-boundaries)
+- [2. Redaction before summarization: minimize data before the provider boundary](#2-redaction-before-summarization-minimize-data-before-the-provider-boundary)
+  - [Requirements and threat boundary](#requirements-and-threat-boundary)
+  - [Four worked examples](#four-worked-examples)
+  - [End-to-end trace](#end-to-end-trace)
+  - [Executable boundary contract](#executable-boundary-contract)
+  - [What this contract proves—and does not](#what-this-contract-provesand-does-not)
 - [References and provenance](#references-and-provenance)
 
 ## 1. Prompt evaluation: turn a demo score into release evidence
@@ -195,9 +201,155 @@ The executable contract proves deterministic identity, phrase-boundary, matrix-c
 
 Those require controlled provider fixtures, a versioned representative dataset, human-labelled calibration, privacy review, repeated live runs, and integration/load tests. The source lab remains useful as a local demo; this section adds the evidence rules required before its score can support a release claim.
 
+## 2. Redaction before summarization: minimize data before the provider boundary
+
+The source lab correctly separates deterministic contact replacement from AI summarization: Java redacts input, only the transformed text enters the provider request, and generated text is redacted again before the API returns it. Its README also states the essential limitation: two regular expressions are not a comprehensive sensitive-data detector.
+
+The production lesson is therefore **not** “regex makes text safe.” It is: classify the intended data, minimize it before any external boundary, make the release decision fail closed, verify the exact provider payload, treat model output as another disclosure surface, and retain evidence without retaining the raw secret.
+
+### Requirements and threat boundary
+
+| Requirement | Concrete contract | Fail closed when |
+|---|---|---|
+| explicit data classes | caller declares `PUBLIC`, `CONTACT`, `OTHER_SENSITIVE`, or `UNKNOWN` | a class is absent, unknown, or outside the approved policy |
+| bounded input | nonblank input with at most 8,000 Unicode code points in this teaching contract | size/blank validation fails before detection |
+| versioned detection | rule-set ID and test-corpus revision accompany the release | detector behavior changes without new evidence |
+| transform before transport | the provider adapter accepts only a `Prepared` value, never the raw request | raw text can reach request construction, logs, traces, or exceptions |
+| coverage-aware policy | email/phone replacement handles only declared common contact formats | the use case needs names, addresses, account IDs, credentials, international formats, or free-form secrets |
+| output control | generated text is considered untrusted and passes through the same policy | a response is returned before output inspection/redaction |
+| minimal evidence | record policy/rule IDs, counts, decision and digests—not the original sensitive value | auditability would require retaining raw content without a separate approved control |
+| provider-specific handling | deployment reviews endpoint retention, application-state, sharing, region, and account configuration | policy assumptions are copied from a different endpoint or account configuration |
+
+```mermaid
+flowchart LR
+  A[Raw request] --> B[Validate and classify]
+  B --> C{Policy permits external processing?}
+  C -->|no| X[Block before provider]
+  C -->|yes| D[Deterministic redaction]
+  D --> E[Prepared provider payload]
+  E --> F[External summarizer]
+  F --> G[Output redaction and validation]
+  G --> H[Sanitized API response]
+```
+
+The most important type boundary is between `String rawText` and `Prepared providerPayload`. A provider client that accepts an arbitrary string allows later code to bypass redaction accidentally. The teaching contract exposes only the prepared value to the simulated provider boundary.
+
+### Four worked examples
+
+#### Example 1 — supported contact formats are removed before transport
+
+Input: `Contact maya@example.com on (404) 555-1212. Deployment is delayed.`
+
+Declared class: `CONTACT`
+
+Prepared provider text:
+
+```text
+Contact [EMAIL] on [PHONE]. Deployment is delayed.
+```
+
+Evidence records `emails=1`, `phones=1`, the rule-set revision and an allowed decision. It must not record `maya@example.com` or the phone number merely to prove replacement occurred.
+
+#### Example 2 — an unknown sensitive format is a policy decision, not a regex challenge
+
+Input: `Send the report to maya at example dot com; customer AC-8831 lives at 12 Oak Street.`
+
+The source patterns do not match the obfuscated email, name, customer identifier, or street address. If the caller declares `UNKNOWN` or `OTHER_SENSITIVE`, the request is blocked before transport. Silently declaring it `PUBLIC` to make the call succeed would be a classification failure, not a detector success.
+
+```mermaid
+flowchart TD
+  A[No regex match] --> B{Declared and approved as public?}
+  B -->|yes, with evidence| C[May continue]
+  B -->|no or unknown| D[Block or human review]
+```
+
+#### Example 3 — false positives are also correctness failures
+
+Input: `Order reference 404-555-1212 is delayed.`
+
+The phone-shaped order identifier becomes `[PHONE]`. That protects against one disclosure pattern but may destroy the fact needed for summarization. Measure both false negatives and false positives on a labelled corpus. For identifiers that must retain stable co-reference, use an approved tokenization service or scoped surrogate mapping; do not improvise reversible mappings in prompts or logs.
+
+#### Example 4 — the model can introduce new contact-shaped text
+
+Prepared input contains only placeholders, but a generated answer says `Call 212-555-0199 for details.` The output boundary produces `Call [PHONE] for details.` before returning the API response.
+
+Output redaction is defense in depth, not proof that the model did not disclose something else. Names, secrets, memorized text, tool results, citations, logs and telemetry remain separate disclosure surfaces. Prompt instructions such as “never reconstruct contact details” do not enforce a security boundary.
+
+### End-to-end trace
+
+| Stage | Owned value | Allowed observation | Rejection condition |
+|---:|---|---|---|
+| 1 | raw HTTP body | length and declared classes | blank, oversized, unknown or prohibited class |
+| 2 | detector result | rule ID plus replacement counts | transformation error or residual supported pattern |
+| 3 | `Prepared` value | sanitized payload digest and policy decision | provider adapter receives anything but `Prepared` |
+| 4 | provider call | endpoint/model identity, timing and terminal status | deadline, provider rejection, incompatible retention policy |
+| 5 | generated text | output detector counts and sanitized result | blank/oversized output or failed output policy |
+| 6 | API response | sanitized input, sanitized summary, counts | raw input or raw model output appears in response/log evidence |
+
+```mermaid
+sequenceDiagram
+  participant API
+  participant Policy
+  participant Provider
+  API->>Policy: raw text + declared classes
+  Policy-->>API: Prepared(sanitized text, counts)
+  API->>Provider: prepared text only
+  Provider-->>API: untrusted generated text
+  API->>Policy: inspect/redact output
+  Policy-->>API: sanitized response or block
+```
+
+Two independent reviews are required. The **content policy** decides whether the declared data may leave the application after transformation. The **provider policy** verifies the actual endpoint and account configuration. OpenAI's current API data-control documentation says API data is not used for model training by default unless the organization opts in, while default abuse-monitoring logs may retain customer content for up to 30 days; endpoint application-state and eligible retention controls vary. Those facts must be checked against the deployed endpoint and organization rather than converted into a blanket “nothing is retained” claim.
+
+### Executable boundary contract
+
+[`RedactedSummarizationBoundaryContracts.java`](RedactedSummarizationBoundaryContracts.java) is a dependency-free Java contract that:
+
+- requires explicit data classes and rejects `UNKNOWN`/`OTHER_SENSITIVE` before external processing;
+- bounds input by Unicode code points and rejects blank values;
+- applies the source lab's common-email and separated-US-phone patterns;
+- rejects undeclared detected contact data and checks that supported patterns do not remain;
+- exposes a `Prepared` provider value without the raw input;
+- re-applies redaction to generated output;
+- verifies idempotence, supported examples, policy rejection, false-positive behavior and 10,000 seeded generated contact cases.
+
+Run it from the repository root:
+
+```bash
+java study-guides/ai/projects/RedactedSummarizationBoundaryContracts.java
+```
+
+Core shape:
+
+```java
+Prepared prepared = prepare(
+        rawText,
+        Set.of(DataClass.CONTACT),
+        Policy.contactDemo());
+
+String generated = provider.summarize(prepared.providerText());
+String response = sanitizeGeneratedOutput(generated, 8_000);
+```
+
+The real Spring application should make the same architectural constraint explicit—for example, a provider port whose method accepts a prepared/sanitized type rather than `String`. Unit tests should capture the serialized outbound request, logging/tracing configuration and error paths, not just the final HTTP response.
+
+### What this contract proves—and does not
+
+The executable checks deterministic control flow for declared classes and the selected regex rules. It can prove that generated supported examples do not cross the simulated boundary in raw form. It cannot prove:
+
+- comprehensive PII/sensitive-data discovery or legal anonymization;
+- resistance to re-identification or linkage with external data;
+- correct caller classification when the caller lies or lacks context;
+- absence of raw data from framework access logs, proxies, exception capture, APM, backups, crash dumps or provider systems;
+- protection against prompt injection, memorized content, tool-output leakage or non-contact secrets;
+- the deployed provider's retention, region, subprocessor, access-control or account-specific settings;
+- model-summary faithfulness, because privacy controls and answer-quality evaluation are separate gates.
+
+For real sensitive data, use a reviewed data inventory, purpose/authority decision, data-minimization design, labelled detector corpus, approved tokenization or DLP service where appropriate, end-to-end telemetry tests, incident procedures, and legal/security/privacy review. Redaction lowers risk; it does not erase responsibility.
+
 ## References and provenance
 
-Primary references verified on 12 December 2026 ET:
+### Lab 1 references verified on 12 December 2026 ET
 
 - OpenAI, [Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) — task-specific evals, representative distributions, automation, nondeterminism and human calibration.
 - Spring AI, [Evaluation Testing](https://docs.spring.io/spring-ai/reference/api/testing.html) — `Evaluator`, relevancy evaluation and fact-checking evaluation; model-based evaluators remain measurements to calibrate.
@@ -210,4 +362,19 @@ Source provenance:
 - Selected member `04-prompt-evaluation/README.md`, 192 lines, SHA-256 `ea63cb1ae889b337232a0e1945154d34ea9b81d13621d87e145a494f0ce9982d`.
 - Compared code members `TextChecks.java`, SHA-256 `effe15227f76aef3be53d58b3b4b5c58c725ac089a5f6f207a12050b78717b76`, and `Api.java`, SHA-256 `7d438e2826e6c950cf51a3cc959b9f4e3f78dbe8318ad6e55da64a88135ff9c7`.
 - Existing AI foundations, AI platform, and Spring AI/Python guides were compared. Their conceptual evaluation sections remain canonical for platform-wide release metrics; this project-lab section owns the runnable prompt-variant evidence workflow and does not duplicate those guides.
-- Next bounded source section: `05-redacted-summarizer/README.md` from the same confirmed archive, unless fair-domain rotation selects another accessible unpromoted source first. The archive, wider intake and placeholder backlog remain incomplete.
+
+### Lab 2 references verified on 13 December 2026 ET
+
+- OpenAI, [Data controls in the OpenAI platform](https://developers.openai.com/api/docs/guides/your-data) — current training-use defaults, abuse-monitoring retention, application-state differences and endpoint-specific retention-control eligibility.
+- NIST SP 800-122, [Guide to Protecting the Confidentiality of Personally Identifiable Information](https://www.nist.gov/publications/guide-protecting-confidentiality-personally-identifiable-information-pii) — context-based identification, protection and incident-response guidance for PII confidentiality.
+- NIST SP 800-188, [De-Identifying Government Datasets](https://www.nist.gov/news-events/news/2023/09/de-identifying-government-datasets-techniques-and-governance-nist-publishes) — governance plus limitations of traditional de-identification compared with formal privacy methods.
+- OWASP GenAI Security Project, [LLM02:2026 Sensitive Information Disclosure](https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/) and [LLM01:2026 Prompt Injection](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) — disclosure surfaces beyond final text and the absence of a reliable prompt-only injection boundary.
+- Oracle, [Java 17 `Pattern`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html) — compiled regex semantics and thread-safety used by the executable contract.
+
+Lab 2 source provenance:
+
+- Refreshed Library archive `spring-boot-ai-labs.zip`, SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; all 104 paths passed traversal/absolute-path screening before selected-member reads.
+- Selected member `05-redacted-summarizer/README.md`, lines 1–160, SHA-256 `c4ff27965d56c386835c1e4e7cd295fb84fdb1af2dd5a8a88bf380e09ffa4f67`.
+- Compared code members `Redactor.java` (`a8df34d5cf1e082528e57fd51f666bbad7cf281444e52335aa22a7e5a6927b2b`), `Api.java` (`ca8189b1527399527912fca014e87b8444ebb22e34278ff3ad9c777cfb642843`) and `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`), plus boundary test `RedactionBoundaryTest.java` (`2a8b19044f165b6f2a40a7132157579a56b92b6c7e2d01d7a8a57d8116d17dfc`). The project code remains in its source repository; this guide retains only the distinct teaching contract.
+- Existing AI privacy/security sections were compared. They remain canonical for platform-wide authorization, prompt-injection and provider-governance design; this section owns the runnable redacted-summarization boundary and does not create a competing guide.
+- Next bounded AI-project source section after fair-domain rotation: `06-semantic-search/README.md`. Chat memory and tool calling also remain unprocessed; the archive, wider intake and placeholder backlog are incomplete.

@@ -39,9 +39,9 @@ GUIDES = (
     (
         ROOT / "projects" / "guide.md",
         ROOT / "projects" / "guide.html",
-        "AI Project Labs — Evidence-First Evaluation",
+        "AI Project Labs — Evidence and Data Boundaries",
         "AI Project Labs",
-        "Try: paired trials, invalid runs, release gate",
+        "Try: paired trials, redaction, provider boundary",
     ),
 )
 

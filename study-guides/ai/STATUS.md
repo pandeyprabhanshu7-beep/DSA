@@ -1,10 +1,10 @@
 # AI Enrichment Status
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-13.
 
-## AI project labs — December 12, 2026 ET
+## AI project labs — December 13, 2026 ET
 
-State: **PROMOTED incrementally; Lab 1 complete; source labs 2–5 remain**.
+State: **PROMOTED incrementally; Labs 1–2 complete; source labs 3–5 remain**.
 
 Canonical pair:
 
@@ -17,7 +17,11 @@ The bounded section preserves the source lab's explicit demo limitation, then ad
 
 Validation: OpenJDK 21 source-file launch passed 26 named scenarios and 10,000 seeded token-boundary trials with 20,026 checks. A Java 17 release image and standalone `javac` were unavailable, so Java 17 bytecode compilation was not claimed. Two Pandoc 3.1.11.1 builds produced identical HTML. The reader recovered the exact 14,488-byte Markdown at SHA-256 `3ae8c6a15f0d1d7fd91e40105f8d5606a9e3b4085c5f38ed81759213501b820e`; all 26 IDs were unique, all 17 fragment links resolved, four search entries parsed, fourteen fence markers were balanced, four Mermaid sources remained, and `git diff --check` passed. Browser, assistive-technology, live-provider, human-calibration and rendered-Mermaid QA were not run. The fresh live Java-placeholder audit remains 119: 18 stack/queue, 27 linked list, 47 trees/BST, 27 hashing and 0 graph.
 
-Exact continuation: after the next fair-domain check, process at most one section. Prefer the accessible unpromoted `MASTER_PROMPT.md` learning-workflow source before returning to this AI domain; when AI-project rotation recurs, compare and deepen only `05-redacted-summarizer/README.md`. Semantic search, chat memory, tool calling and redacted summarization remain unprocessed, so the archive and wider intake are not complete.
+Lab 2 selects the refreshed `05-redacted-summarizer/README.md` (lines 1–160, SHA-256 `c4ff27965d56c386835c1e4e7cd295fb84fdb1af2dd5a8a88bf380e09ffa4f67`) and compares `Redactor.java`, `Api.java`, `AiGateway.java` and `RedactionBoundaryTest.java`. It preserves the source's honest regex-coverage warning and distinct input/output redaction flow, then adds explicit data classes, fail-closed external-processing policy, provider-configuration review, four worked examples, two flow diagrams, a sequence trace and a dependency-free executable boundary contract. The section treats regex redaction as risk reduction rather than anonymization or privacy certification and does not duplicate the platform-wide authorization/prompt-injection guidance.
+
+Lab 2 validation: `RedactedSummarizationBoundaryContracts.java` passed **70,014 checks**, including supported/unsupported formats, undeclared data, policy rejection, code-point limits, output re-redaction, documented false-positive behavior and 10,000 seeded generated-contact trials under OpenJDK 21 source-file launch. A Java 17 release image and standalone `javac` remain unavailable, so Java 17 bytecode compilation is not claimed. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered the exact 27,250-byte Markdown at SHA-256 `22283b962ad827d9275dc91619a788304e3f3aabe92ba56fd22b2694c750aa6f`; all 48 IDs were unique, all 31 fragment links and both Java links resolved, five search entries parsed, 26 fence markers were balanced, seven Mermaid sources remained, classic JavaScript syntax passed, deterministic HTML SHA-256 was `bab6abf77b6f06ce0ce2a5daccf1b74cb621da2e35a219abaf830aecb3ce3302`, and `git diff --check` passed. Browser, assistive-technology, live-provider, framework/logging/APM integration and rendered-Mermaid QA were not run. The fresh live placeholder audit is 118: 18 stack/queue, 27 linked list, 46 trees/BST, 27 hashing and 0 graph.
+
+Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only `06-semantic-search/README.md`. Chat memory and tool calling remain unprocessed, so the archive, wider intake and placeholder backlog are incomplete.
 
 ## AI platform engineering
 
