@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d",
+  "last_successful_commit": "18bd7ded1c03cf21349c733edbcb81bc56a11171",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -872,8 +872,8 @@
     }
   ],
   "next_batch": {
-    "source": "Fair-domain continuation after confirmed cicd_aws_azure_teamcity_jenkins_guide.html comparison",
-    "section": "Re-evaluate fair-domain rotation; on the next DevOps pass deepen TeamCity/Jenkins agent isolation without creating a versioned duplicate",
+    "source": "Fair-domain continuation after confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md L-5 promotion",
+    "section": "Re-evaluate fair-domain rotation; on the next Trees pass compare only L-6 Recursive Inorder Traversal lines 407-457 against canonical BT-5",
     "status": "QUEUED",
     "estimated_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section. No weekly/hourly quota telemetry was exposed.",
@@ -1042,6 +1042,21 @@
     "content_commit": "c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d",
     "next_section": "Re-evaluate fair-domain rotation; on the next DevOps pass deepen TeamCity/Jenkins agent isolation without creating a versioned duplicate",
     "estimated_next_tokens": 5000,
+    "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
+  },
+  "dsa_trees_intake_checkpoint": {
+    "last_processed_at": "2026-12-13T07:45:23-05:00",
+    "selected_library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
+    "selected_file_id": "file_00000000865481fdafa293d649da9958",
+    "selected_source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
+    "selected_section_sha256": "764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e",
+    "canonical_markdown_sha256": "8f903b945fffaa8d5640dfd38c96c347639246d70c4fb314189bb1acd22a62aa",
+    "processed": "L-5 Recursive Preorder Traversal, selected source lines 356-406, promoted as canonical BT-4",
+    "status": "PROMOTED",
+    "validation": "The refreshed 155,878-byte selected source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed. RecursivePreorderTraversal passed four examples plus 10,000 seeded random trees against an independent iterative oracle under OpenJDK 21 source-file launch. Deterministic reader validation recovered exact 290,531-byte Markdown at SHA-256 8f903b945fffaa8d5640dfd38c96c347639246d70c4fb314189bb1acd22a62aa; HTML SHA-256 is 7cbb256d7125fc85fd474f946cabf94a9b0a2306847a59394c85786ee227f283. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 117.",
+    "content_commit": "18bd7ded1c03cf21349c733edbcb81bc56a11171",
+    "next_section": "After fair-domain rotation, compare L-6 Recursive Inorder Traversal at source lines 407-457 (SHA-256 24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd) against canonical BT-5",
+    "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   },
   "advanced_trees_intake_checkpoint": {

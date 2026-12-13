@@ -193,9 +193,9 @@
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-13T01:46:06-05:00",
+      "last_read_at": "2026-12-13T07:45:23-05:00",
       "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1 and L-4 traversal overview is already represented by richer BT-3. L-3, Binary tree representation in Java, source lines 254-298 (section SHA-256 d4107ce4c855d311a8cb188472f6e59ddcb8da1fb6c6c192b056633ad36a6d9e), is promoted as BT-2. The next genuinely unpromoted source lesson is L-5 Recursive Preorder Traversal at lines 356-406; L-2 is the C++ representation variant and is not a separate Java-guide card."
+      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, and L-4 traversal overview is already represented by richer BT-3. L-5 Recursive Preorder Traversal at lines 356-406 (section SHA-256 764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e) is promoted as BT-4. The next genuinely unpromoted source lesson is L-6 Recursive Inorder Traversal at lines 407-457 (section SHA-256 24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd); L-2 is the C++ representation variant and is not a separate Java-guide card."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -554,20 +554,23 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-13T01:46:06-05:00",
+      "last_processed_at": "2026-12-13T07:45:23-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
-        "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness"
+        "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
+        "BT-4 Recursive Preorder Traversal — selected source L-5 lines 356-406; strict root-left-right returned-list contract, four examples, six-step call-frame trace, two diagrams, executable Java, proof and 10,000 seeded iterative-oracle checks"
       ],
-      "last_successful_commit": "86f7f89519aaf7446201effcdfec83a44c7ec59e",
-      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-3 lines 254-298 SHA-256 d4107ce4c855d311a8cb188472f6e59ddcb8da1fb6c6c192b056633ad36a6d9e. Reader rebuild recovered the exact 287,353-byte canonical Markdown payload with 54 unique explicit anchors, 118 balanced fence markers, six Mermaid sources and both Java links resolved. Git diff checks passed and the literal Java-marker audit is 118 total / 46 Trees. OpenJDK 21 is installed but javac is absent; source-file launch cannot resolve the sibling production class, so the deterministic and 10,000-seed Java harness is source-reviewed but not claimed as executed. Content commit 86f7f89519aaf7446201effcdfec83a44c7ec59e was published with an expected-head guard. Browser, assistive and rendered-Mermaid QA were unavailable.",
-      "next_action": "After fair-domain rotation, compare the first genuinely unpromoted Tree source lesson L-5 Recursive Preorder Traversal at lines 356-406 (section SHA-256 764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e) against canonical BT-4 before selecting one bounded section. Do not create a duplicate for L-4 because richer BT-3 already covers the traversal overview.",
+      "last_successful_commit": "18bd7ded1c03cf21349c733edbcb81bc56a11171",
+      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-5 lines 356-406 SHA-256 764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e. RecursivePreorderTraversal passed four named examples plus 10,000 seeded random trees against an independent iterative oracle with visit-count and child-reference immutability checks under OpenJDK 21 source-file launch. Two reader builds were identical and recovered the exact 290,531-byte canonical Markdown payload at SHA-256 8f903b945fffaa8d5640dfd38c96c347639246d70c4fb314189bb1acd22a62aa; deterministic HTML is 305,323 bytes at SHA-256 7cbb256d7125fc85fd474f946cabf94a9b0a2306847a59394c85786ee227f283. Git diff checks and JSON parsing passed. Content commit 18bd7ded1c03cf21349c733edbcb81bc56a11171 used an expected-head guard. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 117 total / 45 Trees.",
+      "next_action": "After fair-domain rotation, compare L-6 Recursive Inorder Traversal at lines 407-457 (section SHA-256 24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd) against canonical BT-5 before selecting one bounded section.",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "canonical_markdown_sha256_after": "468a9c9f106579b46123b118c7b81dbc527de4136f2bb41d636a20910aaf6336"
+        "processed_lines": "356-406",
+        "selected_section_sha256": "764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e",
+        "canonical_markdown_sha256_after": "8f903b945fffaa8d5640dfd38c96c347639246d70c4fb314189bb1acd22a62aa"
       }
     },
     {
@@ -1310,7 +1313,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Probe-driven rollout diagnosis is promoted at content commit c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d. Re-evaluate fair-domain rotation; on the next DevOps pass deepen TeamCity/Jenkins agent isolation. When AI projects recur, compare only 01-semantic-search/README.md. Keep the open 118-placeholder backlog.",
+    "next_action": "Recursive preorder L-5 is promoted as BT-4 at content commit 18bd7ded1c03cf21349c733edbcb81bc56a11171. Re-evaluate fair-domain rotation; on the next Trees pass compare only L-6 lines 407-457 against BT-5. On the next DevOps pass deepen TeamCity/Jenkins agent isolation, and when AI projects recur compare only 01-semantic-search/README.md. Keep the open 117-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
