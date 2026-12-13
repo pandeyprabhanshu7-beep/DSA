@@ -6,7 +6,7 @@ Canonical study material is promoted by conceptual topic. Historical standalone 
 
 | Topic | Markdown | Searchable HTML | Status |
 |---|---|---|---|
-| CI/CD, Kubernetes and cloud delivery | [guide.md](cicd/guide.md) | [guide.html](cicd/guide.html) | Promoted; ongoing deep enrichment |
+| CI/CD, Kubernetes and cloud delivery | [guide.md](cicd/guide.md) | [guide.html](cicd/guide.html) | Promoted; includes probe-driven rollout diagnosis; ongoing deep enrichment |
 
 ## Build
 

@@ -256,6 +256,92 @@ For three replicas, `maxUnavailable: 0` keeps the controller from intentionally 
 
 A PodDisruptionBudget constrains eligible voluntary evictions such as a node drain. It does not guarantee survival of hardware failure and does not replace Deployment rollout settings. A single replica with `minAvailable: 1` can block a drain indefinitely. See [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
 
+### 7.4 Probe-driven rollout diagnosis: find the first failed gate
+
+> **Teaching addition (2026-12-13).** The confirmed Library HTML was refreshed at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d` and compared with this richer canonical guide. The source names the major failure classes; this section adds a bounded evidence-first diagnostic method, four worked incidents and an executable classifier contract. It follows the current Kubernetes documentation for [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [container probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/), [Pod conditions](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions), [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) and [debugging running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/).
+
+**Requirements.** Diagnose one immutable candidate revision, not whichever Pod name happens to be first. Capture the Deployment generation and observed generation, new ReplicaSet, candidate image digest, Pod conditions, container `state` and `lastState`, restart count, recent events, probe configuration and matching EndpointSlice entries. Stop at the earliest failed gate. Do not edit thresholds until the evidence identifies which gate failed. Events are useful but retained for a limited time; copy the relevant reason, message and timestamp into the incident record without secrets.
+
+```mermaid
+flowchart TD
+    A[Candidate revision observed] --> B{Pod created?}
+    B -- No --> C[Admission, quota or ReplicaSet failure]
+    B -- Yes --> D{Pod scheduled and sandbox ready?}
+    D -- No --> E[Capacity, policy, volume or CNI evidence]
+    D -- Yes --> F{Image and process started?}
+    F -- No --> G[Pull, config, init or runtime evidence]
+    F -- Yes --> H{Startup gate passed?}
+    H -- No --> I[Startup budget or initialization defect]
+    H -- Yes --> J{Liveness stable?}
+    J -- No --> K[Restart loop; inspect last termination]
+    J -- Yes --> L{Readiness and gates true?}
+    L -- No --> M[No Service traffic; inspect probe and gate]
+    L -- Yes --> N[Verify EndpointSlice, smoke test and SLO]
+```
+
+The order matters. A Pending Pod has not failed a readiness probe because the kubelet has not started that container. If a startup probe is configured, liveness and readiness do not run until startup succeeds. A readiness failure removes the Pod from eligible Service endpoints but does not restart its container. A liveness failure can restart the container; `lastState.terminated`, exit reason and previous logs then carry more information than the current `Running` state. A Deployment that exceeds `progressDeadlineSeconds` reports `ProgressDeadlineExceeded`; Kubernetes reports the stall but does not automatically choose the application's rollback policy.
+
+Use a bounded evidence capture before making changes:
+
+```bash
+NS=atlas
+APP=atlas-api
+kubectl -n "$NS" get deployment "$APP" -o yaml
+kubectl -n "$NS" get rs,pod -l app=atlas-api -o wide
+kubectl -n "$NS" get pod -l app=atlas-api \
+  -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.conditions}{"\t"}{.status.containerStatuses}{"\n"}{end}'
+kubectl -n "$NS" get endpointslice -l kubernetes.io/service-name=atlas-api -o yaml
+kubectl -n "$NS" get events --sort-by=.lastTimestamp
+# For a restarting candidate, select its exact Pod and container:
+kubectl -n "$NS" logs "$POD" -c atlas-api --previous --tail=200
+```
+
+Do not pipe this collection into a public paste service. Deployment environment values, event messages and logs can expose registry names, configuration keys, tenant identifiers or request material.
+
+#### Four worked incidents
+
+| Incident | Candidate evidence | First failed gate | Correct next action | Misleading action |
+|---|---|---|---|---|
+| 1. Surge Pod stays `Pending` | `PodScheduled=False`; event says `Insufficient cpu`; no container state and no probe result | Scheduling | Free/add capacity, lower justified requests or choose an intentional rollout strategy | Relax readiness thresholds; they have not run |
+| 2. Slow model load restarts | Container starts; startup probe reaches its failure threshold; restart count rises; liveness/readiness never begin | Startup | Measure initialization, repair it or set a startup budget from observed worst-case time | Add a huge liveness delay and leave startup ambiguous |
+| 3. Candidate runs but receives no traffic | `Running`, restart count `0`, startup passed, readiness returns `503`; EndpointSlice entry is not ready; old Pods remain ready | Readiness | Fix the readiness dependency/path or the candidate configuration, then verify endpoint eligibility | Grant the CI role more permissions or restart healthy old Pods |
+| 4. Pod was ready, then cycles | Readiness had passed; restart count rises; `lastState.terminated` and previous logs show a deadlock-triggered liveness failure | Liveness/application progress | Repair the deadlock and confirm the probe represents unrecoverable local failure | Treat the current `Running` state as proof the rollout recovered |
+
+**Trace for incident 3.** The Deployment controller creates candidate ReplicaSet `atlas-api-7d9`; its Pod is scheduled, the image starts, and the startup probe succeeds. The readiness endpoint returns `503` because a required configuration record is absent. The kubelet keeps the container running but reports it unready. The EndpointSlice controller marks the candidate endpoint ineligible, so the Service continues selecting only the old revision. `availableReplicas` can therefore remain nonzero while `updatedReplicas` never becomes ready. After the progress deadline, the Deployment condition exposes the stall; it does not prove that the old revision is unhealthy.
+
+```mermaid
+sequenceDiagram
+    participant D as Deployment
+    participant K as Kubelet
+    participant A as Candidate app
+    participant E as EndpointSlice
+    participant S as Service traffic
+    D->>K: Create candidate Pod
+    K->>A: Start container
+    K->>A: Startup probe succeeds
+    K->>A: Readiness probe
+    A-->>K: 503 not ready
+    K-->>E: Ready false
+    E-->>S: Exclude candidate endpoint
+    D->>D: Progress deadline exceeded
+```
+
+The diagnostic rule can be made testable. [`ProbeRolloutDiagnosisContracts.java`](ProbeRolloutDiagnosisContracts.java) models only the evidence-ordering contract; it does not replace `kubectl`, controller status or application telemetry.
+
+```java
+Decision decision = diagnose(new Evidence(
+    true, true, true, true,  // created, scheduled, image started, startup passed
+    true, false, 0, false    // liveness stable, ready, restarts, endpoint ready
+));
+// READINESS: a running candidate is intentionally excluded from Service traffic.
+```
+
+The invariant is monotonic: the classifier returns the earliest false gate in creation → scheduling → image/process start → startup → liveness → readiness → endpoint publication order. Later symptoms cannot mask earlier missing evidence. For example, an absent endpoint cannot reclassify an unscheduled Pod as a readiness failure. This prevents speculative fixes and keeps retry/rollback decisions attached to the actual candidate revision.
+
+Complexity for the pure classifier is `O(1)` time and `O(1)` space. Collecting cluster evidence is `O(P + E)` in the number of selected candidate Pods `P` and matching endpoint records `E`; event and log volume should be bounded by selector, time window and line count.
+
+**Edge cases and interview variations.** A custom readiness gate can keep `Ready=False` even when `ContainersReady=True`. A sidecar can make a multi-container Pod unready while the main application probe passes. A missing Secret or denied admission may prevent Pod creation entirely. A successful readiness probe does not establish user-facing correctness, latency or authorization; finish with a digest-aware smoke test and SLO checks. If the candidate has already published an external side effect, do not infer rollback from a failed CI connection—reconcile the immutable release record first.
+
 ## 8. Autoscaling with queueing theory
 
 Use Little's Law, `L = λW`, for a stable system. If 30 requests/second spend an average of 4 seconds in flight, average concurrency is about 120. If each Pod deliberately permits 20 model requests concurrently, six Pods cover the arithmetic average, with additional headroom needed for burstiness, tails and failures. This is a concurrency estimate, not a throughput benchmark.
