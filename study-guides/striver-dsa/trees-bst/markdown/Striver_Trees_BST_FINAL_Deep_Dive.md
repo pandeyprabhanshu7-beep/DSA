@@ -249,89 +249,167 @@ NIST defines a data-structure tree recursively as empty or a root with zero or m
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Binary Tree Representation in Java. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+**What is the problem/lesson asking?** Define a Java node object with a value and two references, then turn a compact level-order token sequence into *actual linked nodes*. The notation `[1,2,3,null,4]` is not the tree: it is instructions for creating four objects and wiring three references.
 
-### Three requirement-clarifying examples
+This card uses one precise contract:
+
+- the input is a non-null `List<Integer>` in parent-driven level order;
+- `[]` and `[null]` mean an empty tree, but a null root cannot have later tokens;
+- after the root, each dequeued non-null parent consumes at most two tokens: left, then right;
+- a `null` token means “this reference is absent”; it does **not** create a node or a future pair of child positions;
+- omitted tokens at the end mean the remaining child references are null;
+- a token left after the non-null-parent queue empties is unreachable and therefore invalid.
+
+Values may be duplicate or negative. Equal values do not merge nodes: tree algorithms usually depend on reference identity and position, not value uniqueness.
+
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[]` | `root == null` | Empty input creates no object. |
+| 2 | `[8]` | one node; both references null | Missing final child tokens are implicit nulls. |
+| 3 | `[1,2,3,null,4]` | `1.left=2`, `1.right=3`, `2.right=4` | A null left child of node 2 consumes a token but never enters the parent queue. |
+| 4 | `[1,null,null,4]` | reject: token `4` is unreachable | Array indexes are not heap indexes for compact level order. |
+
+```mermaid
+flowchart LR
+    T["tokens: 1, 2, 3, null, 4"] --> R["node 1"]
+    R -->|left| A["node 2"]
+    R -->|right| B["node 3"]
+    A -->|left| N["null"]
+    A -->|right| C["node 4"]
+```
+
+The diagram has four node objects, not five: `null` describes an absent reference.
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Primary pattern:** queue-driven deserialization
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** Queue only the non-null nodes that can still receive children. Every token is consumed against the oldest such parent.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+A tempting shortcut maps an array index `i` to children `2i+1` and `2i+2`. That works for a heap-shaped array with explicit positions, but it is wrong for compact parent-driven serialization. In `[1,null,2,3]`, the `3` is the left child of node `2`; heap indexing incorrectly looks beneath the null slot and either loses or misplaces it.
+
+Another baseline repeatedly scans earlier tokens to discover the next parent with an unused child slot. It can be made correct, but it repeats state discovery and can degrade to O(n²).
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Maintain an `ArrayDeque<TreeNode>` containing, in exact level order, every created non-null node whose child tokens have not yet been consumed. Remove one parent, consume its left token and then its right token, and enqueue only children actually created.
+
+**Loop invariant:** before each iteration, the queue is exactly the ordered set of created nodes still eligible to consume child tokens, and `cursor` points to the first unconsumed token. Creating a child and immediately appending it preserves level order. Skipping nulls prevents imaginary parents. If tokens remain while the queue is empty, no legal reference can reach them.
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For `[1,2,3,null,4]`:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Parent removed | Tokens consumed | References written | Parent queue after step |
+|---:|---|---|---|---|
+| 0 | — | root `1` | create root | `[1]` |
+| 1 | `1` | `2`, `3` | `1.left=2`, `1.right=3` | `[2,3]` |
+| 2 | `2` | `null`, `4` | leave `2.left` null; `2.right=4` | `[3,4]` |
+| 3 | — | no tokens remain | stop; all unwritten references stay null | `[3,4]` (irrelevant) |
+
+Stopping with parents still queued is valid because the contract makes missing suffix tokens implicit nulls. The opposite state is invalid:
+
+```mermaid
+flowchart TD
+    A["tokens remain"] --> B{"parent queue empty?"}
+    B -->|no| C["consume left/right for next parent"]
+    B -->|yes| D["reject unreachable token"]
+```
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+public static TreeNode build(List<Integer> tokens) {
+    Objects.requireNonNull(tokens, "tokens");
+    if (tokens.isEmpty()) return null;
+    if (tokens.get(0) == null) {
+        if (tokens.size() == 1) return null;
+        throw new IllegalArgumentException("null root has trailing tokens");
+    }
+
+    TreeNode root = new TreeNode(tokens.get(0));
+    Deque<TreeNode> parents = new ArrayDeque<>();
+    parents.addLast(root);
+    int cursor = 1;
+
+    while (cursor < tokens.size()) {
+        if (parents.isEmpty()) {
+            throw new IllegalArgumentException("unreachable token at " + cursor);
+        }
+        TreeNode parent = parents.removeFirst();
+
+        Integer left = tokens.get(cursor++);
+        if (left != null) {
+            parent.left = new TreeNode(left);
+            parents.addLast(parent.left);
+        }
+
+        if (cursor < tokens.size()) {
+            Integer right = tokens.get(cursor++);
+            if (right != null) {
+                parent.right = new TreeNode(right);
+                parents.addLast(parent.right);
+            }
+        }
+    }
+    return root;
+}
 ```
+
+Runnable source: [`LevelOrderTreeBuilder.java`](../java/LevelOrderTreeBuilder.java). Deterministic boundary checks plus 10,000 seeded serialize/build/serialize property cases: [`LevelOrderTreeBuilderCheck.java`](../java/LevelOrderTreeBuilderCheck.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`parents.addLast(parent.left)` occurs only inside `if (left != null)`. Enqueuing a placeholder for null would invent a parent, shift every later token to the wrong object, and also violate `ArrayDeque`'s prohibition on null elements.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+1. Initially, the queue contains only the created root, the sole node awaiting child tokens.
+2. Removing its front chooses the oldest eligible parent, which is exactly level-order consumption.
+3. A non-null token creates one fresh object, writes exactly one reference, and appends that child behind all earlier parents.
+4. A null token writes no object and therefore contributes no future parent.
+5. When tokens end, every token has produced exactly its specified reference state; unwritten suffix references remain null. If the queue ends first, the remaining token cannot be attached and rejection is correct.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- the `List` reference itself is non-null; `[]` and `[null]` are the two accepted empty encodings;
+- `[null,1]` is invalid because an empty tree cannot reach another token;
+- a missing final right token, as in `[1,2]`, is valid and means null;
+- duplicate values create distinct objects and remain distinct references;
+- negative and `Integer.MIN_VALUE`/`MAX_VALUE` values require no arithmetic special case;
+- a deeply skewed tree does not risk call-stack overflow because construction is iterative;
+- input must be finite and already materialized; a streaming variant needs an explicit end-of-input rule.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+**Time O(t), output O(k), auxiliary O(w)** where `t` is the token count, `k` is the number of non-null nodes created, and `w` is the maximum number of created parents waiting in the queue. Each token is read once; each created node enters and leaves the deque at most once. The returned tree is output, not auxiliary storage.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+Memoization is unnecessary because no token or parent state repeats. The queue is the minimal history needed to know where the next token attaches.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** NULL DESCRIBES A REFERENCE; IT IS NEVER A NODE.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Serialize the linked tree back to the same compact level-order form and trim trailing nulls.
+2. Accept a token iterator instead of a `List`; define how end-of-stream distinguishes omitted children.
+3. Add parent references while building and prove they do not create child cycles.
+4. Validate a pre-existing object graph against shared children and cycles; value comparison alone is insufficient.
+5. Contrast this compact format with heap-indexed arrays and preorder-with-null-markers.
+
+### Sources and teaching boundary
+
+- The bounded local source is **Take U Forward Tree Verified Problem Guide v3**, L-3, “Binary tree representation in Java,” lines 254–298, SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`; it supplies the lesson target, sample shape, null warning and O(n) construction claim.
+- NIST DADS gives the recursive definition: a binary tree is empty or has a root, left binary tree and right binary tree: [binary tree](https://xlinux.nist.gov/dads/HTML/binarytree.html).
+- Java SE 17 specifies `List` as an ordered, indexed sequence that typically permits duplicates and may permit nulls: [`List`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html).
+- Java SE 17 documents that `ArrayDeque` prohibits null elements and that most deque operations are amortized O(1): [`ArrayDeque`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayDeque.html).
+
+The strict unreachable-token rule, four examples, diagrams, invariant/proof, serializer-based property checks and interview extensions are added teaching material. They make the compact notation executable without claiming that every platform uses this exact serialization contract.
 
 [↑ Back to Index](#navigation-and-index)
 

@@ -56,6 +56,7 @@
 | BT-13 Maximum Depth / Height | ✅ | ✅ | DFS/BFS baselines, postorder proof and deep examples |
 | BT-16 Maximum Path Sum | ✅ | ✅ | Gain/candidate distinction and all-negative handling |
 | BT-1 Introduction to Trees | ✅ | ✅ | Four structural examples, exact vocabulary, taxonomy, recursion contracts, proof template and complexity |
+| BT-2 Binary Tree Representation in Java | ✅ | ✅ | Exact compact level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness |
 | BT-3 DFS Processing Moments | ✅ | ✅ | Pre/in/post event model, six-node trace, Java, proof, output costs and iterative-oracle checks |
 | BST-6 Insert into a BST | ✅ | ✅ | Strict-set contract, four examples, path invariant, Java, trace, proof and height-sensitive complexity |
 | BST-7 Delete a Node from BST | ✅ | ✅ | Three structural cases, four-operation trace, corrected Java, successor proof, boundaries and trade-offs |
@@ -122,12 +123,12 @@ Current explicit Java placeholder count:
 
 | Guide | Cards with placeholder Java |
 |---|---:|
-| Graph | 47 |
+| Graph | 0 |
 | Stack & Queue | 18 |
 | Linked List | 27 |
-| Trees & BST | 47 |
+| Trees & BST | 46 |
 | HashMap & Hashing | 27 |
-| **Total** | **166** |
+| **Total** | **118** |
 
 Previously removed placeholders:
 - S4 Queue Using Two Stacks
@@ -222,6 +223,12 @@ Fresh literal-marker audit after these two cards: Graph 51, Stack & Queue 18, Li
 BT-1 and BT-3 now explain precise tree vocabulary, family invariants, recursion contracts and the three meaningful DFS processing moments. `TreeTraversalMomentsCheck` passed 376,980 assertions across empty/singleton/branched/skewed examples and 10,000 seeded random trees compared with independent iterative preorder, inorder, postorder, BFS and height oracles.
 
 Fresh literal-marker audit after these cards: Graph 51, Stack & Queue 18, Linked List 27, Trees & BST 47, HashMap & Hashing 27; **total 170**.
+
+## BT-2 compact level-order representation enrichment — 2026-12-13 ET
+
+BT-2 now distinguishes compact serialization tokens from linked node identity and defines one strict parent-driven level-order contract. It includes four concrete examples, a four-step queue trace, two Mermaid diagrams, an O(t)-time/O(w)-auxiliary proof, executable builder/serializer source and a deterministic plus 10,000-seed round-trip harness. The responsive reader embeds the exact canonical Markdown payload. OpenJDK 21 is present, but this runtime has no `javac`; source-file launch cannot resolve the sibling production class, so the new Java harness is source-reviewed and explicitly **not** reported as executed.
+
+Fresh literal-marker audit: Graph 0, Stack & Queue 18, Linked List 27, Trees & BST 46, HashMap & Hashing 27; **total 118**. The wider intake and placeholder backlog remain incomplete.
 
 ## Arrays Java toolkit enrichment — 2026-10-23 ET
 
