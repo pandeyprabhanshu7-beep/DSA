@@ -4,7 +4,7 @@ Last updated: 2026-12-13.
 
 ## AI project labs — December 13, 2026 ET
 
-State: **PROMOTED incrementally; Labs 1–2 complete; source labs 3–5 remain**.
+State: **PROMOTED incrementally; Labs 1–3 complete; chat-memory and tool-calling labs remain**.
 
 Canonical pair:
 
@@ -21,7 +21,11 @@ Lab 2 selects the refreshed `05-redacted-summarizer/README.md` (lines 1–160, S
 
 Lab 2 validation: `RedactedSummarizationBoundaryContracts.java` passed **70,014 checks**, including supported/unsupported formats, undeclared data, policy rejection, code-point limits, output re-redaction, documented false-positive behavior and 10,000 seeded generated-contact trials under OpenJDK 21 source-file launch. A Java 17 release image and standalone `javac` remain unavailable, so Java 17 bytecode compilation is not claimed. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered the exact 27,250-byte Markdown at SHA-256 `794699593e87b238c7fb10af61aba170c208881decd4465750c19a1a2b22a13f`; all 48 IDs were unique, all 31 fragment links and both Java links resolved, five search entries parsed, 26 fence markers were balanced, seven Mermaid sources remained, classic JavaScript syntax passed, deterministic HTML SHA-256 was `6c416bfaffa7b4745700c44975eab00926e453dc9f10e8a44cbf021837d71d40`, and `git diff --check` passed. Browser, assistive-technology, live-provider, framework/logging/APM integration and rendered-Mermaid QA were not run. The fresh live placeholder audit is 118: 18 stack/queue, 27 linked list, 46 trees/BST, 27 hashing and 0 graph.
 
-Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only `01-semantic-search/README.md`. Chat memory and tool calling remain unprocessed, so the archive, wider intake and placeholder backlog are incomplete.
+Lab 3 selects refreshed `01-semantic-search/README.md` lines 1–165 (SHA-256 `a08f4723468ae15d295bfcd6605e7e3f4364e46884c3b43978a6820f33a937bf`) and compares its index, vector-math, demo-vector, provider, API and test sources. It preserves the source's explicit lexical-demo limitation, then adds a complete embedding specification, document-revision/cache identity, numerical admission, deterministic ties, four worked examples, cold/warm/migration traces, three diagrams and a dependency-free executable boundary. Existing platform-wide retrieval/evaluation chapters remain canonical; this section owns only the compact project comparison and migration-safe identity contract.
+
+Lab 3 validation: `SemanticSearchBoundaryContracts.java` passed four named examples plus 10,000 seeded vector-pair comparisons against an independent two-pass cosine oracle under OpenJDK 21 source-file launch. A Java 17 release image and standalone `javac` remain unavailable, so Java 17 bytecode compilation is not claimed. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 39,023-byte Markdown at SHA-256 `953dc6859c9040d44bd3724ba51cc8d4b2d1fb6f4aa11476fb0ccaeb7f8229c4`; all 65 IDs were unique, all 41 fragment links and three Java links resolved, six search entries parsed, 36 fence markers were balanced, ten Mermaid sources remained, and deterministic 146,414-byte HTML SHA-256 was `5d05d59259d2f4654a019d93400013dc06b0a1a33d6fbc8088b44734111ca621`. Browser, assistive-technology, live-provider, database/ANN, framework/integration and rendered-Mermaid QA were not run. The fresh live placeholder audit is 117: 18 stack/queue, 27 linked list, 45 trees/BST, 27 hashing and 0 graph.
+
+Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only the confirmed chat-memory project; tool calling remains after it. The archive, wider intake and placeholder backlog are incomplete.
 
 ## AI platform engineering
 

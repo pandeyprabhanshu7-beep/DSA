@@ -1,6 +1,6 @@
 # AI Project Labs — Evidence and Data Boundaries
 
-> **Incremental status:** Labs 1–2 promote and deepen the confirmed `04-prompt-evaluation` and `05-redacted-summarizer` projects from `spring-boot-ai-labs.zip`. The archive contains five labs; semantic search, chat memory, and tool calling remain unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
+> **Incremental status:** Labs 1–3 promote and deepen the confirmed prompt-evaluation, redacted-summarizer, and semantic-search projects from `spring-boot-ai-labs.zip`. The archive contains five labs; chat memory and tool calling remain unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
 
 ## Contents
 
@@ -19,6 +19,12 @@
   - [End-to-end trace](#end-to-end-trace)
   - [Executable boundary contract](#executable-boundary-contract)
   - [What this contract proves—and does not](#what-this-contract-provesand-does-not)
+- [3. Semantic search: bind vectors to the behavior that produced them](#3-semantic-search-bind-vectors-to-the-behavior-that-produced-them)
+  - [Requirements and invariant](#requirements-and-invariant)
+  - [Four worked examples](#four-worked-examples-1)
+  - [Cold-cache, warm-cache, and migration trace](#cold-cache-warm-cache-and-migration-trace)
+  - [Executable semantic-search contract](#executable-semantic-search-contract)
+  - [Evidence boundary](#evidence-boundary)
 - [References and provenance](#references-and-provenance)
 
 ## 1. Prompt evaluation: turn a demo score into release evidence
@@ -347,6 +353,140 @@ The executable checks deterministic control flow for declared classes and the se
 
 For real sensitive data, use a reviewed data inventory, purpose/authority decision, data-minimization design, labelled detector corpus, approved tokenization or DLP service where appropriate, end-to-end telemetry tests, incident procedures, and legal/security/privacy review. Redaction lowers risk; it does not erase responsibility.
 
+## 3. Semantic search: bind vectors to the behavior that produced them
+
+The source lab is deliberately honest: its offline 256-bucket vectors are lexical fixtures, live mode calls an embedding model, cosine similarity is not a confidence percentage, and three in-memory documents are not a vector database. It also validates vector dimensions and finite values, caches document vectors, and uses document ID to break score ties.
+
+The production gap is **identity across time**. A vector is meaningful only with the text revision, provider/model, output dimension, preprocessing, distance function, and embedding revision that produced it. Two models can return arrays of the same length and still inhabit incompatible spaces. A cache hit based only on document ID can therefore be syntactically valid and semantically stale.
+
+### Requirements and invariant
+
+| Requirement | Concrete evidence | Reject or rebuild when |
+|---|---|---|
+| explicit vector kind | `LEXICAL_DEMO` or `MODEL_EMBEDDING` in every response/evaluation row | demo fixtures are presented as live semantic behavior |
+| complete embedding specification | provider, model, dimension, metric, preprocessing/revision | any behavior-defining field is absent or changes |
+| immutable document identity | document ID plus content revision/digest | text changes while an old vector remains addressable |
+| numerical admission | exact dimension, finite components, explicit zero-vector policy | length differs or any component is NaN/infinite |
+| one-space comparison | query and candidate vectors share the exact same specification | vectors merely have the same length |
+| deterministic ranking | score descending, stable document-ID tie break, declared threshold and `k` | ordering depends on map iteration or an implicit cutoff |
+| bounded cache ownership | key is `(document ID, document revision, embedding spec)` | lookup uses document ID alone |
+| relevance evidence | versioned queries, relevance labels and retrieval metrics by slice | positive cosine is relabelled “relevant” without judgments |
+
+> **Invariant:** every score compares two admitted vectors from one declared embedding space, and every cached document vector is reachable only through the exact document revision and embedding specification that created it.
+
+```mermaid
+flowchart LR
+  A[Query text] --> B[Embed with active spec]
+  C[Document revision] --> D{Exact cache key?}
+  D -->|miss| E[Embed and store]
+  D -->|hit| F[Admit stored vector]
+  B --> G[Cosine score]
+  E --> G
+  F --> G
+  G --> H[Score desc, ID tie-break]
+```
+
+OpenAI's current embedding documentation defines an embedding as a floating-point vector whose distance represents relatedness, supports configurable dimensions for current embedding models, and presents search as a ranking use case. That supports recording model and dimensions; it does not make a similarity value a calibrated probability. pgvector likewise distinguishes exact search from approximate indexes that trade recall for speed, so an index migration needs its own recall evidence rather than inheriting the exact-search result.
+
+### Four worked examples
+
+#### Example 1 — lexical demo success is narrow evidence
+
+Documents include `D1: Password resets require a verified account email.` Query: `password reset`; `k=1`. The source-style lexical vector overlaps on both terms, so `D1` ranks first. The valid conclusion is: **the deterministic demo pipeline and ranking rule work for this fixture**. It does not establish live-model quality, synonym handling, or production recall.
+
+#### Example 2 — no overlap exposes the mode boundary
+
+Query: `forgot credentials`. A human may relate it to password recovery, but the lexical fixture intentionally encodes no synonym knowledge. With a positive-score threshold, the demo returns no hit. Do not patch the expected result to imitate a semantic model. Record `vectorKind=LEXICAL_DEMO`, then evaluate live embeddings on a labelled pair such as `(forgot credentials, D1, relevant)` before claiming semantic retrieval.
+
+#### Example 3 — equal scores need a total order
+
+`A: reset password` and `B: reset password` receive equal vectors and equal cosine scores. Ranking by score alone leaves output dependent on input or map order. The contract sorts by score descending and then document ID ascending, producing `[A, B]` on every run. Oracle's Java 17 `Comparator` contract requires a transitive ordering; `thenComparing(Hit::id)` supplies the deterministic tie-break.
+
+#### Example 4 — same dimension does not permit model reuse
+
+Stored vector: document `D9@r7`, spec `(provider, embed-a, 3, cosine, 2026-01)`. New index: `(provider, embed-b, 3, cosine, 2026-12)`. Both arrays contain three finite numbers, but their model/revision identities differ. The new index rejects the stored vector and schedules a rebuild; it does not compare it with new query vectors.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Building
+  Building --> Ready: all vectors admitted
+  Ready --> Ready: exact-spec query
+  Ready --> Rebuild: text or spec changes
+  Rebuild --> Ready: new generation published
+  Ready --> Rejected: mixed-space vector
+```
+
+### Cold-cache, warm-cache, and migration trace
+
+For the three source documents, the first query requires one query embedding plus three document embeddings. The next query still embeds the query but reuses exactly three admitted document vectors.
+
+| Step | Input identity | Cache decision | Embedding calls this step | Safe observation |
+|---:|---|---|---:|---|
+| 1 | query `password reset`, spec `demo-v1` | query is never in document cache | 1 | query vector admitted |
+| 2 | `D1@r1`, `demo-v1` | miss | 1 | vector stored under full key |
+| 3 | `D2@r1`, `demo-v1` | miss | 1 | vector stored under full key |
+| 4 | `D3@r1`, `demo-v1` | miss | 1 | cold search used four calls total |
+| 5 | query `deployment`, spec `demo-v1` | document keys hit | 1 | warm search used one new call |
+| 6 | active spec changes to `model-v2` | all old keys incompatible | 0 until rebuild starts | no mixed-space score is emitted |
+
+```mermaid
+sequenceDiagram
+  participant API
+  participant Index
+  participant Embedder
+  API->>Index: search(query, active spec)
+  Index->>Embedder: embed query
+  loop each document
+    Index->>Index: key(id, text revision, spec)
+    alt cache miss
+      Index->>Embedder: embed document
+      Index->>Index: validate then cache
+    else exact hit
+      Index->>Index: reuse admitted vector
+    end
+  end
+  Index-->>API: deterministic ranked hits + vector kind
+```
+
+### Executable semantic-search contract
+
+[`SemanticSearchBoundaryContracts.java`](SemanticSearchBoundaryContracts.java) is a dependency-free Java 17 contract for the boundary above. It includes:
+
+- immutable `EmbeddingSpec`, document revision and stored-vector identities;
+- dimension and finite-number admission plus defensive array copies;
+- a full cache key and stale-spec seed rejection;
+- exact cosine scoring with explicit zero-vector behavior;
+- score-descending/document-ID ordering;
+- four named examples and 10,000 seeded vector-pair comparisons against an independent two-pass numerical oracle.
+
+Run it from the repository root:
+
+```bash
+java study-guides/ai/projects/SemanticSearchBoundaryContracts.java
+```
+
+The key is intentionally more specific than the source lab's in-memory `Map<documentId, vector>`:
+
+```java
+record CacheKey(String documentId,
+                String documentRevision,
+                EmbeddingSpec spec) { }
+```
+
+A durable system should publish a complete new vector generation before switching readers, retain the old generation for rollback, and keep authorization filters outside the embedding as explicit query constraints. If approximate search is introduced, compare it with the exact baseline on the same labelled query set and report recall/latency by slice.
+
+### Evidence boundary
+
+The executable proves deterministic identity, admission, caching, cosine, ordering, and selected migration rules. It does **not**:
+
+- call an embedding provider or prove that one model understands synonyms;
+- establish that cosine similarity is calibrated relevance or confidence;
+- evaluate recall, precision, nDCG, fairness, multilingual behavior, drift, latency, cost, or authorization;
+- test an approximate index, database durability, concurrent rebuild, or atomic generation cutover;
+- compile or run the archived Spring Boot application.
+
+Those claims require a versioned query/relevance dataset, live provider fixtures, exact-versus-approximate comparison, failure and concurrency tests, and a controlled migration rehearsal. This section keeps the source's compact teaching pipeline while making the identity boundary executable.
+
 ## References and provenance
 
 ### Lab 1 references verified on 12 December 2026 ET
@@ -378,3 +518,18 @@ Lab 2 source provenance:
 - Compared code members `Redactor.java` (`a8df34d5cf1e082528e57fd51f666bbad7cf281444e52335aa22a7e5a6927b2b`), `Api.java` (`ca8189b1527399527912fca014e87b8444ebb22e34278ff3ad9c777cfb642843`) and `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`), plus boundary test `RedactionBoundaryTest.java` (`2a8b19044f165b6f2a40a7132157579a56b92b6c7e2d01d7a8a57d8116d17dfc`). The project code remains in its source repository; this guide retains only the distinct teaching contract.
 - Existing AI privacy/security sections were compared. They remain canonical for platform-wide authorization, prompt-injection and provider-governance design; this section owns the runnable redacted-summarization boundary and does not create a competing guide.
 - Next bounded AI-project source section after fair-domain rotation: `01-semantic-search/README.md`. Chat memory and tool calling also remain unprocessed; the archive, wider intake and placeholder backlog are incomplete.
+
+### Lab 3 references verified on 13 December 2026 ET
+
+- OpenAI, [Vector embeddings](https://developers.openai.com/api/docs/guides/embeddings) and [Create embeddings](https://developers.openai.com/api/reference/resources/embeddings/methods/create) — embeddings as floating-point vectors, search/ranking use, model identity, output dimensions and response metadata.
+- pgvector, [official project documentation](https://github.com/pgvector/pgvector) — exact and approximate nearest-neighbor search, cosine distance, finite vector elements, and the recall/speed trade-off of HNSW and IVFFlat.
+- Oracle, [Java 17 `Double`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Double.html) — `isFinite` admission for NaN/infinity rejection.
+- Oracle, [Java 17 `Comparator`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Comparator.html) — total-order and comparator-composition requirements used for deterministic ranking.
+
+Lab 3 source provenance:
+
+- Refreshed Library archive `spring-boot-ai-labs.zip`, 342,166 bytes, SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; all 104 paths passed traversal and absolute-path screening.
+- Selected member `01-semantic-search/README.md`, lines 1–165, SHA-256 `a08f4723468ae15d295bfcd6605e7e3f4364e46884c3b43978a6820f33a937bf`.
+- Compared source members `SearchIndex.java` (`2566669023d354fcc74ff2186a4662bad68adad253419e8a5546548acaeae6ab`), `VectorMath.java` (`1672878cd5e8473e25f670f2efc7aa93383b0c4d898983ef4f02fdac745d7c89`), `DemoVectors.java` (`0df7fea0c40335b0c8c1ae7cc5c47761f80a8d827ce5891f6bdb2ced0514ebc2`), `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`) and `Api.java` (`b9e48dfe752e8189da1b80b70e565556a0500728ad6ba7252e288d41c69943b6`), plus `VectorMathTest.java` (`c473397a63a8de67a2a9dc400a42ea89a6a790613b637951b1068f75b6c2442f`) and `ApiTest.java` (`2a8bb93d627151330924269463b87f7f7f67d113998b71150adff580ebedd675`). The project code remains in its source repository; this guide retains only the distinct executable teaching boundary.
+- Existing AI foundations/platform retrieval chapters remain canonical for production-wide hybrid retrieval, authorization, ranking and evaluation. This project-lab section owns the compact source comparison and migration-safe embedding/cache identity contract; it does not duplicate those guides.
+- Next bounded AI-project source section after fair-domain rotation: the confirmed chat-memory project. Tool calling remains after it; the archive, wider intake and placeholder backlog are incomplete.

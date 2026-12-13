@@ -41,7 +41,7 @@ GUIDES = (
         ROOT / "projects" / "guide.html",
         "AI Project Labs — Evidence and Data Boundaries",
         "AI Project Labs",
-        "Try: paired trials, redaction, provider boundary",
+        "Try: paired trials, redaction, embedding identity",
     ),
 )
 
