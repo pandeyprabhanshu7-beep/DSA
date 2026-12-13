@@ -24,7 +24,7 @@ Inventory: 2026-10-08. Source metadata has been discovered; file contents have n
 | aws-master-course | AWS/cloud | NEEDS_SOURCE | `study-guides/aws/` | Repository source or earlier analysis; locate as needed |
 | cloud-comparisons | AWS/cloud | NEEDS_SOURCE | `study-guides/cloud/comparisons/` | Repository source or earlier analysis; locate as needed |
 | java-security-protocols | DevOps/backend | NEEDS_SOURCE | `study-guides/backend/java-security-protocols/` | Repository source or earlier analysis; locate as needed |
-| ai-project-docs | AI | DISCOVERED | `study-guides/ai/projects/` | spring-boot-ai-labs.zip<br>spring-boot-ai-journey.zip<br>GITHUB_PUSH_COMMANDS.md<br>README.md<br>enterprise-rag-assistant.zip |
+| ai-project-docs | AI | IN_PROGRESS | [`study-guides/ai/projects/`](ai/projects/) | spring-boot-ai-labs.zip — Lab 1 prompt-evaluation section promoted; labs 2–5 remain<br>spring-boot-ai-journey.zip<br>GITHUB_PUSH_COMMANDS.md<br>README.md<br>enterprise-rag-assistant.zip |
 | ai-employment-impact | AI | PROMOTED | [`study-guides/ai/employment-impact/`](ai/employment-impact/) | ai_jobs_elimination_deep_research_2026.md — Sections 1–10 lines 16–197 promoted; selected source analysis exhausted; wider intake remains open |
 | technical-study-workflows | Learning workflows | DISCOVERED | `study-guides/study-workflows/` | MASTER_PROMPT.md |
 
@@ -32,7 +32,7 @@ Inventory: 2026-10-08. Source metadata has been discovered; file contents have n
 
 | Filename | Last modified | Intake state |
 |---|---|---|
-| spring-boot-ai-labs.zip | 2026-10-07T16:41:39.053086Z | DISCOVERED |
+| spring-boot-ai-labs.zip | 2026-10-07T16:41:39.053086Z | IN_PROGRESS — archive SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; Lab 1 `04-prompt-evaluation/README.md` promoted; four labs remain |
 | MASTER_PROMPT.md | 2026-10-06T19:51:18.409209Z | DISCOVERED |
 | spring-boot-ai-journey.zip | 2026-10-06T19:51:18.370213Z | DISCOVERED |
 | cicd_aws_azure_teamcity_jenkins_guide.html | 2026-09-17T05:55:55.269830Z | READY — compared; byte-identical to bundled generated HTML |
@@ -90,7 +90,7 @@ Inventory: 2026-10-08. Source metadata has been discovered; file contents have n
 - Database internals, caching and Java connectivity are a distinct source, and arrays, advanced trees and frontend guides are newly enrolled topics.
 - The confirmed advanced-trees guide's Sections 1–15 are processed under [local project notes](local-project-notes/): Fenwick, lazy segment tree, trie, heap, B+ tree, B-tree, Red-Black Tree, AVL Tree, the requirement-first selection matrix, FAANG problem ladder, common-mistakes contract, interview-speaking guide and verified practice roadmap are focused modules, while Sections 1–2 improved canonical BT-1/BT-3 and BST-6/BST-7 in place. The selected Markdown and corroborating DOCX are exhausted, but the wider intake and placeholder backlog remain open.
 - Angular intake now has one canonical guide through Q74, rapid-fire items 1–39 and the Final Revision Sheet from both paired sources; that source pair is exhausted. JavaScript/HTML/CSS intake likewise covers Q1–Q72, rapid-fire items 1–32 and its Final Revision Sheet. Continue consolidating rather than duplicating canonical answers.
-- AI projects keep their code in existing repositories. Enroll technical explanations, setup, architecture and lessons here.
+- AI project labs now have one incremental canonical [Markdown/HTML guide](ai/projects/). The confirmed `spring-boot-ai-labs.zip` passed archive safety checks; Lab 1 promotes the prompt-evaluation member as an evidence-first paired-trial workflow after comparing its README and Java implementation against the existing conceptual evaluation guides. The four remaining labs, other project archives and wider intake remain open. Project source code stays in its existing repositories.
 - Missing AWS master-guide, cloud-comparison and Java/security source bytes remain NEEDS_SOURCE. Known topics are queued without pretending they were imported.
 - No personal resumes or unrelated private documents are enrolled. Source identifiers are retrieval references, not credentials.
 
@@ -100,7 +100,7 @@ See [pipeline rules](ENHANCEMENT_PIPELINE.md) and [machine-readable queue](ENRIC
 
 Angular Q1–Q74 plus rapid-fire items 1–39 are tracked at [frontend/angular](frontend/angular/). The fourth rapid-fire module was reconciled from both workbooks on 2026-10-14; the Final Revision Sheet remains unprocessed.
 
-JavaScript/HTML/CSS Q1–Q72, rapid-fire items 1–32 and the Final Revision Sheet are tracked at [frontend/javascript-html-css](frontend/javascript-html-css/). The final trigger-map/speaking-template module was reconciled from both workbooks on 2026-10-16, completing this paired-source intake. Database/caching Sections 1–44 are tracked at [databases/caching-java](databases/caching-java/); its confirmed source is exhausted through line 2402. Angular's paired source is also exhausted. AI-platform Chapters 1–21, all five System-design Blueprints plus their cross-question supplement, Spring AI/Python Sections 1–25, the selected Arrays source pair, the selected advanced-trees source pair and AI-employment Sections 1–10 are exhausted. The Graph G-1–G-56 problem spine at selected source lines 163–3030, supplements through line 3065 and Java pattern-library teaching sections through line 3486 are promoted; only source notes remain through line 3493. Re-evaluate fair-domain rotation for the next confirmed source or bounded placeholder. The wider collection and freshly verified 119-item Java-placeholder backlog remain incomplete.
+JavaScript/HTML/CSS Q1–Q72, rapid-fire items 1–32 and the Final Revision Sheet are tracked at [frontend/javascript-html-css](frontend/javascript-html-css/). The final trigger-map/speaking-template module was reconciled from both workbooks on 2026-10-16, completing this paired-source intake. Database/caching Sections 1–44 are tracked at [databases/caching-java](databases/caching-java/); its confirmed source is exhausted through line 2402. Angular's paired source is also exhausted. AI-platform Chapters 1–21, all five System-design Blueprints plus their cross-question supplement, Spring AI/Python Sections 1–25, the selected Arrays source pair, the selected advanced-trees source pair and AI-employment Sections 1–10 are exhausted. The Graph G-1–G-56 problem spine at selected source lines 163–3030, supplements through line 3065 and Java pattern-library teaching sections through line 3486 are promoted; only source notes remain through line 3493. AI project Lab 1 now promotes the prompt-evaluation member from `spring-boot-ai-labs.zip`; four labs in that archive remain. Re-evaluate fair-domain rotation for the next confirmed source or bounded placeholder, preferring the accessible unpromoted learning-workflow source before another AI pass. The wider collection and freshly verified 119-item Java-placeholder backlog remain incomplete.
 
 
 

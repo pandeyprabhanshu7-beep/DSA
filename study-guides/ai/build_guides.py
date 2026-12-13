@@ -36,6 +36,13 @@ GUIDES = (
         "AI Employment Impact",
         "Try: exposure, displacement, work hours",
     ),
+    (
+        ROOT / "projects" / "guide.md",
+        ROOT / "projects" / "guide.html",
+        "AI Project Labs — Evidence-First Evaluation",
+        "AI Project Labs",
+        "Try: paired trials, invalid runs, release gate",
+    ),
 )
 
 

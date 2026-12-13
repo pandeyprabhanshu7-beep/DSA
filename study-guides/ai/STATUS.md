@@ -1,6 +1,23 @@
 # AI Enrichment Status
 
-Last updated: 2026-11-25.
+Last updated: 2026-12-12.
+
+## AI project labs — December 12, 2026 ET
+
+State: **PROMOTED incrementally; Lab 1 complete; source labs 2–5 remain**.
+
+Canonical pair:
+
+- [Markdown](projects/guide.md)
+- [mobile-friendly searchable HTML](projects/guide.html)
+
+The confirmed Library archive `spring-boot-ai-labs.zip`, SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`, passed integrity, traversal, absolute-path and symlink checks across 104 entries. Lab 1 selects `04-prompt-evaluation/README.md` (192 lines, SHA-256 `ea63cb1ae889b337232a0e1945154d34ea9b81d13621d87e145a494f0ce9982d`) and compares its `TextChecks.java` and `Api.java` implementations. Existing AI-foundations, AI-platform and Spring AI/Python evaluation material was compared; the new guide owns the distinct runnable prompt-variant evidence workflow rather than duplicating their platform-wide evaluation sections.
+
+The bounded section preserves the source lab's explicit demo limitation, then adds eight evidence requirements, four worked failure/comparison examples, four diagrams, paired repeated-trial and missing-run traces, current OpenAI/Spring AI/NIST/Java primary references and `PromptEvaluationLabContracts.java`. The contract uses stable length-prefixed digests, Unicode-normalized token-sequence checks, explicit terminal outcomes, exact paired-matrix validation, critical-slice gates and a predeclared minimum gain.
+
+Validation: OpenJDK 21 source-file launch passed 26 named scenarios and 10,000 seeded token-boundary trials with 20,026 checks. A Java 17 release image and standalone `javac` were unavailable, so Java 17 bytecode compilation was not claimed. Two Pandoc 3.1.11.1 builds produced identical HTML. The reader recovered the exact 14,488-byte Markdown at SHA-256 `3ae8c6a15f0d1d7fd91e40105f8d5606a9e3b4085c5f38ed81759213501b820e`; all 26 IDs were unique, all 17 fragment links resolved, four search entries parsed, fourteen fence markers were balanced, four Mermaid sources remained, and `git diff --check` passed. Browser, assistive-technology, live-provider, human-calibration and rendered-Mermaid QA were not run. The fresh live Java-placeholder audit remains 119: 18 stack/queue, 27 linked list, 47 trees/BST, 27 hashing and 0 graph.
+
+Exact continuation: after the next fair-domain check, process at most one section. Prefer the accessible unpromoted `MASTER_PROMPT.md` learning-workflow source before returning to this AI domain; when AI-project rotation recurs, compare and deepen only `05-redacted-summarizer/README.md`. Semantic search, chat memory, tool calling and redacted summarization remain unprocessed, so the archive and wider intake are not complete.
 
 ## AI platform engineering
 
