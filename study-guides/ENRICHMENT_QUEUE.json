@@ -192,7 +192,10 @@
       "version_id": null,
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
-      "status": "DISCOVERED"
+      "status": "IN_PROGRESS",
+      "last_read_at": "2026-12-13T01:46:06-05:00",
+      "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
+      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1 and L-4 traversal overview is already represented by richer BT-3. L-3, Binary tree representation in Java, source lines 254-298 (section SHA-256 d4107ce4c855d311a8cb188472f6e59ddcb8da1fb6c6c192b056633ad36a6d9e), is promoted as BT-2. The next genuinely unpromoted source lesson is L-5 Recursive Preorder Traversal at lines 356-406; L-2 is the C++ representation variant and is not a separate Java-guide card."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -241,7 +244,7 @@
       "version_id": null,
       "modified_at": "2026-09-08T00:10:00.813395Z",
       "size_bytes": 68775,
-      "status": "PROMOTED",
+      "status": "IN_PROGRESS",
       "last_read_at": "2026-11-25T10:33:27-05:00",
       "sha256": "86cb65f3d6d0f327e5d22c03b5d587144eb11cc9ff27a5b523b298b09ad7f5b1",
       "selection": "Selected as the editable advanced-trees source. Sections 1-15 are promoted or merged through source end. The final Section 15 begins at display line 1398 and ends at display line 1449; wc -l reports 1448 because the final line has no trailing newline."
@@ -551,9 +554,21 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-10-08",
-      "next_action": "Read latest canonical source and status; reconcile earlier source improvements in place.",
-      "priority": 2
+      "last_processed_at": "2026-12-13T01:46:06-05:00",
+      "processed_sections": [
+        "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
+        "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness"
+      ],
+      "last_successful_commit": "86f7f89519aaf7446201effcdfec83a44c7ec59e",
+      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-3 lines 254-298 SHA-256 d4107ce4c855d311a8cb188472f6e59ddcb8da1fb6c6c192b056633ad36a6d9e. Reader rebuild recovered the exact 287,353-byte canonical Markdown payload with 54 unique explicit anchors, 118 balanced fence markers, six Mermaid sources and both Java links resolved. Git diff checks passed and the literal Java-marker audit is 118 total / 46 Trees. OpenJDK 21 is installed but javac is absent; source-file launch cannot resolve the sibling production class, so the deterministic and 10,000-seed Java harness is source-reviewed but not claimed as executed. Content commit 86f7f89519aaf7446201effcdfec83a44c7ec59e was published with an expected-head guard. Browser, assistive and rendered-Mermaid QA were unavailable.",
+      "next_action": "After fair-domain rotation, compare the first genuinely unpromoted Tree source lesson L-5 Recursive Preorder Traversal at lines 356-406 (section SHA-256 764420762890f83e3733a1d8bfaccc49abb4421e5a9ea7231bb1a29315e3fa4e) against canonical BT-4 before selecting one bounded section. Do not create a duplicate for L-4 because richer BT-3 already covers the traversal overview.",
+      "priority": 2,
+      "source_revision": {
+        "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
+        "file_id": "file_00000000865481fdafa293d649da9958",
+        "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
+        "canonical_markdown_sha256_after": "468a9c9f106579b46123b118c7b81dbc527de4136f2bb41d636a20910aaf6336"
+      }
     },
     {
       "id": "dsa-stack-queue",
@@ -1292,7 +1307,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "The selected corrected Graph v3 source is exhausted through line 3486; lines 3488-3493 are source notes. Re-evaluate fair-domain rotation and choose another confirmed unprocessed source or one bounded live-placeholder section; keep the open 119-placeholder backlog.",
+    "next_action": "BT-2 is promoted from confirmed Tree v3 L-3. Re-evaluate fair-domain rotation before another DSA pass; when Trees recurs, compare source L-5 lines 356-406 against canonical BT-4. Keep the open 118-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1596,14 +1611,15 @@
     "Graph Java pattern-library Floyd-Warshall loop: source lines 3432-3451 retained as an exact V^3 transition partition and per-phase relaxation certificate over canonical G-42; the unchecked finite-sentinel duplicate was not copied",
     "Graph Java pattern-library Online Number of Islands with DSU loop: source lines 3453-3486 retained as exact operation, direction-slot and component-count conservation over canonical G-51; the thinner duplicate was not copied",
     "AI project Lab 1 prompt evaluation: selected 04-prompt-evaluation/README.md lines 1-192 from the confirmed spring-boot-ai-labs.zip; added eight evidence requirements, four examples, four diagrams, paired repeated-trial and missing-run traces and an executable evidence-gate contract",
-    "Learning workflow: selected MASTER_PROMPT.md lines 11-21; added eight evidence gates, four examples, five diagrams, an executable Java gate contract and synchronized responsive/searchable HTML"
+    "Learning workflow: selected MASTER_PROMPT.md lines 11-21; added eight evidence gates, four examples, five diagrams, an executable Java gate contract and synchronized responsive/searchable HTML",
+    "Trees BT-2: selected confirmed Take U Forward Tree v3 L-3 lines 254-298; added a strict compact level-order contract, four examples, two diagrams, queue trace, Java builder/serializer, proof and a deterministic/seeded harness"
     ],
-    "processed_section": "Learning-workflow source MASTER_PROMPT.md lines 11-21 only; source lines 1-10, 23-29 and 31-33 remain unprocessed",
-    "validation": "The refreshed 4,169-byte Library source was SHA-256 6b6a57a042e4efd79f3cd21c9515383bbdebb22e9df51bf2c56438ab2b951b0d and selected lines 11-21 were SHA-256 0984a4c0624372ae903a62655315bbc2eeba597dd192dc1b068fcb745ca121db. WorkflowGateContracts passed ten named checks and 10,000 seeded trials with 90,010 assertions under OpenJDK 21 source-file launch; Java 17 release compilation was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 15,981-byte Markdown at SHA-256 e4a59c71f92215dc958a4113adbdd8e89f3ada7c74b2b28ea48a99f06800a4b1 with 28 unique IDs, eight search entries, eight fragments, one relative Java link, sixteen balanced fence markers and five Mermaid sources; deterministic HTML SHA-256 is ebf2619e6b874a856ca28b16742d341b3ab58b3be2ccbd4e911665b0eb040226. Content commit 46cea3438bc8e8fede8d34123f7d99d32b44c2b5. Browser, assistive, rendered-Mermaid and third-party clean-clone QA were unavailable. The live placeholder audit remains 119.",
+    "processed_section": "Confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md L-3 lines 254-298 only; L-4 is already richer canonical BT-3 and the next genuinely unpromoted lesson is L-5 lines 356-406",
+    "validation": "The refreshed 155,878-byte Library source was SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed and selected L-3 lines 254-298 were SHA-256 d4107ce4c855d311a8cb188472f6e59ddcb8da1fb6c6c192b056633ad36a6d9e. Reader rebuild recovered the exact 287,353-byte canonical Markdown payload with 54 unique explicit anchors, 118 balanced fence markers, six Mermaid sources and both relative Java links resolved. Git diff checks passed. OpenJDK 21 is installed but javac is absent; source-file launch cannot resolve the sibling production class, so the deterministic and 10,000-seed Java harness is source-reviewed but not claimed as executed. Content commit 86f7f89519aaf7446201effcdfec83a44c7ec59e was published with an expected-head guard. Browser, assistive and rendered-Mermaid QA were unavailable. The live placeholder audit is 118 total / 46 Trees.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "46cea3438bc8e8fede8d34123f7d99d32b44c2b5",
-    "last_processed_at": "2026-12-13T00:45:58-05:00",
-    "next_batch_decision": "The MASTER_PROMPT.md Workflow at lines 11-21 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. On the next fair-domain pass, refresh the confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md source and compare only its first unpromoted teaching section against current Trees/BST README, STATUS and canonical content before selecting one bounded section. The three remaining MASTER_PROMPT sections, four AI project labs, wider intake and 119-placeholder backlog remain open."
+    "last_successful_commit": "86f7f89519aaf7446201effcdfec83a44c7ec59e",
+    "last_processed_at": "2026-12-13T01:46:06-05:00",
+    "next_batch_decision": "Tree BT-2 / confirmed source L-3 lines 254-298 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation next. When Trees recurs, compare source L-5 Recursive Preorder Traversal at lines 356-406 against canonical BT-4; do not duplicate L-4 because richer BT-3 already covers it. The three remaining MASTER_PROMPT sections, four AI project labs, wider intake and 118-placeholder backlog remain open."
   }
 }
