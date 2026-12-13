@@ -961,10 +961,11 @@
         "cicd_aws_azure_teamcity_jenkins_guide.html",
         "ai_cicd_spring_python_guides_complete.zip"
       ],
-      "last_processed_at": "2026-10-08T08:33:40-04:00",
+      "last_processed_at": "2026-12-13T06:45:26-05:00",
       "processed_sections": [
         "Claim-bound release authorization — four decisions, OIDC-to-STS trace, exact-claim invariant and Java policy model",
-        "Rollback and concurrent releases — four races, compare-and-set trace, immutable release record and Java concurrency model"
+        "Rollback and concurrent releases — four races, compare-and-set trace, immutable release record and Java concurrency model",
+        "Probe-driven rollout failure diagnosis — first-failed-gate method, four incidents, two traces, bounded evidence capture and Java contract"
       ],
       "source_revision": {
         "baseline_commit": "a2990d507473430a8b46563b8f6c6c0dcd4864c8",
@@ -974,11 +975,12 @@
         "selected_inner_sha256": "10deac7075831e2c2fbd88757ead4e284c7ff0fcd4ab3e9693553502be91919e",
         "compared_library_file_id": "libfile_0bfe6eef3e148191b043eec8eb84f5e0",
         "compared_html_sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-        "canonical_sha256_after": "f1bafdaca870dc09dbba7ae92f56519f948cef5fb9f4c9d06a18d62084c7494d"
+        "canonical_sha256_after": "3f3ebb585550bee724d578d915fe5a884409098919f8f388f33b389de23a0caa",
+        "standalone_refreshed_at": "2026-12-13T06:45:26-05:00"
       },
-      "last_successful_commit": "cd6e673ceef0a5e9209c603dc4bd746175c4fde1",
-      "validation": "Standalone HTML and bundle contents were read and hashed; ZIP integrity/traversal checks passed; both Java 17 source-file programs passed explicit cases plus 20,000 seeded adversarial rounds; Pandoc rebuild was deterministic; embedded Markdown payload equality, unique IDs, internal anchors, relative assets, PNG signatures/dimensions, visual contact-sheet inspection, search-index targets, Mermaid counts, JSON and git diff checks passed; live DSA placeholder audit 174; live cloud/CI integrations and browser rendering were not executed.",
-      "next_action": "Rotate fairly to an accessible unpromoted frontend source (prefer Angular); on the next DevOps pass, deepen probe-driven rollout failure diagnosis and TeamCity/Jenkins agent isolation without creating a versioned duplicate.",
+      "last_successful_commit": "c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d",
+      "validation": "The refreshed 194,744-byte standalone Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d and was compared without copying a duplicate. Current primary Kubernetes references were verified. ProbeRolloutDiagnosisContracts passed six named cases and 20,000 seeded first-failed-gate trials under OpenJDK 21 source-file launch; standalone Java 17 bytecode compilation was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 130,096-byte Markdown at SHA-256 3f3ebb585550bee724d578d915fe5a884409098919f8f388f33b389de23a0caa with 638 unique IDs, 30 search entries, 110 balanced fences, 14 Mermaid sources, resolved local images/fragments and deterministic 560,720-byte HTML SHA-256 2c5a86b8e280e269c37b649bdc12294166aa26b6168349c82257a21d8edd6c6d. Content commit c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d used an expected-head guard. Live Kubernetes/cloud/CI integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 118.",
+      "next_action": "Re-evaluate fair-domain rotation. On the next DevOps pass, deepen TeamCity/Jenkins agent isolation without creating a versioned duplicate; probe-driven rollout diagnosis is complete for this bounded pass.",
       "priority": 13
     },
     {
@@ -1308,7 +1310,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "AI-project Lab 2 is promoted from confirmed 05-redacted-summarizer/README.md. Re-evaluate fair-domain rotation before another AI pass; when AI projects recur, compare only 01-semantic-search/README.md. Keep the open 118-placeholder backlog.",
+    "next_action": "Probe-driven rollout diagnosis is promoted at content commit c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d. Re-evaluate fair-domain rotation; on the next DevOps pass deepen TeamCity/Jenkins agent isolation. When AI projects recur, compare only 01-semantic-search/README.md. Keep the open 118-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
