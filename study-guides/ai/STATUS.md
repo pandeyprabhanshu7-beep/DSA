@@ -1,10 +1,10 @@
 # AI Enrichment Status
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-17.
 
-## AI project labs — December 13, 2026 ET
+## AI project labs — December 17, 2026 ET
 
-State: **PROMOTED incrementally; Labs 1–3 complete; chat-memory and tool-calling labs remain**.
+State: **PROMOTED incrementally; Labs 1–4 complete; tool-calling lab remains**.
 
 Canonical pair:
 
@@ -25,7 +25,11 @@ Lab 3 selects refreshed `01-semantic-search/README.md` lines 1–165 (SHA-256 `a
 
 Lab 3 validation: `SemanticSearchBoundaryContracts.java` passed four named examples plus 10,000 seeded vector-pair comparisons against an independent two-pass cosine oracle under OpenJDK 21 source-file launch. A Java 17 release image and standalone `javac` remain unavailable, so Java 17 bytecode compilation is not claimed. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 39,023-byte Markdown at SHA-256 `953dc6859c9040d44bd3724ba51cc8d4b2d1fb6f4aa11476fb0ccaeb7f8229c4`; all 65 IDs were unique, all 41 fragment links and three Java links resolved, six search entries parsed, 36 fence markers were balanced, ten Mermaid sources remained, and deterministic 146,414-byte HTML SHA-256 was `5d05d59259d2f4654a019d93400013dc06b0a1a33d6fbc8088b44734111ca621`. Browser, assistive-technology, live-provider, database/ANN, framework/integration and rendered-Mermaid QA were not run. The fresh live placeholder audit is 117: 18 stack/queue, 27 linked list, 45 trees/BST, 27 hashing and 0 graph.
 
-Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only the confirmed chat-memory project; tool calling remains after it. The archive, wider intake and placeholder backlog are incomplete.
+Lab 4 selects refreshed `02-chat-memory/README.md` lines 1–159 (SHA-256 `959f8e7ede9b4c2c27730c0e6a0c8fea372d1fb1f9934e9d963bba5651828e22`) and compares its store, API, provider adapter and boundary tests. It preserves the source's complete-pair trimming and failure non-mutation, then adds server-derived scope, semantic idempotency, reserve/call/commit transitions, explicit same-conversation overlap, four worked examples, three diagrams, a trace and a dependency-free executable boundary. AI Platform Chapter 17 remains canonical for durable history, token budgets, summary lineage and deletion.
+
+Lab 4 validation: `ChatMemoryBoundaryContracts.java` passed four named examples plus 10,000 seeded transition traces and 265,271 checks under Java 21 source-file launch. Standalone `javac` was unavailable, so Java 17 bytecode compilation is not claimed. The archived Spring application, live provider, persistence, multi-instance concurrency, browser, assistive-technology and rendered-Mermaid QA were also unavailable. Deterministic reader and link validation results are recorded in the machine-readable queue after publication. The live literal-marker audit is 116 total / 44 Trees; this section added none.
+
+Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only `03-tool-calling/README.md` lines 1–162 (SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`). That final lab, wider intake, and the placeholder backlog are incomplete.
 
 ## AI platform engineering
 

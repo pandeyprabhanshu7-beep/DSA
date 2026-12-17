@@ -1,6 +1,6 @@
 # AI Project Labs — Evidence and Data Boundaries
 
-> **Incremental status:** Labs 1–3 promote and deepen the confirmed prompt-evaluation, redacted-summarizer, and semantic-search projects from `spring-boot-ai-labs.zip`. The archive contains five labs; chat memory and tool calling remain unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
+> **Incremental status:** Labs 1–4 promote and deepen the confirmed prompt-evaluation, redacted-summarizer, semantic-search, and chat-memory projects from `spring-boot-ai-labs.zip`. The archive contains five labs; tool calling remains unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
 
 ## Contents
 
@@ -25,6 +25,12 @@
   - [Cold-cache, warm-cache, and migration trace](#cold-cache-warm-cache-and-migration-trace)
   - [Executable semantic-search contract](#executable-semantic-search-contract)
   - [Evidence boundary](#evidence-boundary)
+- [4. Bounded chat memory: commit complete scoped turns](#4-bounded-chat-memory-commit-complete-scoped-turns)
+  - [Requirements and project boundary](#requirements-and-project-boundary)
+  - [Four worked examples](#four-worked-examples-2)
+  - [Reserve, call, and commit trace](#reserve-call-and-commit-trace)
+  - [Executable chat-memory contract](#executable-chat-memory-contract)
+  - [Evidence and migration boundary](#evidence-and-migration-boundary)
 - [References and provenance](#references-and-provenance)
 
 ## 1. Prompt evaluation: turn a demo score into release evidence
@@ -487,6 +493,159 @@ The executable proves deterministic identity, admission, caching, cosine, orderi
 
 Those claims require a versioned query/relevance dataset, live provider fixtures, exact-versus-approximate comparison, failure and concurrency tests, and a controlled migration rehearsal. This section keeps the source's compact teaching pipeline while making the identity boundary executable.
 
+## 4. Bounded chat memory: commit complete scoped turns
+
+The source lab makes three sound teaching choices: application memory is Java resending prior messages, trimming removes complete user/assistant pairs, and a failed provider call does not append a partial turn. It also names its deliberate limits. The in-memory store has no persistence or TTL, the supplied session ID is not authorization, and one `synchronized` method holds a global monitor while the responder runs—so even unrelated conversations are serialized.
+
+This section keeps the compact learning model but moves the provider call outside the state lock. It does not reproduce the durable history, token-budget selection, summary lineage, or deletion design already owned by [AI Platform Engineering Chapter 17](../platform/guide.md#17-conversation-state-and-durable-history-keep-storage-order-context-and-deletion-separate). Its narrower job is executable: prove that a small adapter forms complete, scoped turns under failure, replay, trimming, and concurrent requests.
+
+### Requirements and project boundary
+
+| Requirement | Minimal contract | Reject or stop when |
+|---|---|---|
+| server-derived scope | key state by `(verified tenant, authenticated owner, conversation)` | a client-supplied tenant or session slug is treated as authorization proof |
+| bounded complete turns | retain at most `K` whole user/assistant pairs | trimming could leave an orphan user or assistant message |
+| short reservation | reserve an operation and capture a version while holding the state lock briefly | the provider call or network wait occurs inside that lock |
+| explicit overlap policy | allow one in-flight operation per conversation; unrelated keys may progress independently | two requests could silently fork from the same committed version |
+| success-only commit | append the user and assistant together after a successful provider response | a timeout, rejection, cancellation, or blank answer mutates committed history |
+| semantic idempotency | bind an operation ID to its first request body and replay its completed answer | the same ID arrives with different text |
+| explicit request state | send the selected prior turns and current user text to the model | application memory is mistaken for model-weight training or hidden provider memory |
+| honest durability boundary | label this store volatile and bounded | it is presented as an audit log, cross-instance history, crash recovery, or deletion proof |
+
+The candidate model context is not necessarily the durable record. Here it is the last `K - 1` committed turns plus the new user message, leaving room for the pending answer to produce a `K`-turn window. Production context selection also needs token accounting, system/developer instructions, safety rules, tool results, and model-specific limits; those belong to the platform chapter rather than this lab.
+
+```mermaid
+flowchart TD
+  A[Authenticated request] --> B[Derive scoped key]
+  B --> C[Reserve operation]
+  C --> D[Call provider outside lock]
+  D -->|success| E[Commit complete pair]
+  D -->|failure| F[Abort reservation]
+  E --> G[Bounded history]
+  F --> G
+```
+
+### Four worked examples
+
+#### Example 1 — memory is explicit prior messages
+
+Maya's first request is `My name is Maya`. With no committed history, the candidate context is only `[user: My name is Maya]`. After the answer `Hello Maya` commits, her second request `What name did I tell you?` receives exactly:
+
+1. `user: My name is Maya`
+2. `assistant: Hello Maya`
+3. `user: What name did I tell you?`
+
+Nothing was added to model weights. The adapter selected and resent one complete prior turn. If that earlier turn is later evicted, not loaded, or outside the authenticated scope, the model must not be expected to remember it.
+
+#### Example 2 — a public conversation slug is not an owner
+
+Alice and Bob both send `conversation=demo` in tenant `acme`. Authentication establishes subjects `alice` and `bob`; verified membership establishes tenant `acme`. The server derives keys `(acme, alice, demo)` and `(acme, bob, demo)`, so their histories cannot collide. Alice selecting `tenant=other` without verified membership is rejected before state lookup.
+
+```mermaid
+flowchart LR
+  A[Alice + demo] --> KA[acme / alice / demo]
+  B[Bob + demo] --> KB[acme / bob / demo]
+  KA --> HA[Alice history]
+  KB --> HB[Bob history]
+```
+
+The client may choose a conversation selector; it may not choose the authoritative owner. This is the same multi-tenant distinction OWASP draws between a selector used to locate data and server-side authorization used to permit access.
+
+#### Example 3 — failure does not become memory
+
+Suppose one pair is already committed. Operation `op-2` reserves user text `retry safely`, but the provider times out. Abort clears only the reservation; history and version remain unchanged. A retry with the same operation ID and same body may reserve again and, after success, commit one pair. A later exact replay returns the recorded answer without appending another pair. Reusing `op-2` with `different body` is rejected rather than silently returning an answer for a different semantic request.
+
+| Event | Version | Committed pairs | Pending | Outcome |
+|---|---:|---:|---|---|
+| existing successful turn | 1 | 1 | none | stable history |
+| reserve `op-2` | 1 | 1 | `op-2` | provider may run |
+| provider timeout, abort | 1 | 1 | none | no memory mutation |
+| retry and complete `op-2` | 2 | 2 | none | one complete pair added |
+| exact replay `op-2` | 2 | 2 | none | prior answer, no duplicate |
+| `op-2` + different body | 2 | 2 | none | reject key misuse |
+
+#### Example 4 — concurrency is scoped and trimming is pairwise
+
+Conversation A reserves `a-1`; conversation B can still reserve and complete `b-1` because no provider call owns a global store lock. A second distinct operation for A is rejected as busy until `a-1` completes or aborts. With `K = 3`, completing A's turns `a1` through `a4` leaves `(a2,A2)`, `(a3,A3)`, `(a4,A4)`: six messages, never an unmatched half-turn.
+
+```mermaid
+sequenceDiagram
+  participant A as Conversation A
+  participant S as Store
+  participant B as Conversation B
+  A->>S: reserve a-1
+  S-->>A: version 0 + context
+  B->>S: reserve b-1
+  S-->>B: version 0 + context
+  B->>S: commit b-1 / B1
+  A->>S: commit a-1 / A1
+```
+
+The in-memory implementation uses short synchronized state transitions for clarity. A per-key lock or concurrent map can reduce contention in one process, but neither establishes distributed correctness. Multiple instances need a shared store with compare-and-set/version fencing or another explicit ownership protocol.
+
+### Reserve, call, and commit trace
+
+The essential boundary is visible in the call order. `begin` copies immutable candidate context and returns; only then does the network call occur. `complete` rechecks reservation ownership and expected version before publishing a complete pair. Every terminal failure path calls `fail`.
+
+```java
+Start start = store.begin(key, operationId, userText);
+if (start.replayed()) return start.replayAnswer();
+
+Reservation reservation = start.reservation();
+try {
+    String answer = provider.respond(reservation.candidateContext()); // no state lock held
+    return store.complete(reservation, answer);                       // short commit
+} catch (RuntimeException failure) {
+    store.fail(reservation);                                         // no partial turn
+    throw failure;
+}
+```
+
+Cancellation and process death require more than `catch`: a durable implementation needs a reservation lease or reconciliation job so an abandoned in-flight marker cannot block the conversation forever. The teaching store intentionally does not claim that capability.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Reserved: begin
+  Reserved --> Committed: complete pair
+  Reserved --> Idle: fail
+  Committed --> Committed: exact replay
+  Committed --> Reserved: next operation
+```
+
+For a bounded window of `K` turns, `begin` and `complete` each copy at most `K` turns: time and transient space are `O(K)`. Lookup is average `O(1)` in the teaching map. Stored memory is `O(S × (K + R))` for `S` sessions and a bounded replay ledger `R`; these are implementation bounds, not token-budget or durable-retention guarantees.
+
+### Executable chat-memory contract
+
+[`ChatMemoryBoundaryContracts.java`](ChatMemoryBoundaryContracts.java) is a dependency-free Java 17 contract containing:
+
+- server-derived tenant/owner/conversation scope and membership denial;
+- immutable messages, turns, histories, and candidate contexts;
+- whole-pair trimming with a configurable session/turn bound;
+- reserve/complete/fail transitions with version and reservation checks;
+- one in-flight turn per conversation while distinct conversations progress;
+- operation replay bound to the original request body;
+- four named examples and 10,000 seeded failure, pair-trimming, replay, and independent-oracle traces.
+
+Run it from the repository root in a Java 17+ environment:
+
+```bash
+java study-guides/ai/projects/ChatMemoryBoundaryContracts.java
+```
+
+The source lab's tests establish basic session isolation, bounded pairs, failure non-mutation, and capacity reuse after deletion. This contract adds the scoped identity, replay-body binding, short critical section, explicit same-conversation overlap, and seeded transition oracle that its compact demo deliberately omits.
+
+### Evidence and migration boundary
+
+This contract can demonstrate deterministic state transitions; it cannot compile or exercise the archived Spring application in an environment without its Gradle/runtime dependencies, and it does **not** prove:
+
+- live OpenAI request behavior, model quality, provider retention, or token-limit handling;
+- database durability, TTL expiry, crash recovery, multi-instance concurrency, or lease reconciliation;
+- real authentication, membership lookup, authorization-policy correctness, rate limiting, or deletion propagation;
+- Spring AI framework integration, browser accessibility, or rendered Mermaid appearance.
+
+The source uses explicit `messages` with Chat Completions, which remains useful for showing exactly what history is resent. OpenAI's current documentation recommends Responses for new projects and offers provider-managed conversation state as a separate design option; migrating must not erase the application's scope, authorization, deletion, and evidence duties. Current Spring AI documentation similarly distinguishes memory from full history and now directs new work from the deprecated `ChatMemory` abstraction toward Session Memory. Treat either migration as a behavior change with its own tests, not as a reason to duplicate the platform-wide conversation-state chapter here.
+
 ## References and provenance
 
 ### Lab 1 references verified on 12 December 2026 ET
@@ -533,3 +692,18 @@ Lab 3 source provenance:
 - Compared source members `SearchIndex.java` (`2566669023d354fcc74ff2186a4662bad68adad253419e8a5546548acaeae6ab`), `VectorMath.java` (`1672878cd5e8473e25f670f2efc7aa93383b0c4d898983ef4f02fdac745d7c89`), `DemoVectors.java` (`0df7fea0c40335b0c8c1ae7cc5c47761f80a8d827ce5891f6bdb2ced0514ebc2`), `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`) and `Api.java` (`b9e48dfe752e8189da1b80b70e565556a0500728ad6ba7252e288d41c69943b6`), plus `VectorMathTest.java` (`c473397a63a8de67a2a9dc400a42ea89a6a790613b637951b1068f75b6c2442f`) and `ApiTest.java` (`2a8bb93d627151330924269463b87f7f7f67d113998b71150adff580ebedd675`). The project code remains in its source repository; this guide retains only the distinct executable teaching boundary.
 - Existing AI foundations/platform retrieval chapters remain canonical for production-wide hybrid retrieval, authorization, ranking and evaluation. This project-lab section owns the compact source comparison and migration-safe embedding/cache identity contract; it does not duplicate those guides.
 - Next bounded AI-project source section after fair-domain rotation: the confirmed chat-memory project. Tool calling remains after it; the archive, wider intake and placeholder backlog are incomplete.
+
+### Lab 4 references verified on 17 December 2026 ET
+
+- OpenAI, [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state) and [Chat Completions](https://developers.openai.com/api/reference/resources/chat/completions/methods/create) — manual message-history state, provider-managed alternatives, and the current recommendation to use Responses for new projects.
+- Spring AI, [Chat Memory](https://docs.spring.io/spring-ai/reference/api/chat-memory.html) — memory versus full history, explicit conversation IDs, whole-message-window eviction, server-derived per-user identity, and the current deprecation notice in favor of Session Memory.
+- Oracle, [Java 21 concurrent collections](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html) — concurrent collection and synchronization building blocks; using them does not by itself provide compound or distributed transaction correctness.
+- OWASP, [Multi-Tenant Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html) — tenant context must come from verified authentication/authorization context rather than trusted client selectors.
+
+Lab 4 source provenance:
+
+- Refreshed Library archive `spring-boot-ai-labs.zip`, 342,166 bytes, SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; all 104 paths passed traversal and absolute-path screening.
+- Selected member `02-chat-memory/README.md`, lines 1–159, SHA-256 `959f8e7ede9b4c2c27730c0e6a0c8fea372d1fb1f9934e9d963bba5651828e22`.
+- Compared source members `SessionStore.java` (`24bed5361555e0cf84194d49e0e8e123f51da91183104d7d048bbcced39342d5`), `Api.java` (`6ee96e50c665c09d68e46f1c4e2f4851bd72e5708ca58c1d36ef5f600085c322`) and `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`), plus `SessionStoreTest.java` (`943c192bc865871a9ef36992a9fa795733719f37db2dea5f990f6180f11ccdb4`) and `ApiTest.java` (`d0208bb07eebf983f1d58892f3b222c446cc177f93edf65996d5b07b386d4bf5`). Project source remains in its source repository; this guide retains only a distinct documentation contract.
+- Existing AI Platform Chapter 17 was compared and remains canonical for durable history, token-budget context selection, summary lineage, optimistic finalization, deletion, and derived-store cleanup. This section owns only the compact lab's executable scoped-turn boundary and does not copy the older or broader design.
+- Next bounded AI-project source section after fair-domain rotation: `03-tool-calling/README.md`, lines 1–162, SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`. That final lab, wider intake, and the live placeholder backlog remain incomplete.
