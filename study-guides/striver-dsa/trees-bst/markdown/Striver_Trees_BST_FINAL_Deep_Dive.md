@@ -686,89 +686,126 @@ The strict returned-list/immutability contract, four examples, diagrams, accumul
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Recursive Inorder Traversal. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite binary tree, return a **new list** containing every node value exactly once in **left subtree → root → right subtree** order. A null root returns an empty list. Preserve duplicate values and do not mutate child references. Inorder is sorted only when the input also satisfies the BST ordering invariant; this traversal contract applies to every binary tree.
 
-### Three requirement-clarifying examples
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | empty tree | `[]` | null produces no visit |
+| 2 | singleton `7` | `[7]` | left and right null calls emit nothing |
+| 3 | `1→(2,3)`, `2→(4,5)` | `[4,2,5,1,3]` | the result is not sorted because this tree is not a BST |
+| 4 | `1→(null,2)`, `2→(3,null)` | `[1,3,2]` | a right child may have a left subtree that must finish first |
+
+```mermaid
+flowchart TD
+    A["1 — emit fourth"] --> B["2 — emit second"]
+    A --> C["3 — emit fifth"]
+    B --> D["4 — emit first"]
+    B --> E["5 — emit third"]
+```
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Primary pattern:** Recursion contract with an in-between action
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** A node becomes eligible only after its entire left subtree has finished and before its right subtree starts.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The structural recursion is already the direct optimal walk. A wasteful version returns a new list from every frame and concatenates `left + root + right`; on a height-`n` chain, repeatedly copying growing subtree lists can take `O(n²)` time and `O(n²)` total element-copy work. Printing values instead of returning them also changes the requested API.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Allocate one result list and pass it through all frames. For `collect(node, out)`, the contract is: append exactly the inorder sequence of `node`'s subtree to the existing prefix of `out`, without changing that prefix or the tree.
+
+**Frame invariant:** after the left call returns, the output is the original prefix followed by the complete left-subtree inorder. Appending `node.value` then places the root at its only legal moment. After the right call, the newly appended suffix is the complete inorder of this subtree. Null returns without changing the list.
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For Example 3:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Active event | Output after event | Why the value is now legal |
+|---:|---|---|---|
+| 1 | descend `1 → 2 → 4`; `4.left` is null; append `4` | `[4]` | node `4` has no unfinished left subtree |
+| 2 | return to `2`; append `2` | `[4,2]` | the complete left subtree of `2` is done |
+| 3 | visit `5`; return to `1` | `[4,2,5]` | both children of `2` are now represented |
+| 4 | append `1` | `[4,2,5,1]` | the entire left subtree of `1` is done |
+| 5 | visit `3`; unwind all frames | `[4,2,5,1,3]` | `3` has no left child; no work remains |
 
-### Java implementation / template
+```mermaid
+sequenceDiagram
+    participant F as collect frame
+    participant O as output
+    F->>F: collect(left)
+    F->>O: append current value
+    F->>F: collect(right)
+    F-->>F: return to parent
+```
+
+### Java 17 implementation
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<Integer> inorder(Node root) {
+    List<Integer> result = new ArrayList<>();
+    collect(root, result);
+    return result;
+}
+
+private static void collect(Node node, List<Integer> result) {
+    if (node == null) return;
+    collect(node.left, result);   // complete left subtree
+    result.add(node.value);       // root: the in-between moment
+    collect(node.right, result);  // then complete right subtree
+}
 ```
+
+Runnable implementation, four examples, mutation checks, and an independent iterative-stack oracle over 10,000 seeded trees: [`RecursiveInorderTraversal.java`](../java/RecursiveInorderTraversal.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`result.add(node.value)` must stay **between** the two recursive calls. Moving it before both calls produces preorder; moving it after both produces postorder. Moving it into either child call loses or duplicates the current node.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+Use induction on subtree size. An empty subtree appends nothing, exactly its inorder. For a non-null node, assume each child call appends that child's correct inorder. The method appends the complete left sequence, then the root once, then the complete right sequence. These disjoint parts contain every subtree node exactly once in left-root-right order, so the contract holds for every finite binary tree.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Null and singleton trees need no wrapper special case beyond the null base case.
+- Equal values are separate node visits; the result is a list, not a set.
+- No arithmetic occurs, so extreme `int` values do not overflow.
+- A height-`n` chain uses `n` recursive frames and may throw `StackOverflowError`; use an explicit stack when depth is adversarial.
+- A cycle or shared child violates the tree precondition; the former does not terminate and the latter is visited once per incoming reference.
+- Inorder does **not** validate a BST. A sorted inorder is evidence only after duplicate rules and the structural BST invariant are specified.
+- A callback or iterator can stream visits when materializing the result is unnecessary.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Each of `n` nodes creates one frame, one append and two child calls: **O(n) time**. The returned list stores `n` values: **O(n) output space**. The recursion stack contains at most one root-to-leaf path: **O(h) auxiliary space**, from `O(log n)` for a shallow balanced tree to `O(n)` for a chain. `ArrayList.add` is amortized O(1); one shared accumulator avoids repeated concatenation.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+Memoization is unnecessary for a proper tree because child subtrees are disjoint and each node is reached once. If the input is a DAG and shared nodes should be deduplicated, that is a different contract requiring identity-based `visited` state.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** INORDER = ROOT IN BETWEEN LEFT AND RIGHT.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Implement the same order iteratively with one explicit stack.
+2. Stop at the kth visit in a BST without constructing the full list.
+3. Explain Morris inorder's O(1) auxiliary space and its temporary pointer-threading trade-off.
+4. Validate a BST using a previous-value invariant, including an explicit duplicate policy.
+5. Reconstruct a tree only when paired traversal/value assumptions make the result unique.
+
+### Sources and teaching boundary
+
+- The bounded source is **Take U Forward Tree Verified Problem Guide v3**, L-6, “Recursive Inorder Traversal,” lines 407–457, source SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`, section SHA-256 `24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd`. It supplies the left-root-right contract, two sample orders, BST-only sortedness boundary and O(n)/O(h) bounds.
+- NIST DADS defines [inorder traversal](https://xlinux.nist.gov/dads/HTML/inorderTraversal.html) as recursively traversing the left subtree, visiting the root, then recursively traversing the right subtree.
+- Java SE 21 documents [`ArrayList`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html) append as amortized constant time and [`StackOverflowError`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html) for excessively deep recursion.
+- LeetCode's official [Binary Tree Inorder Traversal](https://leetcode.com/problems/binary-tree-inorder-traversal/) statement provides the standard returned-list contract and iterative follow-up.
+
+The explicit immutability/duplicate contract, four examples, diagrams, accumulator invariant, proof, independent oracle and seeded tests are repository-authored teaching additions. Generic graph queue language from the source was not copied into this focused tree card.
 
 [↑ Back to Index](#navigation-and-index)
 
