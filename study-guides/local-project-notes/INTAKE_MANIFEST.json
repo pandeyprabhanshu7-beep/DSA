@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "8511a47b95be75b672aa0e0ee64e9f5f72fec426",
+  "last_successful_commit": "f50a33c5f27f97e56913c16c3940d3514eff4bbb",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -872,8 +872,8 @@
     }
   ],
   "next_batch": {
-    "source": "Fair-domain continuation after confirmed spring-boot-ai-labs.zip semantic-search promotion",
-    "section": "Re-evaluate fair-domain rotation; on the next AI-project pass compare only 02-chat-memory/README.md lines 1-159, then retain tool calling",
+    "source": "Fair-domain continuation after confirmed TeamCity/Jenkins agent-isolation promotion",
+    "section": "Re-evaluate fair-domain rotation; compare only the next confirmed unprocessed source or bounded live-placeholder section before selection",
     "status": "QUEUED",
     "estimated_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section. No weekly/hourly quota telemetry was exposed.",
@@ -1029,18 +1029,20 @@
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed"
   },
   "cicd_cloud_kubernetes_intake_checkpoint": {
-    "last_processed_at": "2026-12-13T06:45:26-05:00",
-    "baseline_commit": "3bd9738e36f7f8c3784f20bfedc1434cb0d05481",
+    "last_processed_at": "2026-12-17T14:37:52-05:00",
+    "baseline_commit": "a9464b01cba7c2c390c1b43f0f68f1b5aca01370",
     "compared_library_file_id": "libfile_0bfe6eef3e148191b043eec8eb84f5e0",
     "compared_file_id": "file_00000000d9ec81f5a5fd8e435e94385a",
     "compared_bytes": 194744,
     "compared_sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-    "canonical_markdown_sha256": "3f3ebb585550bee724d578d915fe5a884409098919f8f388f33b389de23a0caa",
-    "processed": "Canonical Section 7.4 probe-driven rollout diagnosis only: first-failed-gate requirements, four incidents, evidence trace, two diagrams and executable diagnostic contract",
+    "selected_section": "Direct standalone HTML lines 1001-1107 (TeamCity/Jenkins chapters 24-25)",
+    "selected_section_sha256": "dc29a838484d9b0a27fedd51471172fd66c663559cfa49ad6d3be4d6a8e8a050",
+    "canonical_markdown_sha256": "662cb032beffb7d6b3f166128a988866ccef9e6ed8d8b5917ff5b1c64b0614ec",
+    "processed": "Canonical Section 25.5 TeamCity/Jenkins agent isolation: eight admission/lifecycle gates, four decisions, first-failed-gate trace, two diagrams and executable contract",
     "status": "PROMOTED",
-    "validation": "The confirmed standalone Library HTML was refreshed unchanged and compared without copying a duplicate. Current primary Kubernetes references were verified. ProbeRolloutDiagnosisContracts passed six named cases and 20,000 seeded trials under OpenJDK 21 source-file launch; standalone Java 17 bytecode compilation was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 130,096-byte Markdown at SHA-256 3f3ebb585550bee724d578d915fe5a884409098919f8f388f33b389de23a0caa with 638 unique IDs, 30 search entries, 110 fences, 14 Mermaid sources and deterministic HTML SHA-256 2c5a86b8e280e269c37b649bdc12294166aa26b6168349c82257a21d8edd6c6d. Content commit c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d used an expected-head guard. Live Kubernetes/cloud/CI integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 118.",
-    "content_commit": "c9c2148e6ecb25ced73e79b1e5c2ed75b68ab89d",
-    "next_section": "Re-evaluate fair-domain rotation; on the next DevOps pass deepen TeamCity/Jenkins agent isolation without creating a versioned duplicate",
+    "validation": "The confirmed standalone Library HTML was refreshed unchanged and direct lines 1001-1107 were compared without copying a duplicate. Current primary TeamCity and Jenkins references were verified. AgentIsolationAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate trials; ProbeRolloutDiagnosisContracts still passed six named and 20,000 seeded cases under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 136,967-byte Markdown at SHA-256 662cb032beffb7d6b3f166128a988866ccef9e6ed8d8b5917ff5b1c64b0614ec with 641 unique IDs, 30 search entries, 114 fences, 16 Mermaid sources, 11 resolved local assets, 495 fragments and deterministic HTML SHA-256 6df1fea3a6ccf1ceb5cd6e5cfc661908584389996a4770e7228da67d7531c0d3. Content commit f50a33c5f27f97e56913c16c3940d3514eff4bbb used an expected-head guard and matching Git blob identities. Live cloud/Kubernetes/TeamCity/Jenkins integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 117.",
+    "content_commit": "f50a33c5f27f97e56913c16c3940d3514eff4bbb",
+    "next_section": "Re-evaluate fair-domain rotation; on the next DevOps pass compare a fresh confirmed gap before selecting one bounded section, without inventing a continuation or duplicate guide",
     "estimated_next_tokens": 5000,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   },
