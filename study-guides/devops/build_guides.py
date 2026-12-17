@@ -110,7 +110,7 @@ blockquote{{margin:1rem 0;padding:.35rem 1rem;border-left:4px solid var(--accent
 <aside>
   <div class="brand">CI/CD, Kubernetes and Cloud Delivery</div>
   <label for="guide-search">Search this guide</label>
-  <input id="guide-search" type="search" placeholder="Try: OIDC, image digest, TeamCity, rollback" autocomplete="off">
+  <input id="guide-search" type="search" placeholder="Try: OIDC, agent isolation, image digest, rollback" autocomplete="off">
   <div id="search-status">Type to search headings and section text.</div>
   <ul id="results"></ul>
   <a class="toplink" href="#{index[0]['id']}">Back to top</a>

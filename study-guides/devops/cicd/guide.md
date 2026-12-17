@@ -1234,6 +1234,72 @@ The Pipeline AWS Steps plugin provides operations such as `withAWS` and role ass
 
 For generic secret binding, `withCredentials` scopes environment access but is not a sandbox against malicious build code. Prefer shell expansion inside single-quoted Groovy script strings so Groovy does not interpolate secrets into step arguments. Avoid `set -x`; masking is best-effort and cannot prevent deliberate exfiltration. See [Jenkins credentials binding](https://www.jenkins.io/doc/pipeline/steps/credentials-binding/) and [credential security](https://www.jenkins.io/doc/book/security/credentials/).
 
+### 25.5 Agent isolation is an admission and lifecycle contract
+
+An agent label or pool answers **where may the scheduler place this job?** It does not prove that the revision is trusted, the machine is clean or another process cannot read the credentials. Treat scheduling as one input to an admission decision and make the entire decision before checkout or secret injection.
+
+| Gate | Evidence to require | Reject or quarantine when |
+|---|---|---|
+| Revision trust | Protected ref/review policy admits the exact revision and pipeline definition | A pull request can change the privileged pipeline or select its own release agent |
+| Exact trust zone | Job class equals the agent pool/node class | An untrusted job can land on a privileged host, even if it does not request a secret |
+| Fresh lifecycle | New single-use agent, or independently attested clean image/state | A previous build could have changed tools, hooks, caches, services or home-directory state |
+| Scoped authority | Short-lived credentials are issued only after the earlier gates | Static or ambient credentials exist before admission, or outlive the job |
+| Job-private paths | Workspace, temporary files and AWS/Azure/Docker configuration are job-specific | Another executor or later build can read the same OS paths |
+| Exclusive capability | One security principal owns the privileged agent and socket for the lease | Concurrent jobs share an OS account, Docker socket, credential directory or deployment client state |
+| Immutable handoff | Deploy consumes an approved digest/provenance record, not branch scripts | A privileged deploy checks out and executes mutable untrusted code |
+| Terminal cleanup | Credentials are revoked and the agent is destroyed or quarantined with evidence | Cleanup is incomplete, times out or cannot prove all persistent state is gone |
+
+TeamCity recommends disposable, network-protected agents, clean production checkouts and separate pools for projects with different trust boundaries. It also warns that builds on one agent are not isolated. Jenkins similarly recommends zero executors on the built-in node and separate agents, while its credentials-binding documentation warns that another executor using the same account may read environment secrets. These are lifecycle and process boundaries, not merely naming conventions. See [TeamCity security notes](https://www.jetbrains.com/help/teamcity/security-notes.html), [TeamCity agent pools](https://www.jetbrains.com/help/teamcity/configuring-agent-pools.html), [Jenkins controller isolation](https://www.jenkins.io/doc/book/security/controller-isolation/) and [Jenkins agents](https://www.jenkins.io/doc/book/using/using-agents/).
+
+#### Four admission examples
+
+1. **Untrusted pull request asks for `trusted-release`.** The requested label matches a privileged node, but the revision and pipeline definition are not admitted. Reject before checkout; a label chosen by job code cannot grant trust.
+2. **Protected release uses a new one-shot agent.** The exact revision is approved, the agent is in the matching privileged zone, its workspace/configuration paths are private, no other executor shares its identity or socket, and credentials are minted only after admission. Allow the lease, then destroy the agent after revocation.
+3. **Correct label, dirty prior state.** A trusted job finds cached cloud sessions, a modified tool or an unexplained daemon from an earlier build. Quarantine the agent. A clean source checkout deletes the checkout directory; it does not establish that the operating-system account, home directory or services are clean.
+4. **Two privileged jobs share an OS account.** Both revisions are trusted, but they overlap on the same Docker socket and credential/configuration paths. Reject or serialize at the resource boundary. Jenkins `disableConcurrentBuilds()` serializes one job definition; it does not prove organization-wide exclusivity.
+
+```mermaid
+flowchart TD
+    J[Exact revision and pipeline] --> T{Trusted for requested action?}
+    T -- no --> R[Reject before checkout]
+    T -- yes --> Z{Exact agent trust zone?}
+    Z -- no --> R
+    Z -- yes --> F{Fresh and exclusive lease?}
+    F -- no --> Q[Quarantine or replace agent]
+    F -- yes --> C[Mint short-lived credentials]
+    C --> X[Run, revoke and destroy]
+```
+
+#### First-failed-gate trace
+
+Evaluate the gates in a fixed order so the decision has one actionable cause. Do not "repair" a later gate while an earlier trust boundary is still false.
+
+| Step | Protected release on fresh one-shot agent | Pull request requesting privileged label | Dirty privileged agent |
+|---:|---|---|---|
+| 1. exact zone | Pass: privileged job and agent match | Fail: review job requested privileged zone | Pass |
+| 2. trusted revision/pipeline | Pass | Not evaluated | Pass |
+| 3. fresh lifecycle | Pass: newly provisioned | Not evaluated | Fail: prior state not attested |
+| 4. private paths and exclusive capability | Pass | Not evaluated | Not evaluated |
+| 5. credential timing | Mint after admission | Never mint | Never mint |
+| Result | `ALLOW` | `REJECT` | `QUARANTINE` |
+
+```mermaid
+stateDiagram-v2
+    [*] --> Fresh: provision and attest
+    Fresh --> Leased: admit exact job
+    Leased --> Dirty: job starts
+    Dirty --> Destroyed: revoke and terminate
+    Dirty --> Quarantined: cleanup uncertain
+    Quarantined --> Destroyed: preserve evidence, replace
+    Destroyed --> [*]
+```
+
+The companion [`AgentIsolationAdmissionContracts.java`](AgentIsolationAdmissionContracts.java) makes the ordering executable. It requires an exact trust-zone match, a fresh agent, a protected revision for privileged work, private paths, exclusive identity/capability ownership, delayed credential issuance and an immutable deploy input. Four named examples and 20,000 seeded cases compare the implementation with an independent first-failed-gate oracle.
+
+**Proof sketch.** Credentials cannot reach a rejected job because issuance occurs only after every admission predicate. Exact zone equality prevents a low-trust job from using a high-capability host. Freshness plus exclusive ownership removes the specified cross-job read/write paths during the lease. Destruction after revocation prevents this lease from authorizing the next one. Therefore an allowed privileged job has the required revision, agent state and authority for the bounded lease.
+
+**Boundary.** The model cannot prove that the base image, hypervisor, plugin, controller or credential issuer is uncompromised. A clean checkout is useful but does not clean arbitrary host state. Long-lived agents need additional attestation and reimaging controls; if those controls cannot establish freshness, fail closed and replace the agent. Keep evidence of the exact revision, policy result, agent identity/image, credential session, artifact digest and terminal disposition.
+
 ## 26. Practical publisher/deployer scripts and their contracts
 
 The companion `delivery/` directory contains four executable Bash scripts. They require pre-provisioned resources and trusted runner identities. They are syntax-checked locally, not cloud-executed. Run them first in a disposable environment after filling the documented parameters.
