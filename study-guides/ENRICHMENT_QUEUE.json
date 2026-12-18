@@ -46,9 +46,9 @@
       "modified_at": "2026-09-17T05:55:55.269830Z",
       "size_bytes": 194744,
       "status": "READY",
-      "last_read_at": "2026-12-17T14:37:52-05:00",
+      "last_read_at": "2026-12-17T22:37:52-05:00",
       "sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-      "selection": "Read and compared direct HTML lines 1001-1107 (TeamCity/Jenkins chapters 24-25), section SHA-256 dc29a838484d9b0a27fedd51471172fd66c663559cfa49ad6d3be4d6a8e8a050. The file remains byte-identical to the generated HTML in the bundle, so no competing source edition was promoted; canonical Section 25.5 is repository-authored enrichment."
+      "selection": "Read and compared direct HTML lines 1001-1107 (TeamCity/Jenkins chapters 24-25), section SHA-256 dc29a838484d9b0a27fedd51471172fd66c663559cfa49ad6d3be4d6a8e8a050, and direct lines 1312-1329 (Section 27.1 GitHub Actions), section SHA-256 7ece2db02350630019330ff409a4f59a1e4b1506c005ab1d8451b4d2a265d389. The file remains byte-identical to the generated HTML in the bundle, so no competing source edition was promoted; canonical Sections 25.5 and the deeper 27.1 admission contract are repository-authored enrichment. The next exact DevOps boundary is Section 27.2 Azure Pipelines at lines 1330-1345 (SHA-256 273fdaa55559186cdc4e240d444e5c8e412ce309dc32736c76f20f21f44db897)."
     },
     {
       "name": "ai_cicd_spring_python_guides_complete.zip",
@@ -966,12 +966,13 @@
         "cicd_aws_azure_teamcity_jenkins_guide.html",
         "ai_cicd_spring_python_guides_complete.zip"
       ],
-      "last_processed_at": "2026-12-17T14:37:52-05:00",
+      "last_processed_at": "2026-12-17T22:37:52-05:00",
       "processed_sections": [
         "Claim-bound release authorization — four decisions, OIDC-to-STS trace, exact-claim invariant and Java policy model",
         "Rollback and concurrent releases — four races, compare-and-set trace, immutable release record and Java concurrency model",
         "Probe-driven rollout failure diagnosis — first-failed-gate method, four incidents, two traces, bounded evidence capture and Java contract",
-        "TeamCity/Jenkins agent isolation — eight admission/lifecycle gates, four decisions, first-failed-gate trace, two diagrams and Java contract"
+        "TeamCity/Jenkins agent isolation — eight admission/lifecycle gates, four decisions, first-failed-gate trace, two diagrams and Java contract",
+        "GitHub Actions OIDC trust admission — exact tenancy claims, immutable-subject migration, four decisions, claim/account traces, two diagrams and Java contract"
       ],
       "source_revision": {
         "baseline_commit": "a2990d507473430a8b46563b8f6c6c0dcd4864c8",
@@ -981,14 +982,14 @@
         "selected_inner_sha256": "10deac7075831e2c2fbd88757ead4e284c7ff0fcd4ab3e9693553502be91919e",
         "compared_library_file_id": "libfile_0bfe6eef3e148191b043eec8eb84f5e0",
         "compared_html_sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-        "selected_section_lines": "direct standalone HTML lines 1001-1107 (chapters 24-25)",
-        "selected_section_sha256": "dc29a838484d9b0a27fedd51471172fd66c663559cfa49ad6d3be4d6a8e8a050",
-        "canonical_sha256_after": "662cb032beffb7d6b3f166128a988866ccef9e6ed8d8b5917ff5b1c64b0614ec",
-        "standalone_refreshed_at": "2026-12-17T14:37:52-05:00"
+        "selected_section_lines": "direct standalone HTML lines 1312-1329 (Section 27.1 GitHub Actions)",
+        "selected_section_sha256": "7ece2db02350630019330ff409a4f59a1e4b1506c005ab1d8451b4d2a265d389",
+        "canonical_sha256_after": "12cd0608447e9f5822d7ef3e7bbc1be6db8e7d8a39d9b77e0714d09f04db99ef",
+        "standalone_refreshed_at": "2026-12-17T22:37:52-05:00"
       },
-      "last_successful_commit": "f50a33c5f27f97e56913c16c3940d3514eff4bbb",
-      "validation": "The refreshed 194,744-byte standalone Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d and direct lines 1001-1107 were compared without copying a duplicate. Current primary TeamCity and Jenkins references were verified. AgentIsolationAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate trials; ProbeRolloutDiagnosisContracts still passed six named and 20,000 seeded cases under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 136,967-byte Markdown at SHA-256 662cb032beffb7d6b3f166128a988866ccef9e6ed8d8b5917ff5b1c64b0614ec with 641 unique IDs, 30 search entries, 114 balanced fences, 16 Mermaid sources, 11 resolved local assets, 495 resolved fragments and deterministic 584,808-byte HTML SHA-256 6df1fea3a6ccf1ceb5cd6e5cfc661908584389996a4770e7228da67d7531c0d3. Content commit f50a33c5f27f97e56913c16c3940d3514eff4bbb used an expected-head guard and matching Git blob identities. Live cloud/Kubernetes/TeamCity/Jenkins integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 117.",
-      "next_action": "Re-evaluate fair-domain rotation. TeamCity/Jenkins agent isolation is complete for this bounded pass; on the next DevOps turn compare a fresh confirmed gap before selecting one section, without inventing a continuation or duplicate guide.",
+      "last_successful_commit": "87897653eb8595ec1ffdd8fb58aa54f621df27dc",
+      "validation": "The refreshed 194,744-byte standalone Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d and only direct lines 1312-1329 were selected. Current primary GitHub, AWS IAM and official configure-aws-credentials references were verified. GitHubOidcTrustContracts passed four named decisions and 20,000 seeded first-failed-gate trials; agent-isolation and probe-rollout contracts remained green under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 143,666-byte Markdown at SHA-256 12cd0608447e9f5822d7ef3e7bbc1be6db8e7d8a39d9b77e0714d09f04db99ef with 645 unique IDs, 30 search entries, 118 balanced fences, 18 Mermaid sources, 12 resolved local assets, 497 resolved fragments and deterministic 608,697-byte HTML SHA-256 135d48846221ef0fa420761a6f582abd62b3380b9c121c767d7d91a2f7ea3d58. Both executable script blocks parsed as JavaScript. Content commit 87897653eb8595ec1ffdd8fb58aa54f621df27dc used an expected-head guard and all six local Git blob identities matched the created remote blobs. Live AWS/GitHub/Kubernetes integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 115.",
+      "next_action": "Re-evaluate fair-domain rotation. GitHub Actions OIDC trust admission is complete for this bounded pass; on the next DevOps turn compare only Section 27.2 Azure Pipelines at direct lines 1330-1345 (SHA-256 273fdaa55559186cdc4e240d444e5c8e412ce309dc32736c76f20f21f44db897) before selecting one section.",
       "priority": 13
     },
     {
@@ -1321,7 +1322,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Trees L-7 Recursive Postorder Traversal is promoted as BT-6 at content commit f6f25d57b57b742360f5451470826a7407ed859d. Re-evaluate fair-domain rotation; on the next AI-project pass compare only 03-tool-calling/README.md lines 1-162, on the next Trees pass compare L-8 lines 507-557 against BT-7, and on the next DevOps pass select only a fresh confirmed gap. Keep the open 115-placeholder backlog.",
+    "next_action": "DevOps GitHub Actions OIDC trust admission is promoted at content commit 87897653eb8595ec1ffdd8fb58aa54f621df27dc. Re-evaluate fair-domain rotation; on the next AI-project pass compare only 03-tool-calling/README.md lines 1-162, on the next Trees pass compare L-8 lines 507-557 against BT-7, and on the next DevOps pass compare Section 27.2 Azure Pipelines lines 1330-1345. Keep the open 115-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
