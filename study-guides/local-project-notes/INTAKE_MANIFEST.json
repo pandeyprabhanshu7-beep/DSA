@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "9be0bcbbd44a4e971eb17350f3152432fda6619d",
+  "last_successful_commit": "ddd001c17787f5cd5545e24c77184a6bd8ac3235",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -872,8 +872,8 @@
     }
   ],
   "next_batch": {
-    "source": "Fair-domain continuation after confirmed Trees BT-8 iterative-preorder promotion",
-    "section": "Compare DevOps Section 27.3 GitLab CI at direct lines 1346-1356 (SHA-256 f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280) before selecting one bounded section; on the next Trees turn compare L-10 lines 609-659 against BT-9",
+    "source": "Fair-domain continuation after confirmed GitLab CI OIDC promotion",
+    "section": "Compare Trees L-10 Iterative Inorder at source lines 609-659 (SHA-256 1146f48d046a1912be5919f8bf85fa9fd190b9726eda9856ed2fbb031314c78a) against canonical BT-9 before selecting one bounded section; on the next DevOps turn compare Section 27.4 lines 1357-1403",
     "status": "QUEUED",
     "estimated_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section. No weekly/hourly quota telemetry was exposed.",
@@ -893,8 +893,8 @@
     "graph_dsa": "The selected Graph source remained SHA-256 2bc8d40ba182bf6cb285cdc13fe0049999d6b34e96036752d205110bd99df7a3 and the Online Number of Islands with DSU pattern was bounded to lines 3453-3486 (section SHA-256 8a55befb1f50234e3bf6cda88f698c95b561b8e5df17a0f25f20d3e2949c08e0). Its duplicate no-op, four-neighbor scan and successful-union decrement were already canonical; the thinner duplicate was not copied, while the comparison added exact operation, direction-slot and component-count conservation. GraphDynamicIslandsContracts passed 22 deterministic groups, the 1000x1000-grid/10000-operation boundary and 20,000 seeded streams with 80,000 independent checks; all fifty-six Graph companions passed under OpenJDK 21 source launch. Reader validation recovered exact 711,184-byte Markdown at SHA-256 c36d72cbc6d6143952c9b9b51c2809b748fda0080e8f91b35aba418d80ba4099 with 56 anchors, 338 fences, sixty-six Mermaid sources, fifty-six relative links, 279 fragments and three scripts; deterministic HTML SHA-256 is 42174a2766dc7830c96bf5f1fafd0fdbd7b5a90ecfe3dcdc4ad5feea6a5140b7. Content commit eb2df188b6368ae8725ad38f997f2e786721e9b6. Standalone javac and browser/assistive/rendered-Mermaid QA were unavailable. The live placeholder audit remains 119.",
     "ai_projects": "The refreshed 342,166-byte spring-boot-ai-labs.zip remained SHA-256 beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09 and all 104 paths passed safety screening. Selected Lab 5 README lines 1-162 were SHA-256 ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f. All five AI-project contracts passed under Java 21 source-file launch; ToolCallingBoundaryContracts passed four examples, 10,000 seeded trials and 10,012 checks. Two Pandoc builds were identical; the reader recovered exact 66,939-byte Markdown at SHA-256 df1485d5c4eb3f8a6df400e0c6ac3b1890dfa30880fdf221a588224a10e63f19 with 103 IDs, eight search entries, 66 fragments, six local links, 58 fences and 17 Mermaid sources; HTML SHA-256 is 7093f2cbeaf38d4ffee1d99f7e40a7293adf1ae7335512a4fbb5d18bb2b05497. Content commit 1873cf7af755758b8e40d83e3f93a43f0fb41cb0 used an expected-head guard and matching created blobs. Standalone javac, browser, assistive, live-provider, Spring/Gradle, real authorization/approval/idempotency and rendered-Mermaid QA were unavailable. The live placeholder audit remains 115.",
     "dsa_trees": "The refreshed 155,878-byte Take U Forward Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-9 lines 558-608 were SHA-256 88a2003ad5e2ab6b7e7bb98b68c73d36c5adbd14ee5fdbfb1ad51d4a94128b40. IterativePreorderTraversal passed four examples, 10,000 seeded proper trees and 30,017 checks against an independent recursive oracle under Java 21 source-file launch; all traversal companions passed. Two reader builds were identical and recovered exact 306,331-byte Markdown at SHA-256 3faea25dbf1337db375104a147d683c8e09f47a89d640b9b4567e3b544f4b130; deterministic 321,340-byte HTML SHA-256 is 8605d305d62732fc078d017f314c4917c2119f037496abf1a73b4fba1c5d531f. Content commit 9be0bcbbd44a4e971eb17350f3152432fda6619d used an expected-head guard and matching created blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 113 total / 41 Trees.",
-    "cicd_cloud_kubernetes": "The refreshed 194,744-byte standalone CI/CD Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d; selected Section 27.2 lines 1330-1345 were SHA-256 273fdaa55559186cdc4e240d444e5c8e412ce309dc32736c76f20f21f44db897. AzurePipelineFederationContracts passed four examples and 20,000 seeded first-failed-gate checks; all four DevOps contracts passed under Java 21 source-file launch. Two reader builds were identical and recovered exact 150,850-byte Markdown at SHA-256 ac38c94dc18b7b6af5b60f961ad5e8fe91b8bdeb1b77861e8b4b2b21d5e7a601; deterministic 634,348-byte HTML SHA-256 is 80b2784dae1f4143a045be1c3c5974cc29b8e40ae4204b0109b76554ab1ff062. Content commit 710d5aa5028dd216faaf72947d121bce45a76b18 used an expected-head guard and matching created blobs. Standalone javac, live Azure integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 114.",
-    "last_processed_at": "2026-12-18T10:37:56-05:00"
+    "cicd_cloud_kubernetes": "The refreshed 194,744-byte standalone CI/CD Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d; selected Section 27.3 lines 1346-1356 were SHA-256 f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280. GitLabOidcAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate checks; all five DevOps contracts passed under Java 21 source-file launch. Two reader builds were identical and recovered exact 158,681-byte Markdown at SHA-256 5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c; deterministic 663,973-byte HTML SHA-256 is 9562561d9c186f628689eaff820a5a68070784c0b3f439929ee23cfdacaed168. Content commit ddd001c17787f5cd5545e24c77184a6bd8ac3235 used an expected-head guard and matching created blobs. Standalone javac, live GitLab/AWS integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 113.",
+    "last_processed_at": "2026-12-18T15:37:53-05:00"
   },
   "angular_intake_checkpoint": {
     "last_processed_at": "2026-10-21T08:11:37-04:00",
@@ -1032,20 +1032,20 @@
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed"
   },
   "cicd_cloud_kubernetes_intake_checkpoint": {
-    "last_processed_at": "2026-12-18T09:37:53-05:00",
+    "last_processed_at": "2026-12-18T15:37:53-05:00",
     "baseline_commit": "a9464b01cba7c2c390c1b43f0f68f1b5aca01370",
     "compared_library_file_id": "libfile_0bfe6eef3e148191b043eec8eb84f5e0",
     "compared_file_id": "file_00000000d9ec81f5a5fd8e435e94385a",
     "compared_bytes": 194744,
     "compared_sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-    "selected_section": "Direct standalone HTML lines 1330-1345 (Section 27.2 Azure Pipelines)",
-    "selected_section_sha256": "273fdaa55559186cdc4e240d444e5c8e412ce309dc32736c76f20f21f44db897",
-    "canonical_markdown_sha256": "ac38c94dc18b7b6af5b60f961ad5e8fe91b8bdeb1b77861e8b4b2b21d5e7a601",
-    "processed": "Canonical Section 27.2 Azure Pipelines federation admission: protected service-connection authorization, Entra-issuer migration, four decisions, connection/publication traces, two diagrams and executable contract",
+    "selected_section": "Direct standalone HTML lines 1346-1356 (Section 27.3 GitLab CI)",
+    "selected_section_sha256": "f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280",
+    "canonical_markdown_sha256": "5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c",
+    "processed": "Canonical Section 27.3 GitLab CI OIDC admission: stable GitLab.com identity, offering-specific trust boundaries, fourteen ordered gates, four decisions, claim/publication traces, two diagrams and executable contract",
     "status": "PROMOTED",
-    "validation": "The confirmed standalone Library HTML was refreshed unchanged and only direct lines 1330-1345 were selected. Current primary Microsoft Azure Resource Manager service-connection, protected-resource checks and AzureCLI@2 references were verified. AzurePipelineFederationContracts passed four examples plus 20,000 seeded first-failed-gate checks; GitHub OIDC, agent-isolation and probe-rollout contracts remained green under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc builds were identical. Reader validation recovered exact 150,850-byte Markdown at SHA-256 ac38c94dc18b7b6af5b60f961ad5e8fe91b8bdeb1b77861e8b4b2b21d5e7a601 with 651 unique IDs, 30 search entries, 122 fences, 20 Mermaid sources, 13 verified relative links, 501 fragments and deterministic HTML SHA-256 80b2784dae1f4143a045be1c3c5974cc29b8e40ae4204b0109b76554ab1ff062. Both executable script blocks parsed as JavaScript. Content commit 710d5aa5028dd216faaf72947d121bce45a76b18 used an expected-head guard and matching created blob identities. Live Azure/AWS/Kubernetes/TeamCity/Jenkins integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 114.",
-    "content_commit": "710d5aa5028dd216faaf72947d121bce45a76b18",
-    "next_section": "Re-evaluate fair-domain rotation; on the next DevOps pass compare only Section 27.3 GitLab CI at direct lines 1346-1356 (SHA-256 f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280) before selecting one bounded section",
+    "validation": "The confirmed standalone Library HTML was refreshed unchanged and only direct lines 1346-1356 were selected. Current primary GitLab ID-token, AWS OIDC condition-key and runner-security references were verified. GitLabOidcAdmissionContracts passed four named decisions plus 20,000 seeded first-failed-gate checks; Azure Pipelines, GitHub OIDC, agent-isolation and probe-rollout contracts remained green under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc builds were identical. Reader validation recovered exact 158,681-byte Markdown at SHA-256 5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c with 671 unique IDs, 30 search entries, 126 fences, 22 Mermaid sources, 14 verified relative links, 519 fragments and deterministic HTML SHA-256 9562561d9c186f628689eaff820a5a68070784c0b3f439929ee23cfdacaed168. Both executable script blocks parsed as JavaScript. Content commit ddd001c17787f5cd5545e24c77184a6bd8ac3235 used an expected-head guard and matching created blob identities. Live GitLab/AWS/Kubernetes/TeamCity/Jenkins integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 113.",
+    "content_commit": "ddd001c17787f5cd5545e24c77184a6bd8ac3235",
+    "next_section": "Re-evaluate fair-domain rotation; on the next DevOps pass compare only Section 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton at direct lines 1357-1403 (SHA-256 4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7) before selecting one bounded section",
     "estimated_next_tokens": 5000,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   },
@@ -1098,4 +1098,5 @@
     "estimate_method": "Heuristic reserve for one bounded confirmed-source or live-placeholder section after fair-domain rotation; no reliable account-quota telemetry was exposed"
   }
 }
+
 
