@@ -193,9 +193,9 @@
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-17T15:45:15-05:00",
+      "last_read_at": "2026-12-17T21:37:53-05:00",
       "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, and L-4 traversal overview is already represented by richer BT-3. L-5 Recursive Preorder Traversal at lines 356-406 is promoted as BT-4. L-6 Recursive Inorder Traversal at lines 407-457 (section SHA-256 24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd) is promoted as BT-5. The next genuinely unpromoted source lesson is L-7 Recursive Postorder Traversal at lines 456-506 (section SHA-256 ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763); L-2 is the C++ representation variant and is not a separate Java-guide card."
+      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, and L-4 traversal overview is already represented by richer BT-3. L-5 Recursive Preorder Traversal at lines 356-406 is promoted as BT-4, L-6 Recursive Inorder Traversal at lines 407-457 is promoted as BT-5, and L-7 Recursive Postorder Traversal at lines 456-506 (section SHA-256 ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763) is promoted as BT-6. The next genuinely unpromoted source lesson is L-8 Level Order Traversal at lines 507-557 (section SHA-256 ddf0f60c4baeb7c7944ca8a7953d3c91f8ff72683c5991498687dc0d8fac7416); L-2 is the C++ representation variant and is not a separate Java-guide card."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -554,24 +554,25 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-17T15:45:15-05:00",
+      "last_processed_at": "2026-12-17T21:37:53-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
         "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
         "BT-4 Recursive Preorder Traversal — selected source L-5 lines 356-406; strict root-left-right returned-list contract, four examples, six-step call-frame trace, two diagrams, executable Java, proof and 10,000 seeded iterative-oracle checks",
-        "BT-5 Recursive Inorder Traversal — selected source L-6 lines 407-457; strict left-root-right returned-list contract, four examples, five-step trace, two diagrams, executable Java, proof and 10,000 seeded iterative-oracle checks"
+        "BT-5 Recursive Inorder Traversal — selected source L-6 lines 407-457; strict left-root-right returned-list contract, four examples, five-step trace, two diagrams, executable Java, proof and 10,000 seeded iterative-oracle checks",
+        "BT-6 Recursive Postorder Traversal — selected source L-7 lines 456-506; strict left-right-root returned-list contract, four examples, five-step frame-completion trace, two diagrams, executable Java, proof and 10,000 seeded independent-oracle checks"
       ],
-      "last_successful_commit": "2319b66cec0a03eb4090a0890e44a40f6392d621",
-      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-6 lines 407-457 SHA-256 24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd. RecursiveInorderTraversal passed four named examples plus 10,000 seeded random trees against an independent iterative oracle with visit-count and child-reference immutability checks under OpenJDK 21 source-file launch; the prior preorder harness also passed. Two reader builds were identical and recovered the exact 293,844-byte canonical Markdown payload at SHA-256 aeb76dcf2a9b5302f53d5449fbb2020cda92a5521c872d9c5208f2757a2a88e7; deterministic HTML is 308,683 bytes at SHA-256 44e12f4e5d495bda766fccf0ecda500c333ba87f17dac1e35769574c81b7c0c6. Validation passed 54 explicit IDs, 269 fragments, 11 relative links, 126 balanced fence markers, 10 Mermaid sources, Git diff checks and JSON parsing. Content commit 2319b66cec0a03eb4090a0890e44a40f6392d621 used an expected-head guard and all four remote blob identities matched local Git blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 116 total / 44 Trees.",
-      "next_action": "After fair-domain rotation, compare L-7 Recursive Postorder Traversal at lines 456-506 (section SHA-256 ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763) against canonical BT-6 before selecting one bounded section.",
+      "last_successful_commit": "f6f25d57b57b742360f5451470826a7407ed859d",
+      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-7 lines 456-506 SHA-256 ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763. RecursivePostorderTraversal passed four named examples plus 10,000 seeded random trees against an independent two-stack oracle with visit-count and child-reference immutability checks under OpenJDK 21 source-file launch; prior preorder and inorder harnesses also passed. Two reader builds were identical and recovered the exact 297,604-byte canonical Markdown at SHA-256 7884dbbb0e74304a1bd982249dbb2975733de1293e676403ff683dd8ac268f71; deterministic 312,496-byte HTML SHA-256 is b55ca1f1e15d9d2c689408106785bd1a04d7cb1755f16f5905c7875ef0db6d6f. Validation passed 54 explicit IDs, 269 fragments, 12 relative links, 130 balanced fence markers, 12 Mermaid sources and JSON parsing. Content commit f6f25d57b57b742360f5451470826a7407ed859d used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 115 total / 43 Trees.",
+      "next_action": "After fair-domain rotation, compare L-8 Level Order Traversal at lines 507-557 (section SHA-256 ddf0f60c4baeb7c7944ca8a7953d3c91f8ff72683c5991498687dc0d8fac7416) against canonical BT-7 before selecting one bounded section.",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "processed_lines": "407-457",
-        "selected_section_sha256": "24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd",
-        "canonical_markdown_sha256_after": "aeb76dcf2a9b5302f53d5449fbb2020cda92a5521c872d9c5208f2757a2a88e7"
+        "processed_lines": "456-506",
+        "selected_section_sha256": "ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763",
+        "canonical_markdown_sha256_after": "7884dbbb0e74304a1bd982249dbb2975733de1293e676403ff683dd8ac268f71"
       }
     },
     {
@@ -1320,7 +1321,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "AI-project Lab 4 chat memory is promoted at content commit 75a1c5cdc740748b4a13054f0ddd6dadeae41f77. Re-evaluate fair-domain rotation; on the next AI-project pass compare only 03-tool-calling/README.md lines 1-162, and on the next Trees pass compare L-7 against BT-6. On the next DevOps pass select only a fresh confirmed gap. Keep the open 116-placeholder backlog.",
+    "next_action": "Trees L-7 Recursive Postorder Traversal is promoted as BT-6 at content commit f6f25d57b57b742360f5451470826a7407ed859d. Re-evaluate fair-domain rotation; on the next AI-project pass compare only 03-tool-calling/README.md lines 1-162, on the next Trees pass compare L-8 lines 507-557 against BT-7, and on the next DevOps pass select only a fresh confirmed gap. Keep the open 115-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1637,3 +1638,4 @@
     "next_batch_decision": "AI-project Lab 2 / confirmed 05-redacted-summarizer/README.md lines 1-160 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. AWS/cloud was considered first after DSA rotation, but its queued unprocessed topics still lack confirmed source bytes; no AWS content was invented. Re-evaluate fair-domain rotation next. When AI projects recur, compare 01-semantic-search/README.md only. The three remaining MASTER_PROMPT sections, three AI project labs, wider intake and 118-placeholder backlog remain open."
   }
 }
+

@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "75a1c5cdc740748b4a13054f0ddd6dadeae41f77",
+  "last_successful_commit": "f6f25d57b57b742360f5451470826a7407ed859d",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -872,8 +872,8 @@
     }
   ],
   "next_batch": {
-    "source": "Fair-domain continuation after confirmed AI-project Lab 4 chat-memory promotion",
-    "section": "Re-evaluate fair-domain rotation; on the next AI-project pass compare only 03-tool-calling/README.md lines 1-162 before selection",
+    "source": "Fair-domain continuation after confirmed Trees L-7 postorder promotion",
+    "section": "Re-evaluate fair-domain rotation; on the next Trees pass compare only L-8 Level Order Traversal lines 507-557 against canonical BT-7 before selection",
     "status": "QUEUED",
     "estimated_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section. No weekly/hourly quota telemetry was exposed.",
@@ -1047,17 +1047,17 @@
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   },
   "dsa_trees_intake_checkpoint": {
-    "last_processed_at": "2026-12-17T15:45:15-05:00",
+    "last_processed_at": "2026-12-17T21:37:53-05:00",
     "selected_library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
     "selected_file_id": "file_00000000865481fdafa293d649da9958",
     "selected_source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-    "selected_section_sha256": "24295aecc35b334cc0379d759ebb2cc3ea4105beb5c8ea761ac24be318c121dd",
-    "canonical_markdown_sha256": "aeb76dcf2a9b5302f53d5449fbb2020cda92a5521c872d9c5208f2757a2a88e7",
-    "processed": "L-6 Recursive Inorder Traversal, selected source lines 407-457, promoted as canonical BT-5",
+    "selected_section_sha256": "ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763",
+    "canonical_markdown_sha256": "7884dbbb0e74304a1bd982249dbb2975733de1293e676403ff683dd8ac268f71",
+    "processed": "L-7 Recursive Postorder Traversal, selected source lines 456-506, promoted as canonical BT-6",
     "status": "PROMOTED",
-    "validation": "The refreshed 155,878-byte selected source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed. RecursiveInorderTraversal passed four examples plus 10,000 seeded random trees against an independent iterative oracle with visit-count and immutability checks under OpenJDK 21 source-file launch; the prior preorder harness also passed. Deterministic reader validation recovered exact 293,844-byte Markdown at SHA-256 aeb76dcf2a9b5302f53d5449fbb2020cda92a5521c872d9c5208f2757a2a88e7; 308,683-byte HTML SHA-256 is 44e12f4e5d495bda766fccf0ecda500c333ba87f17dac1e35769574c81b7c0c6. IDs, fragments, relative links, balanced fences, Mermaid sources, JSON and Git diff checks passed. Content commit 2319b66cec0a03eb4090a0890e44a40f6392d621 used an expected-head guard and matching remote blob identities. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 116 total / 44 Trees.",
-    "content_commit": "2319b66cec0a03eb4090a0890e44a40f6392d621",
-    "next_section": "After fair-domain rotation, compare L-7 Recursive Postorder Traversal at source lines 456-506 (SHA-256 ceff75155a60b25ac768791670562e1cbb80563e5f008645c6ef64d2bb89d763) against canonical BT-6",
+    "validation": "The refreshed 155,878-byte selected source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed. RecursivePostorderTraversal passed four examples plus 10,000 seeded random trees against an independent two-stack oracle with visit-count and immutability checks under OpenJDK 21 source-file launch; prior preorder and inorder harnesses also passed. Deterministic reader validation recovered exact 297,604-byte Markdown at SHA-256 7884dbbb0e74304a1bd982249dbb2975733de1293e676403ff683dd8ac268f71; 312,496-byte HTML SHA-256 is b55ca1f1e15d9d2c689408106785bd1a04d7cb1755f16f5905c7875ef0db6d6f. IDs, fragments, relative links, balanced fences, Mermaid sources and JSON parsing passed. Content commit f6f25d57b57b742360f5451470826a7407ed859d used an expected-head guard and matching created blob identities. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 115 total / 43 Trees.",
+    "content_commit": "f6f25d57b57b742360f5451470826a7407ed859d",
+    "next_section": "After fair-domain rotation, compare L-8 Level Order Traversal at source lines 507-557 (SHA-256 ddf0f60c4baeb7c7944ca8a7953d3c91f8ff72683c5991498687dc0d8fac7416) against canonical BT-7",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   },
@@ -1095,3 +1095,4 @@
     "estimate_method": "Heuristic reserve for one bounded confirmed-source or live-placeholder section after fair-domain rotation; no reliable account-quota telemetry was exposed"
   }
 }
+
