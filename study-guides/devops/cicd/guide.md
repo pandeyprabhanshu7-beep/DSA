@@ -1701,7 +1701,63 @@ The executable [GitHub OIDC trust contract](GitHubOidcTrustContracts.java) model
 
 ### 27.2 Azure Pipelines
 
-An ARM service connection configured for workload identity federation supplies identity to an Azure task. Treat the connection as a protected resource, authorize only intended pipelines and scope its cloud roles. The YAML should reference the connection by name rather than embed a secret.
+An Azure Resource Manager service connection configured for workload identity federation supplies a workload identity to an Azure task without storing a client secret in YAML. The service connection name is only a reference: the protected-resource authorization, approvals/checks, federated credential and Azure role assignments provide the actual authority.
+
+> **Teaching addition — admit the connection, workload and result separately.** A release is accepted only when the referenced connection is workload-federated, the exact pipeline may consume it, resource checks pass, issuer/subject/tenant match the reviewed federated credential, Azure role scope is no broader than approved, the task resolves the intended subscription, and the release records an immutable artifact digest. A correct connection name cannot repair a failed gate.
+
+#### Requirements and four decisions
+
+| # | Request / evidence | Decision | Why |
+|---:|---|---|---|
+| 1 | Approved production pipeline; WIF connection; exact Entra issuer, subject and tenant; scoped ACR role; expected subscription; digest recorded | Allow publication | Every admission and evidence gate matches. |
+| 2 | Same YAML from a pipeline that was never authorized to use the service connection | Deny: pipeline unauthorized | The connection is a protected resource, not a project-wide ambient credential. |
+| 3 | Connection policy expects the Microsoft Entra issuer, but evidence still presents the deprecated Azure DevOps issuer | Deny: issuer mismatch | Issuer migration must update both sides deliberately; widening trust is not a migration. |
+| 4 | Authentication succeeds but `az account show` resolves a different subscription | Deny: subscription mismatch | A valid identity in the wrong subscription must stop before registry or cluster mutation. |
+
+For eligible Azure public-cloud WIF connections, new connections use the Microsoft Entra issuer by default. Microsoft documents retirement of the older Azure DevOps issuer on **1 July 2027** and provides an update path for affected connections. Confirm the actual connection type and issuer in your tenant; non-public clouds and some multitenant configurations are excluded from that migration rule.
+
+```mermaid
+flowchart TD
+    R[Reference ARM connection] --> P{Exact pipeline authorized?}
+    P -->|No| D[Deny before task]
+    P -->|Yes| C{Approvals and checks pass?}
+    C -->|No| D
+    C -->|Yes| F{Federated claims and Azure scope match?}
+    F -->|No| D
+    F -->|Yes| A[Run AzureCLI task]
+    A --> V{Expected subscription and digest evidence?}
+    V -->|No| D
+    V -->|Yes| O[Publish release evidence]
+```
+
+#### Connection-to-publication trace
+
+| Step | Evidence to record | Failure meaning |
+|---:|---|---|
+| 1 | Service connection authentication scheme is WIF; only the intended pipeline is authorized | A secret-backed or ambient connection was selected, or the resource boundary is too broad. |
+| 2 | Resource-owner approvals/checks pass before the stage consumes the connection | YAML authors cannot bypass the independent release gate. |
+| 3 | Federated issuer, subject and tenant equal the reviewed connection configuration | Token exchange belongs to another issuer, workload or tenant. |
+| 4 | Azure role assignment is limited to the required registry/resource scope | Authentication succeeded, but authorization is broader than the release needs. |
+| 5 | `az account show` returns the expected tenant and subscription before mutation | Task login resolved the wrong Azure authority boundary. |
+| 6 | Push result is captured as an immutable digest and associated with the run | Identity succeeded, but artifact provenance is still incomplete. |
+
+```mermaid
+sequenceDiagram
+    participant P as Azure pipeline
+    participant S as ARM service connection
+    participant E as Microsoft Entra ID
+    participant A as Azure resource
+    P->>S: Request protected connection
+    S->>S: Check pipeline permission and approvals
+    S->>E: Exchange federated workload assertion
+    E-->>S: Short-lived Azure access token
+    S-->>P: Authenticated AzureCLI context
+    P->>P: Verify tenant and subscription
+    P->>A: Publish within approved role scope
+    A-->>P: Immutable artifact digest
+```
+
+The YAML remains intentionally small. `AzureCLI@2` performs login using the named ARM connection. Keep `addSpnToEnvironment` off unless a script truly needs the exposed identity fields/token, retain the task's isolated CLI configuration, and rely on exit codes rather than failing on every stderr line.
 
 ```yaml
 steps:
@@ -1712,13 +1768,32 @@ steps:
       scriptLocation: inlineScript
       inlineScript: |
         set -euo pipefail
-        az account show --query '{subscription:id,tenant:tenantId}' -o json
+        test "$(az account show --query tenantId -o tsv)" = "$EXPECTED_TENANT_ID"
+        test "$(az account show --query id -o tsv)" = "$EXPECTED_SUBSCRIPTION_ID"
         az acr login --name "$ACR_NAME"
+        # Push by immutable release identity, then record the returned manifest digest.
     env:
       ACR_NAME: exampleacr
+      EXPECTED_TENANT_ID: tenant-7
+      EXPECTED_SUBSCRIPTION_ID: subscription-9
 ```
 
-This task already authenticates through its service connection; do not invoke the VM-managed-identity login script inside it unless that is deliberately the chosen identity model. Reuse the registry push portion or adapt the script into authentication and publishing layers. A service connection name is a configuration reference, not a universally portable credential.
+Do not call a VM-managed-identity login script inside this task unless managed identity is deliberately the selected and documented authentication path. The task owns login for its ARM service connection; the script owns post-login evidence and publication. A display name copied into another project does not carry the original connection, permissions, checks, federated credential or role assignments.
+
+The executable [Azure Pipelines federation contract](AzurePipelineFederationContracts.java) models ten ordered gates and returns the first failed boundary. It deliberately treats authentication, authorization, post-login subscription evidence and artifact evidence as separate facts.
+
+**Invariant and proof.** `ALLOW` is returned only after all ten gates pass. Every denial returns at the first false predicate, so a later successful login, subscription check or digest cannot mask an unauthorized pipeline, failed approval, mismatched claim or broad role. Conversely, evidence matching the complete reviewed policy reaches `ALLOW`. The model does not verify a real JWT signature, Azure role assignment or registry digest; Microsoft Entra, Azure Resource Manager and the registry own those production facts.
+
+**Complexity and boundaries.** A fixed policy evaluates O(1) gates and stores O(s) bytes for the exact connection and identity strings. Avoid `Grant access permission to all pipelines` unless that broad authorization is explicitly reviewed. Checks are administered on the protected resource rather than in YAML, so a pipeline edit cannot remove them. Never log a federated token or enable identity exposure merely for debugging.
+
+**Current primary references (verified 18 December 2026):**
+
+- [Azure Resource Manager service connections](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/connect-to-azure?view=azure-devops) — WIF recommendation, issuer transition and conversion constraints.
+- [Azure Pipelines service connections](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/service-endpoints?tabs=yaml&view=azure-devops) — per-pipeline authorization, connection names, usage history and checks.
+- [AzureCLI@2 task reference](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-cli-v2?view=azure-pipelines) — ARM connection input, task-owned login and optional identity environment exposure.
+- [Approvals and checks](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/approvals?view=azure-devops) — resource-owner gates outside pipeline YAML.
+
+**Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only Section 27.2 at direct lines 1330–1345 (section SHA-256 `273fdaa55559186cdc4e240d444e5c8e412ce309dc32736c76f20f21f44db897`) was selected. Its WIF service-connection baseline and `AzureCLI@2` shape were retained; the exact admission gates, four decisions, issuer-migration warning, traces, proof and executable contract are repository-authored enrichment.
 
 ### 27.3 GitLab CI
 
