@@ -954,89 +954,154 @@ The explicit proper-tree/read-only contract, four examples, diagrams, frame inva
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Level Order Traversal — BFS on a Tree. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite binary tree, return a **new nested list**: one inner list per depth, from the root downward, with values ordered left-to-right inside each level. A null root returns `[]`. Preserve duplicate values and child-slot order; do not flatten the answer, include missing-child markers, mutate the tree, or assume BST ordering. The input must be a proper tree—no cycles or shared child identities.
 
-### Three requirement-clarifying examples
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | empty tree | `[]` | there is no synthetic empty level |
+| 2 | singleton `1` | `[[1]]` | outer and inner result structure are distinct |
+| 3 | `[3,9,20,null,null,15,7]` | `[[3],[9,20],[15,7]]` | the standard branched case preserves depth and left-right order |
+| 4 | root `5`; children `5,5`; left-right and right-left grandchildren both `4` | `[[5],[5,5],[4,4]]` | duplicate values remain separate visits; gaps do not become `null` output entries |
+
+```mermaid
+flowchart TD
+    A["depth 0: 3"] --> B["depth 1: 9"]
+    A --> C["depth 1: 20"]
+    C --> D["depth 2: 15"]
+    C --> E["depth 2: 7"]
+```
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Primary pattern:** Breadth-first search with a frozen frontier size
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** At the start of one outer iteration, the queue contains exactly the next unprocessed level in left-to-right order. Snapshot that count before adding children.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+A direct recursive baseline first computes height `h`, then runs `collectAtDepth(root, d)` separately for every depth `d = 0..h-1`. It is easy to explain, but a height-`n` chain revisits the same prefix for every requested depth and takes **O(nh)** time—O(n²) in the worst case. Its recursion uses O(h) auxiliary space.
+
+A single DFS can instead pass the current depth and append into `levels[depth]` in O(n); that is a valid alternative and the independent test oracle used below. BFS is usually the clearest answer here because the queue frontier already represents one complete level and avoids recursion-depth failure on a chain.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Initialize a FIFO queue with the root. While it is nonempty:
+
+1. copy `queue.size()` into `levelSize`;
+2. remove exactly `levelSize` nodes from the front;
+3. append each value to the current level;
+4. append each non-null left child, then right child, to the back;
+5. publish the completed level.
+
+**Outer-loop invariant:** before each `levelSize` snapshot, the queue contains all and only the nodes at one depth, in left-to-right order. Processing exactly that frozen prefix consumes the current level. Because every parent enqueues left before right and parents themselves are processed left-to-right, the appended suffix is exactly the next level in left-to-right order.
+
+```mermaid
+flowchart TD
+    A[Queue holds one level] --> B[Snapshot levelSize]
+    B --> C[Remove exactly levelSize nodes]
+    C --> D[Append left then right children]
+    D --> E[Publish completed level]
+    E --> F{Queue empty?}
+    F -->|no| A
+    F -->|yes| G[Return nested levels]
+```
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For Example 3:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Outer iteration | Queue before snapshot | Frozen `levelSize` | Nodes removed | Children appended | Published level | Queue after level |
+|---:|---|---:|---|---|---|---|
+| 1 | `[3]` | 1 | `3` | `9,20` | `[3]` | `[9,20]` |
+| 2 | `[9,20]` | 2 | `9,20` | `15,7` from node `20` | `[9,20]` | `[15,7]` |
+| 3 | `[15,7]` | 2 | `15,7` | none | `[15,7]` | `[]` |
 
-### Java implementation / template
+The snapshot is not cosmetic. On tree `[1,2,3]`, a loop whose condition repeatedly reads a changing `queue.size()` can process `1`, enqueue `2,3`, then incorrectly consume `2` into the root level before the queue shrinks and the condition stops. It can produce `[[1,2],[3]]`. The frozen count makes level ownership independent of child insertions.
+
+```mermaid
+sequenceDiagram
+    participant Q as Queue
+    participant L as Current level
+    Q->>L: snapshot [9,20], size 2
+    Q->>L: remove 9, append value 9
+    Q->>L: remove 20, append value 20
+    L->>Q: append children 15 then 7
+    Note over Q,L: publish [9,20]; queue is [15,7]
+```
+
+### Java 17 implementation
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<List<Integer>> levelOrder(Node root) {
+    if (root == null) return List.of();
+
+    List<List<Integer>> result = new ArrayList<>();
+    Deque<Node> queue = new ArrayDeque<>();
+    queue.addLast(root);
+
+    while (!queue.isEmpty()) {
+        int levelSize = queue.size();       // freeze this level's boundary
+        List<Integer> level = new ArrayList<>(levelSize);
+        for (int i = 0; i < levelSize; i++) {
+            Node node = queue.removeFirst();
+            level.add(node.value);
+            if (node.left != null) queue.addLast(node.left);
+            if (node.right != null) queue.addLast(node.right);
+        }
+        result.add(List.copyOf(level));
+    }
+    return List.copyOf(result);
+}
 ```
+
+Runnable implementation, four examples, identity/read-only checks, and an independent recursive depth oracle over 10,000 seeded trees: [`LevelOrderTraversal.java`](../java/LevelOrderTraversal.java).
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`int levelSize = queue.size()` must execute **once before** the inner loop. Reading the growing/shrinking queue size as the loop boundary can merge levels or stop early. Enqueueing `right` before `left` would preserve depths but reverse sibling order, violating the requested output.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+Prove the outer-loop invariant by induction on depth. Initially the queue contains only the root, exactly depth 0 in left-to-right order. Assume the queue contains exactly depth `d`. The frozen inner loop removes each such node once and publishes their values in queue order. It appends every non-null child once; processing parents left-to-right and each parent's left child before right child creates exactly depth `d+1` in left-to-right order. Thus the invariant holds for the next iteration. When the queue is empty, every finite-tree node has been removed and appears exactly once in its correct level, so the nested result satisfies the contract.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Null and singleton trees return `[]` and `[[value]]` without a special sentinel level.
+- Duplicate and extreme `int` values are copied, not compared or combined; equal values do not merge identities.
+- Missing children are not enqueued, so sparse structure affects which values share a depth but does not create `null` output entries.
+- A height-`n` chain keeps at most one node in the queue; a complete last level may require Θ(n) queue entries.
+- A cycle never empties the queue; a shared child is emitted once per incoming edge. Both violate the proper-tree precondition. A boundary accepting untrusted object graphs should validate identity separately, as the executable contract does.
+- `ArrayDeque` forbids null elements, which aligns with enqueueing only non-null children.
+- The returned snapshots are unmodifiable in the repository implementation; adapting to a judge's mutable return type does not change traversal order.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+Each of `n` nodes is enqueued once, removed once and appended once. `ArrayDeque` endpoint operations are amortized O(1), so time is **O(n)**. The returned nested lists store `n` values plus one list per level: **O(n) output space**. The queue contains at most the maximum tree width `w`, so auxiliary space is **O(w)**—O(1) for a chain and Θ(n) for a broad complete level. The current-level builder is output under construction and holds at most `w` values. Optional proper-tree identity validation adds O(n) auxiliary space.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+Memoization is unnecessary for a proper tree because child subtrees are disjoint and every node enters the queue once. A `visited` identity set is validation for a general object graph, not a speed optimization; adding it changes shared-node semantics and auxiliary space. For repeated per-level queries, materializing this O(n) result once may be worthwhile, but cached levels must be invalidated if the tree can mutate.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** SNAPSHOT THE LEVEL; LEFT IN, RIGHT IN, CURRENT LEVEL OUT.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Return one flat BFS order instead of nested levels; then the size snapshot is unnecessary.
+2. Produce zigzag order by changing only how each completed level is written, not queue discovery order.
+3. Compute right/left views, level averages, minimum depth, or maximum width from the same frozen frontier.
+4. Stream one completed level to a consumer to avoid retaining the full result, while still paying O(w) queue space.
+5. Compare the O(w) iterative queue with an O(h) recursive depth collector and discuss chain versus broad-tree failure/resource profiles.
+
+### Sources and teaching boundary
+
+- The bounded source is **Take U Forward Tree Verified Problem Guide v3**, L-8, “Level Order Traversal,” lines 507–557, source SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`, section SHA-256 `ddf0f60c4baeb7c7944ca8a7953d3c91f8ff72683c5991498687dc0d8fac7416`. It supplies the nested-level return contract, standard sample, queue-size boundary warning and O(n)/O(w) BFS direction.
+- LeetCode's official [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) statement, verified 18 December 2026 ET, specifies left-to-right, level-by-level output, empty/singleton cases, and the queue/BFS hint.
+- Java SE 21 documents [`Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) FIFO equivalences and [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) amortized constant-time endpoint operations, null prohibition and non-thread-safe boundary.
+- Oracle's Java 21 [unmodifiable collections guide](https://docs.oracle.com/en/java/javase/21/core/creating-immutable-lists-sets-and-maps.html) documents `List.copyOf` snapshots used by the repository implementation.
+
+The fourth example, diagrams, repeated-depth baseline, queue invariant and proof, changing-size counterexample, immutable-result boundary, independent depth oracle and seeded tests are repository-authored teaching additions. Generic recursion/graph-relaxation placeholder text was removed rather than preserved as a competing explanation.
 
 [↑ Back to Index](#navigation-and-index)
 
