@@ -1610,26 +1610,94 @@ The scripts resolve a tag immediately after pushing. This requires protected, no
 
 ### 27.1 GitHub Actions
 
-Use the workflow's OIDC token capability to authenticate to AWS or Azure, with `id-token: write` only on jobs needing federation and `contents: read` for checkout. This permission allows requesting an identity token; it does not itself grant cloud access. Cloud trust policy provides that authorization. Use protected environments and reviewed action SHAs.
+Use the workflow's OIDC token capability to authenticate to AWS or Azure without storing a long-lived cloud secret. The important distinction is **token minting versus cloud authorization**: `id-token: write` lets a job request a GitHub-signed token, but the cloud trust policy independently decides whether that token may enter a role. A correctly signed token with an over-broad subject condition is still an authorization defect.
+
+> **Teaching addition — make federation an exact admission contract.** The production job must satisfy every gate: minimal workflow permissions; exact issuer and audience; an exact permitted subject; stable repository/workflow identity when the provider supports those claims; a protected environment; reviewed full-SHA action dependencies; and the expected cloud account after exchange. Deny on the first failed gate. Do not “fix” a subject mismatch by widening it to `repo:ORG/*`.
+
+#### Requirements and four decisions
+
+| # | Request / evidence | Decision | Why |
+|---:|---|---|---|
+| 1 | Legacy subject `repo:octo-org/atlas:environment:production`, protected environment, exact audience and reviewed workflow | Allow federation | Every configured gate matches. |
+| 2 | Immutable subject `repo:octo-org@123456/atlas@456789:environment:production` for a repository using immutable claims | Allow federation | The trust policy was migrated to the repository's actual subject format. |
+| 3 | Same repository but `ref:refs/heads/feature` instead of the production-environment subject | Deny: subject mismatch | A valid token from an unapproved context must not publish. |
+| 4 | Correct claims but the GitHub environment has no required reviewer/deployment-branch protection | Deny: environment unprotected | Claim matching does not replace the release approval boundary. |
+
+Repositories created after 15 July 2026 use GitHub's immutable default subject format containing owner and repository IDs; older repositories retain the earlier format unless they opt in. A rename or transfer can therefore require a trust-policy migration. Inspect the repository's actual OIDC configuration and token claims before changing the cloud policy—do not guess which format applies. If a reusable workflow is the trusted release implementation, constrain `job_workflow_ref` as well as the repository/environment identity where the provider's condition keys support it.
+
+```mermaid
+flowchart TD
+    P[Minimal job permissions] --> C{Exact token claims?}
+    C -->|No| D[Deny federation]
+    C -->|Yes| E{Protected environment and pinned actions?}
+    E -->|No| D
+    E -->|Yes| S[Exchange for short-lived role credentials]
+    S --> A{Expected AWS account?}
+    A -->|No| D
+    A -->|Yes| R[Publish immutable release evidence]
+```
+
+#### Claim-to-credential trace
+
+| Step | Evidence to record | Failure meaning |
+|---:|---|---|
+| 1 | Job has `contents: read` and `id-token: write`, without unrelated write permissions | Workflow permission design is too broad or cannot mint a token. |
+| 2 | JWT issuer, audience, subject, repository ID and reusable-workflow identity | The token is authentic but not from the admitted workload, or is for another audience. |
+| 3 | IAM trust policy matches the exact tenancy claim and returns temporary credentials | Trust entry failed; ECR permissions cannot repair an `AssumeRoleWithWebIdentity` denial. |
+| 4 | `GetCallerIdentity` / action account guard returns account `111122223333` | Credentials resolved, but for the wrong account. Stop before publication. |
+| 5 | Audit session name maps to the workflow run; artifact output is an immutable digest | Identity succeeded; artifact provenance and release authorization still need their own gates. |
+
+```mermaid
+sequenceDiagram
+    participant J as GitHub job
+    participant O as GitHub OIDC
+    participant S as AWS STS
+    participant R as Registry
+    J->>O: Request token for STS audience
+    O-->>J: Signed JWT with workload claims
+    J->>S: AssumeRoleWithWebIdentity
+    S->>S: Match issuer, audience and exact subject
+    S-->>J: Short-lived credentials
+    J->>S: GetCallerIdentity
+    S-->>J: Expected account ID
+    J->>R: Publish and resolve immutable digest
+```
+
+The workflow below is a **shape**, not a copy-paste release. Replace both action placeholders with reviewed full commit SHAs. Keep `id-token: write` at the job that needs federation, use an environment whose protection rules match the trust subject, and fail if the credentials resolve outside the intended account.
 
 ```yaml
-permissions:
-  contents: read
-  id-token: write
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@REVIEWED_FULL_COMMIT_SHA
+      - uses: aws-actions/configure-aws-credentials@REVIEWED_FULL_COMMIT_SHA
         with:
           role-to-assume: arn:aws:iam::111122223333:role/AtlasReleaseRole
           aws-region: us-east-1
+          role-session-name: release-${{ github.run_id }}
+          allowed-account-ids: "111122223333"
       - run: aws sts get-caller-identity
 ```
 
-Tags are readable teaching references; pin reviewed full SHAs for actual release use. This excerpt only demonstrates identity setup, not the complete build/publish/evaluation workflow. For Azure, use `azure/login` with client, tenant and subscription identifiers and configured federation, then the Azure CLI operations described earlier.
+The executable [GitHub OIDC trust contract](GitHubOidcTrustContracts.java) models ten ordered gates, accepts both explicitly configured legacy and immutable production subjects, and rejects the earliest mismatch. It is intentionally stricter than signature validation alone.
+
+**Invariant and proof.** Admission returns `ALLOW` only after every predicate is true. Each denied request returns at the first false predicate, so no later evidence can mask a missing token permission, wrong issuer/audience/subject, wrong repository or reusable workflow, unprotected environment, mutable action reference or wrong resolved account. Conversely, when all predicates match the reviewed policy, the model admits that exact workload context. The model cannot prove runner integrity or cloud-role least privilege; those remain separate controls.
+
+**Cost and boundaries.** A fixed policy evaluates O(1) claims and retains O(s) bytes for the exact allowed subject strings. Real JWT signature validation and STS issuance belong to GitHub and AWS, not application code. Never log the JWT or temporary credentials. Treat `sub`, `repository_id` and `job_workflow_ref` as token evidence, environment protection as repository policy, full-SHA pinning as dependency integrity, and account verification as post-exchange evidence—none substitutes for another.
+
+**Current primary references (verified 17 December 2026):**
+
+- [GitHub: Configuring OpenID Connect in Amazon Web Services](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) — audience, exact subject conditions, environment subjects and protection rules.
+- [GitHub: OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc) — immutable subjects, repository claims and reusable-workflow claim customization.
+- [AWS IAM: Create a role for OIDC federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html) — required GitHub tenancy controls and narrow `sub` conditions.
+- [Official configure-aws-credentials action](https://github.com/aws-actions/configure-aws-credentials) — OIDC exchange, run-linked session names and `allowed-account-ids`.
+
+**Source boundary.** The confirmed standalone Library HTML remained SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only source Section 27.1 at direct lines 1312–1329 (section SHA-256 `7ece2db02350630019330ff409a4f59a1e4b1506c005ab1d8451b4d2a265d389`) was selected. Its identity-setup example was retained as the requirements baseline; the claim gates, 2026 immutable-subject migration, examples, traces, proof and executable contract are repository-authored enrichment rather than a duplicate guide.
 
 ### 27.2 Azure Pipelines
 
@@ -1784,3 +1852,4 @@ After the upgrade, frames carry the agent protocol, rather than a fresh REST POS
 Suppose a Jenkins build reports agent loss while `docker push` is still running. Four independent paths exist: controller-to-agent control, agent-to-registry upload, agent-to-cloud identity, and any deployment connection. The agent process may continue briefly after control-plane loss. Before retrying the entire release, inspect whether the image manifest was published and whether an immutable release record exists. Build failure is not proof that every side effect rolled back.
 
 For TeamCity, a log-upload interruption similarly does not establish that the local test or cloud call failed. Design release operations around immutable artifacts and idempotent transitions so that reconnect/retry can reconcile actual state. This is the same distributed-systems problem as a lost HTTP response after a database commit: transport observation and business outcome are separate facts.
+
