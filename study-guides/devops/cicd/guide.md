@@ -1797,19 +1797,106 @@ The executable [Azure Pipelines federation contract](AzurePipelineFederationCont
 
 ### 27.3 GitLab CI
 
-GitLab jobs can request ID tokens with an audience configured for the cloud trust relationship. AWS validates the configured GitLab issuer/subject and audience before returning credentials. Use the job's supported `id_tokens` feature, not a legacy token copied from an unrelated example. See [GitLab AWS OIDC](https://docs.gitlab.com/ci/cloud_services/aws/).
+GitLab jobs can request OIDC ID tokens with an audience configured for the cloud trust relationship. AWS STS validates the registered issuer plus the role's claim conditions before returning temporary credentials. The `id_tokens` keyword is the supported interface; `CI_JOB_JWT` and `CI_JOB_JWT_V2` were removed in GitLab 17.0. A token is authentication evidence, not permission to publish.
+
+> **Teaching addition — bind the release to stable project identity and post-exchange evidence.** A production job is admitted only when the exact issuer, audience and subject match; GitLab.com stable `namespace_id` and `project_id` conditions match; the ref, environment, pipeline source and runner are approved; the requested AWS role and resolved account are expected; and publication records an immutable digest. Deny on the first failed boundary.
+
+#### Requirements and four decisions
+
+| # | Request / evidence | Decision | Why |
+|---:|---|---|---|
+| 1 | GitLab.com project `67890` in namespace `12345`; protected `main`; push pipeline; protected production environment and runner; exact STS audience/subject; approved role; expected account; digest recorded | Allow publication | Every workload, execution and result gate matches. |
+| 2 | The same job requests `aud: https://gitlab.com`, while the IAM provider and trust policy require `sts.amazonaws.com` | Deny: audience mismatch | A valid token for another audience is not an STS credential request. |
+| 3 | Path-based subject still says `mygroup/atlas`, but `project_id` is `99117` instead of `67890` | Deny: project ID mismatch | A familiar path cannot replace stable project identity on GitLab.com. |
+| 4 | Claims match, but an unprotected merge-request ref reaches an unprotected runner | Deny: ref unprotected | Privileged execution must not be reachable from untrusted change code. |
+
+GitLab.com and self-managed GitLab do not expose identical AWS condition keys. GitLab.com supports AWS trust conditions including stable `namespace_id` and `project_id`; self-managed and Dedicated deployments use the provider's supported `sub` and `aud` conditions. Do not copy a GitLab.com trust policy into a self-managed issuer and assume unsupported keys are enforced. If paths may be renamed or projects transferred, prefer stable identifiers where the provider supports them and treat an intentional namespace transfer as a trust-policy change.
+
+```mermaid
+flowchart TD
+    T[Request GitLab ID token] --> C{Exact issuer, audience and project claims?}
+    C -->|No| D[Deny federation]
+    C -->|Yes| P{Protected ref, environment and runner?}
+    P -->|No| D
+    P -->|Yes| S[Exchange through AWS STS]
+    S --> A{Expected role and account?}
+    A -->|No| D
+    A -->|Yes| R[Publish and record immutable digest]
+```
+
+#### Claim-to-publication trace
+
+| Step | Evidence to record | Failure meaning |
+|---:|---|---|
+| 1 | The job explicitly requests one ID token with the reviewed STS audience | A legacy/ambient token or a token intended for another relying party was selected. |
+| 2 | Issuer, subject, namespace ID, project ID, protected-ref flag and pipeline source match policy | The JWT may be authentic, but it belongs to another project or execution context. |
+| 3 | Production environment and runner are protected; untrusted merge-request code cannot enter this job | Correct claims are executing on an unapproved or reusable privileged compute boundary. |
+| 4 | STS accepts only the approved role; session name identifies project and pipeline | Trust entry succeeded for the intended deployment authority and is auditable. |
+| 5 | `aws sts get-caller-identity` returns account `111122223333` | Credentials are valid but resolved to the wrong AWS account. Stop before mutation. |
+| 6 | Registry publication returns an immutable digest linked to the pipeline/release record | Federation succeeded, but artifact identity and replay-safe release evidence are incomplete. |
+
+```mermaid
+sequenceDiagram
+    participant J as GitLab job
+    participant G as GitLab OIDC issuer
+    participant S as AWS STS
+    participant R as Registry
+    J->>G: Request ID token for STS audience
+    G-->>J: Signed JWT with project and ref claims
+    J->>S: AssumeRoleWithWebIdentity
+    S->>S: Verify issuer and exact trust conditions
+    S-->>J: Short-lived role credentials
+    J->>S: GetCallerIdentity
+    S-->>J: Expected account ID
+    J->>R: Publish reviewed artifact
+    R-->>J: Immutable digest
+```
+
+The YAML below is a teaching shape. It requests the token only in the protected publication job, exchanges it without printing it, checks the resolved account and leaves digest capture to the registry-specific publication command. Keep role and account identifiers in reviewed configuration; do not store long-lived AWS keys as a fallback.
 
 ```yaml
 publish:
+  stage: release
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
   id_tokens:
     AWS_ID_TOKEN:
       aud: sts.amazonaws.com
   script:
-    - test -n "$AWS_ID_TOKEN"
-    # Exchange through a configured credential helper/SDK; never echo the token.
+    - set -eu
+    - test -n "${AWS_ID_TOKEN:-}"
+    - |
+      read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<EOF
+      $(aws sts assume-role-with-web-identity
+        --role-arn "$RELEASE_ROLE_ARN"
+        --role-session-name "GitLab-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
+        --web-identity-token "$AWS_ID_TOKEN"
+        --duration-seconds 3600
+        --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
+        --output text)
+      EOF
+      export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+    - test "$(aws sts get-caller-identity --query Account --output text)" = "$EXPECTED_AWS_ACCOUNT_ID"
+    - ./publish-reviewed-artifact-and-record-digest.sh
 ```
 
-The audience shown must match your registered provider and trust configuration. Protect release branches/environments and avoid exposing privileged runners to untrusted merge-request code.
+The executable [GitLab OIDC admission contract](GitLabOidcAdmissionContracts.java) models fourteen ordered gates and returns the earliest failed boundary. It treats GitLab token claims, protected execution, AWS authority and artifact evidence as distinct facts.
+
+**Invariant and proof.** `ALLOW` is returned only after all fourteen predicates pass. Every denial returns immediately at the first false predicate, so a later successful STS exchange, correct account or recorded digest cannot mask a wrong project, unprotected ref or untrusted runner. Conversely, evidence matching the complete reviewed policy reaches `ALLOW`. The model cannot validate a JWT signature, GitLab protection setting, runner host, IAM trust policy or registry digest; GitLab, AWS and the registry own those production facts.
+
+**Complexity and boundaries.** A fixed policy evaluates O(1) gates and stores O(s) bytes for exact claim and authority strings. Never echo the ID token or exported credentials. Protected variables/runners in merge-request pipelines have additional eligibility rules and should not be treated as a general approval bypass. The shell executor has a particularly broad host boundary; isolate privileged jobs and avoid reusing untrusted workspaces. A short credential lifetime limits exposure duration but does not repair an over-broad trust policy or role.
+
+**Current primary references (verified 18 December 2026):**
+
+- [GitLab: Configure OIDC in AWS](https://docs.gitlab.com/ci/cloud_services/aws/) — ID-token replacement for legacy job JWTs, provider/audience setup, stable GitLab.com condition keys and STS exchange.
+- [GitLab CI/CD YAML: `id_tokens`](https://docs.gitlab.com/ci/yaml/#id_tokens) — job token declaration and required audience configuration.
+- [GitLab: ID token authentication](https://docs.gitlab.com/ci/secrets/id_token_authentication/) — ID-token claims, protected-ref/environment evidence and third-party authentication boundary.
+- [AWS IAM and STS condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif) — GitLab.com OIDC claim-to-condition mapping and stable-identifier guidance.
+- [GitLab runner security](https://docs.gitlab.com/runner/security/) — executor, reusable-workspace and protected-runner boundaries.
+
+**Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only Section 27.3 at direct lines 1346–1356 (section SHA-256 `f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280`) was selected. Its `id_tokens`/audience baseline and protected-runner warning were retained; the stable-identity gates, four decisions, traces, executable contract, proof and current offering-specific boundaries are repository-authored enrichment.
 
 ### 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton
 
