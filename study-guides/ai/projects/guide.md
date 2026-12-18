@@ -1,6 +1,6 @@
 # AI Project Labs — Evidence and Data Boundaries
 
-> **Incremental status:** Labs 1–4 promote and deepen the confirmed prompt-evaluation, redacted-summarizer, semantic-search, and chat-memory projects from `spring-boot-ai-labs.zip`. The archive contains five labs; tool calling remains unprocessed. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
+> **Incremental status:** Labs 1–5 promote and deepen all five confirmed project labs from `spring-boot-ai-labs.zip`: prompt evaluation, redacted summarization, semantic search, chat memory, and tool calling. The selected archive is exhausted, but the wider project intake and repository placeholder backlog remain open. This guide is the canonical learning layer for project evidence and boundary contracts, not a copy of the source repository.
 
 ## Contents
 
@@ -31,6 +31,12 @@
   - [Reserve, call, and commit trace](#reserve-call-and-commit-trace)
   - [Executable chat-memory contract](#executable-chat-memory-contract)
   - [Evidence and migration boundary](#evidence-and-migration-boundary)
+- [5. Tool calling: admit a proposal before any capability executes](#5-tool-calling-admit-a-proposal-before-any-capability-executes)
+  - [Requirements and gate order](#requirements-and-gate-order)
+  - [Four worked examples](#four-worked-examples-3)
+  - [Proposal, admission, execution, and result trace](#proposal-admission-execution-and-result-trace)
+  - [Executable tool boundary](#executable-tool-boundary)
+  - [Evidence boundary](#evidence-boundary-1)
 - [References and provenance](#references-and-provenance)
 
 ## 1. Prompt evaluation: turn a demo score into release evidence
@@ -646,6 +652,153 @@ This contract can demonstrate deterministic state transitions; it cannot compile
 
 The source uses explicit `messages` with Chat Completions, which remains useful for showing exactly what history is resent. OpenAI's current documentation recommends Responses for new projects and offers provider-managed conversation state as a separate design option; migrating must not erase the application's scope, authorization, deletion, and evidence duties. Current Spring AI documentation similarly distinguishes memory from full history and now directs new work from the deprecated `ChatMemory` abstraction toward Session Memory. Treat either migration as a behavior change with its own tests, not as a reason to duplicate the platform-wide conversation-state chapter here.
 
+## 5. Tool calling: admit a proposal before any capability executes
+
+The source lab is deliberately narrow: a model may propose one `calculate` call, Java validates exactly three arguments, `Calculator` performs only addition or multiplication with bounded `BigDecimal` values, and the second model request receives no tools. Its strict JSON Schema improves argument shape; `parallel_tool_calls: false` limits the reply to zero or one call. The tests correctly reject an unknown tool and an extra argument before the second model request.
+
+The production lesson is stronger than “use strict schemas.” A tool call is an **untrusted proposal**. The application—not the model, prompt, schema, or transcript—must derive the available tool set from the authenticated request, authorize the current principal at execution time, validate exact arguments, enforce a call/deadline budget, and require action-bound approval and idempotency for mutations. Only then may a small adapter invoke a capability.
+
+### Requirements and gate order
+
+| Gate | Server-owned evidence | Reject or stop when |
+|---|---|---|
+| execution budget | remaining calls, deadline and cancellation state for this turn | the next attempt would exceed any bound |
+| call identity | nonblank provider call ID tied to the current response | a result could not be correlated safely |
+| tool allowlist | tools selected by server policy for this principal and turn | the model names an unknown or unavailable tool |
+| authorization | current tenant, subject, resource and capability decision | the caller lacks permission now, even if an earlier message claimed approval |
+| exact argument shape | required names, no extra names, expected primitive/container types | parsing is ambiguous or fields are missing/extra |
+| semantic validation | units, ranges, precision, resource ownership and cross-field invariants | schema-valid values violate application rules |
+| mutation controls | action-bound approval, expiry, idempotency key and request digest | approval is stale/mismatched or a key is reused for different semantics |
+| bounded adapter | parameterized API call with timeout and least privilege | arbitrary code, shell, URL or query text would be executed |
+| result boundary | typed status, safe output and audit event | raw provider bodies, credentials or sensitive backend errors would escape |
+
+Evaluate gates before the side effect and in a stable order. A strict schema can make `{"account":"acct-0042","limit":"250.00"}` well formed; it cannot establish that the caller owns that account, may change the limit, intended this exact value, or has not already caused the mutation.
+
+```mermaid
+flowchart TD
+  A[Model proposes call] --> B[Budget and call ID]
+  B --> C[Allowlist and authorization]
+  C --> D[Shape and semantic validation]
+  D --> E{Mutating?}
+  E -->|no| F[Bounded adapter]
+  E -->|yes| G[Approval and idempotency]
+  G --> F
+  F --> H[Typed result and audit]
+```
+
+OpenAI's current function-calling documentation recommends strict mode, explains that a response may contain zero, one, or many calls, and makes the application responsible for checking task limits before executing each function. Spring AI likewise states that the application owns execution: the model requests a call but never receives direct access to the underlying API. Current Spring AI also exposes explicit maximum-call controls and confirmation for risky tools; those framework features still require application authorization and argument policy.
+
+### Four worked examples
+
+#### Example 1 — an unknown tool stops before dispatch
+
+The authenticated turn exposes only `calculate`, but the model returns `run_shell`. Reject at the allowlist gate. Do not attempt to deserialize shell arguments, do not send a synthetic success result, and do not continue a tool loop that assumes the call ran. Record only safe metadata such as turn ID, proposed tool name, policy revision and `TOOL_NOT_ALLOWED`.
+
+This is the source lab's most important test generalized into a rule: dispatch must be a lookup in a server-constructed map of small adapters, never reflection over arbitrary class or method names. Tool descriptions influence model selection; they are not authority.
+
+#### Example 2 — exact decimals pass; extra or ambiguous values fail
+
+For `calculate(operation=add,a=0.1,b=0.2)`, parse the original decimal strings with `BigDecimal(String)` and return `0.3`. Reject an added `debug=true` field even if the provider said the schema was strict. Also reject exponent notation if the application contract permits only plain decimals, more than six fractional digits, precision over 18, magnitude over `1,000,000,000`, or an operation outside `add|multiply`.
+
+| Proposal | Admission | Reason |
+|---|---|---|
+| `add, 0.1, 0.2` | execute | exact shape and bounded decimal values |
+| `add, 1, 2, debug=true` | reject | unexpected field |
+| `divide, 1, 2` | reject | operation not allow-listed |
+| `add, 1000000001, 2` | reject | magnitude bound exceeded |
+
+The deterministic `toolResult` is the application's evidence of the calculation. A later model explanation may still misstate it, so clients that need the numeric answer should consume the typed result rather than scrape prose.
+
+#### Example 3 — a mutation needs fresh, action-bound approval
+
+Suppose a later lab adds `set_limit(account, limit)`. The model proposes `acct-0042, 250.00`; it does not authorize the change. The server first verifies `billing:write` for that account, canonicalizes the validated request, and computes a digest. Human approval must bind the call ID and digest, expire promptly, and be checked immediately before execution.
+
+Approval for `250.00` must not permit `300.00`, another account, or another call. A transcript sentence such as “approved” is untrusted conversation content. OWASP's current prompt-injection guidance explicitly recommends execution-time permission checks, tool-specific validation and action-specific approval outside the model.
+
+```mermaid
+sequenceDiagram
+  participant M as Model
+  participant P as Policy boundary
+  participant H as Human
+  participant T as Tool adapter
+  M->>P: set_limit proposal
+  P->>P: authorize and validate
+  P-->>H: exact action + digest
+  H-->>P: approve call + digest
+  P->>P: recheck expiry and identity
+  P->>T: execute once
+  T-->>P: typed result
+```
+
+#### Example 4 — idempotency and budgets bound repeated execution
+
+The first approved `set_limit` with key `idem-7` executes and stores `(key, request digest, result)`. An exact replay returns the stored result without another mutation. Reusing `idem-7` for `300.00` is a conflict, not a new request. Authorization and validated semantics are still checked before replay so a stale key is not an access bypass.
+
+For the source calculator, set a one-execution budget and disable tools on the final explanation request. If the first response contains more than one call, the call ID is missing, or a second call appears after the budget is consumed, stop. A retry policy belongs outside the model loop and needs its own deadline and attempt ledger; silent autonomous retries can multiply side effects.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Proposed
+  Proposed --> Rejected: any gate fails
+  Proposed --> Approved: all gates pass
+  Approved --> Executed: adapter succeeds
+  Executed --> Replayed: same key + digest
+  Executed --> Conflict: same key + different digest
+  Rejected --> [*]
+  Replayed --> [*]
+  Conflict --> [*]
+```
+
+### Proposal, admission, execution, and result trace
+
+Keep the audit trace separate from model-visible prose and redact sensitive values. A useful record names the first failed gate without persisting credentials or raw provider bodies.
+
+```text
+turn=turn-184  provider_call=call-7  principal=tenant/acme/user/42
+policy=tools@19  tool=set_limit  request_sha256=…  idempotency=idem-7
+budget_before=1  authorization=ALLOW  validation=PASS
+approval=human/87  approval_expires=2026-12-18T15:04:00Z
+terminal=EXECUTED  backend_status=OK  budget_after=0
+```
+
+The model receives only the minimum typed result needed to continue, for example `{"status":"updated","limit":"250"}`. Do not return stack traces, internal URLs, SQL, authorization rationale, secrets, or a backend response body. Treat tool output as untrusted input on the next model turn: it may contain retrieved prompt injection or hostile markup even when the adapter executed correctly.
+
+For `N` proposed calls and at most `A` argument fields per call, admission is `O(N × A)` plus authorization/backend costs. Configure a small `N`; do not advertise an unbounded loop. The source's `N = 1` is an excellent learning default.
+
+### Executable tool boundary
+
+[`ToolCallingBoundaryContracts.java`](ToolCallingBoundaryContracts.java) is a dependency-free Java 17 contract containing:
+
+- a server-owned tool registry and per-turn allowlist;
+- execution-time capability checks before argument parsing or dispatch;
+- exact argument-name, operation, decimal syntax, precision and range validation;
+- exact `BigDecimal` arithmetic for the source calculator;
+- action-digest approval plus expiry for a teaching mutation;
+- idempotent replay and conflicting-key rejection;
+- a per-turn execution budget;
+- four named examples and 10,000 seeded first-failed-gate comparisons against a separate oracle.
+
+Run it from the repository root in a Java 17+ environment:
+
+```bash
+java study-guides/ai/projects/ToolCallingBoundaryContracts.java
+```
+
+The mutating `set_limit` adapter is a documentation-only extension used to make approval and idempotency executable; it is not copied from or claimed to exist in the calculator project. The actual source implementation and its tests remain in their project repository.
+
+### Evidence boundary
+
+The contract proves deterministic gate order, exact-decimal handling, approval binding, replay/conflict behavior and execution budgeting for an in-process teaching adapter. It does **not** prove:
+
+- that a model selects the correct tool or extracts the intended operands;
+- live OpenAI or Spring AI request/response compatibility;
+- real authentication, account ownership, policy-engine correctness or approval UX;
+- transactional idempotency across crashes, multiple instances or a real backend;
+- prompt-injection resistance, safe rendering of tool output, rate limiting, privacy, latency or cost;
+- compilation or integration of the archived Spring Boot/Gradle project.
+
+Those claims need provider fixtures, authorization integration tests, a durable transactional idempotency store, harmless adversarial tool substitutes, failure injection and controlled live evaluations. Finishing this section exhausts the selected five-lab archive; it does not complete the wider AI-project intake or the repository's DSA backlog.
+
 ## References and provenance
 
 ### Lab 1 references verified on 12 December 2026 ET
@@ -707,3 +860,18 @@ Lab 4 source provenance:
 - Compared source members `SessionStore.java` (`24bed5361555e0cf84194d49e0e8e123f51da91183104d7d048bbcced39342d5`), `Api.java` (`6ee96e50c665c09d68e46f1c4e2f4851bd72e5708ca58c1d36ef5f600085c322`) and `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`), plus `SessionStoreTest.java` (`943c192bc865871a9ef36992a9fa795733719f37db2dea5f990f6180f11ccdb4`) and `ApiTest.java` (`d0208bb07eebf983f1d58892f3b222c446cc177f93edf65996d5b07b386d4bf5`). Project source remains in its source repository; this guide retains only a distinct documentation contract.
 - Existing AI Platform Chapter 17 was compared and remains canonical for durable history, token-budget context selection, summary lineage, optimistic finalization, deletion, and derived-store cleanup. This section owns only the compact lab's executable scoped-turn boundary and does not copy the older or broader design.
 - Next bounded AI-project source section after fair-domain rotation: `03-tool-calling/README.md`, lines 1–162, SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`. That final lab, wider intake, and the live placeholder backlog remain incomplete.
+
+### Lab 5 references verified on 18 December 2026 ET
+
+- OpenAI, [Function calling](https://developers.openai.com/api/docs/guides/function-calling) — strict schemas, zero/one/multiple calls, tool choice, parallel-call control and the application's duty to check task limits before execution.
+- Spring AI, [Tool Calling](https://docs.spring.io/spring-ai/reference/api/tools.html), [The Tool Calling Loop](https://docs.spring.io/spring-ai/reference/tools/loop.html) and [Tool Call Confirmation](https://docs.spring.io/spring-ai/reference/api/tools/tool-call-confirmation.html) — application-owned execution, explicit loop/call limits, custom approval/budget control and stateless action confirmation.
+- OWASP, [LLM Prompt Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) — execution-time permission checks, tool-specific validation, least privilege, action-specific approval and untrusted tool output.
+- Oracle, [Java 21 `BigDecimal`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html) — immutable arbitrary-precision decimal semantics and predictable string construction used by the executable contract.
+
+Lab 5 source provenance:
+
+- Refreshed Library archive `spring-boot-ai-labs.zip`, 342,166 bytes, SHA-256 `beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09`; all 104 paths passed traversal and absolute-path screening.
+- Selected member `03-tool-calling/README.md`, lines 1–162, SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`.
+- Compared source members `AiGateway.java` (`81fcd135aa2fd491bd82c01ab775b8d1a323dfbc62f95e3667d483ccec66218e`), `Api.java` (`3227ac4eab063fb5131a8d8a31f23a890cde3451cab9bdef24394fc460c405af`) and `Calculator.java` (`e27c89056d990498a3fff1ebbd722d5bedc87434723596adee64c473a36f2b96`), plus `ToolValidationTest.java` (`dd8c6585e000e7f52d823bb7d9119d70a4ea9763616dcf24baceefae883c2fd0`), `CalculatorTest.java` (`1364152fa6e8d8a6a616b0f2d2ddc834a7173f6a2875528b8bca1067243ed8c4`) and `ApiTest.java` (`6667a0e8d0c4ac52ac3a0d35aaa4f1412bb10acb27a2867c7233e077315a5123`). Project source remains in its source repository; this guide retains only a distinct documentation contract.
+- Existing AI Platform security, authorization and idempotency chapters remain canonical for platform-wide design. This lab owns only the compact calculator comparison and executable proposal-admission boundary. The selected five-lab archive is exhausted; wider project intake and the live placeholder backlog remain incomplete.
+

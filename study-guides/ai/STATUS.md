@@ -1,10 +1,10 @@
 # AI Enrichment Status
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-18.
 
-## AI project labs — December 17, 2026 ET
+## AI project labs — December 18, 2026 ET
 
-State: **PROMOTED incrementally; Labs 1–4 complete; tool-calling lab remains**.
+State: **PROMOTED incrementally; Labs 1–5 complete; selected five-lab archive exhausted; wider intake remains**.
 
 Canonical pair:
 
@@ -29,7 +29,11 @@ Lab 4 selects refreshed `02-chat-memory/README.md` lines 1–159 (SHA-256 `959f8
 
 Lab 4 validation: `ChatMemoryBoundaryContracts.java` passed four named examples plus 10,000 seeded transition traces and 265,271 checks under Java 21 source-file launch. Standalone `javac` was unavailable, so Java 17 bytecode compilation is not claimed. The archived Spring application, live provider, persistence, multi-instance concurrency, browser, assistive-technology and rendered-Mermaid QA were also unavailable. Deterministic reader and link validation results are recorded in the machine-readable queue after publication. The live literal-marker audit is 116 total / 44 Trees; this section added none.
 
-Exact continuation: re-evaluate fair-domain rotation before another AI pass. When AI-project rotation recurs, compare and deepen only `03-tool-calling/README.md` lines 1–162 (SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`). That final lab, wider intake, and the placeholder backlog are incomplete.
+Lab 5 selects refreshed `03-tool-calling/README.md` lines 1–162 (SHA-256 `ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f`) and compares its provider adapter, API, decimal calculator and three focused test classes. It preserves the source's strict schema, one-call bound, unknown-tool rejection and exact `BigDecimal` behavior, then adds a stable gate order, execution-time authorization, semantic validation, action-bound approval, idempotency, four worked examples, three diagrams, a trace and a dependency-free executable contract. Existing platform-wide AI security and idempotency chapters remain canonical; this section owns the compact source comparison and proposal-admission boundary.
+
+Lab 5 validation: all five AI-project contracts passed under Java 21 source-file launch; `ToolCallingBoundaryContracts.java` passed four named examples plus 10,000 seeded first-failed-gate comparisons and 10,012 checks. Standalone `javac` was unavailable, so Java 17 bytecode compilation is not claimed. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 66,939-byte Markdown at SHA-256 `df1485d5c4eb3f8a6df400e0c6ac3b1890dfa30880fdf221a588224a10e63f19` with 103 unique IDs, eight search entries, 66 resolved fragments, six local links, 58 balanced fence markers and 17 Mermaid sources; deterministic 246,988-byte HTML SHA-256 is `7093f2cbeaf38d4ffee1d99f7e40a7293adf1ae7335512a4fbb5d18bb2b05497`. Search JSON, responsive/search controls and JavaScript syntax passed. The archived Spring application, Gradle integration, live provider, real authorization/approval/idempotency stores, browser, assistive-technology and rendered-Mermaid QA were not run. The fresh live literal-marker audit remains 115: 0 graph, 18 stack/queue, 27 linked list, 43 trees/BST and 27 hashing.
+
+Exact continuation: re-evaluate fair-domain rotation. The selected `spring-boot-ai-labs.zip` teaching archive is exhausted; do not invent a sixth lab. The next confirmed bounded source gaps are Trees L-8 lines 507–557 and, on a later DevOps pass, Section 27.2 lines 1330–1345. Wider project intake and the live placeholder backlog remain incomplete.
 
 ## AI platform engineering
 
@@ -133,5 +137,6 @@ Next action:
 2. On the next AI-platform pass, process Chapter 21 only.
 3. On a later AI-foundations pass, deepen hybrid retrieval/reranking evaluation and prompt-injection containment.
 4. Keep project source code in the existing Spring Boot AI repositories; this repository holds learning documentation only.
+
 
 
