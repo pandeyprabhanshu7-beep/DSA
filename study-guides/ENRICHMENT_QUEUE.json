@@ -969,7 +969,7 @@
         "cicd_aws_azure_teamcity_jenkins_guide.html",
         "ai_cicd_spring_python_guides_complete.zip"
       ],
-      "last_processed_at": "2026-12-18T15:37:53-05:00",
+      "last_processed_at": "2026-12-18T21:47:21-05:00",
       "processed_sections": [
         "Claim-bound release authorization — four decisions, OIDC-to-STS trace, exact-claim invariant and Java policy model",
         "Rollback and concurrent releases — four races, compare-and-set trace, immutable release record and Java concurrency model",
@@ -977,7 +977,8 @@
         "TeamCity/Jenkins agent isolation — eight admission/lifecycle gates, four decisions, first-failed-gate trace, two diagrams and Java contract",
         "GitHub Actions OIDC trust admission — exact tenancy claims, immutable-subject migration, four decisions, claim/account traces, two diagrams and Java contract",
         "Azure Pipelines federation admission — protected service-connection authorization, Entra-issuer migration, four decisions, connection/publication traces, two diagrams and Java contract",
-        "GitLab CI OIDC admission — fourteen ordered gates, stable GitLab.com identity, offering-specific trust boundaries, four decisions, claim/publication traces, two diagrams and Java contract"
+        "GitLab CI OIDC admission — fourteen ordered gates, stable GitLab.com identity, offering-specific trust boundaries, four decisions, claim/publication traces, two diagrams and Java contract",
+        "Build-to-GitOps promotion admission — fourteen ordered gates connect exact build evidence, immutable digest/provenance, execution-bound approval, reviewed desired state, scoped reconciliation, health and source-of-truth rollback; four decisions, two traces and Java contract"
       ],
       "source_revision": {
         "baseline_commit": "a2990d507473430a8b46563b8f6c6c0dcd4864c8",
@@ -987,14 +988,14 @@
         "selected_inner_sha256": "10deac7075831e2c2fbd88757ead4e284c7ff0fcd4ab3e9693553502be91919e",
         "compared_library_file_id": "libfile_0bfe6eef3e148191b043eec8eb84f5e0",
         "compared_html_sha256": "a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d",
-        "selected_section_lines": "direct standalone HTML lines 1346-1356 (Section 27.3 GitLab CI)",
-        "selected_section_sha256": "f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280",
-        "canonical_sha256_after": "5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c",
-        "standalone_refreshed_at": "2026-12-18T15:37:53-05:00"
+        "selected_section_lines": "direct standalone HTML lines 1357-1403 (Section 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton)",
+        "selected_section_sha256": "4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7",
+        "canonical_sha256_after": "6da3945c8845ab4554795773649d99587a6599202259f44f29b7410d9bc9f273",
+        "standalone_refreshed_at": "2026-12-18T21:47:21-05:00"
       },
-      "last_successful_commit": "ddd001c17787f5cd5545e24c77184a6bd8ac3235",
-      "validation": "The refreshed 194,744-byte standalone Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d and only direct lines 1346-1356 were selected. Current primary GitLab ID-token, AWS OIDC condition-key and runner-security references were verified. GitLabOidcAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate checks; Azure Pipelines, GitHub OIDC, agent-isolation and probe-rollout contracts remained green under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 158,681-byte Markdown at SHA-256 5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c with 671 unique IDs, 30 search entries, 126 balanced fences, 22 Mermaid sources, 14 verified relative links, 519 resolved fragments and deterministic 663,973-byte HTML SHA-256 9562561d9c186f628689eaff820a5a68070784c0b3f439929ee23cfdacaed168. Both executable script blocks parsed as JavaScript. Content commit ddd001c17787f5cd5545e24c77184a6bd8ac3235 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Live GitLab/AWS/Kubernetes/TeamCity/Jenkins integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 113.",
-      "next_action": "Re-evaluate fair-domain rotation. GitLab CI OIDC admission is complete for this bounded pass; on the next DevOps turn compare only Section 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton at direct lines 1357-1403 (SHA-256 4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7) before selecting one section.",
+      "last_successful_commit": "231c5437aa5b1c56ddb112811ee6aebbb1e4e4ba",
+      "validation": "The refreshed 194,744-byte standalone Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d and only direct lines 1357-1403 were selected at section SHA-256 4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7. Current primary AWS, Argo CD, Flux and Tekton references were verified. GitOpsPromotionAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate checks; all six DevOps contracts remained green under OpenJDK 21 source-file launch. Standalone javac was unavailable. Two Pandoc 3.1.11.1 builds were identical. Reader validation recovered exact 171,227-byte Markdown at SHA-256 6da3945c8845ab4554795773649d99587a6599202259f44f29b7410d9bc9f273 with 711 unique IDs, 30 search entries, 134 balanced fences, 24 Mermaid sources, 15 verified relative references, 554 resolved fragments and deterministic 712,576-byte HTML SHA-256 1d0505df8f5ca3b3b9990109fc10b45f73ec728a727626ec2da126df547acc7f. Both executable script blocks parsed as JavaScript. Content commit 231c5437aa5b1c56ddb112811ee6aebbb1e4e4ba used an expected-head guard and all six local Git blob identities matched the created remote blobs. Live AWS/registry/Git/Argo CD/Flux/Tekton/Kubernetes integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 112.",
+      "next_action": "Re-evaluate fair-domain rotation. Build-to-GitOps promotion admission is complete for this bounded pass; on the next DevOps turn compare only Section 28 Troubleshooting workbook at direct lines 1404-1413 (SHA-256 45a8ce34b3df7a34997c71fe431b9be3a43ac829dcc468260da9cae1fb4ca41a) before selecting one section.",
       "priority": 13
     },
     {
@@ -1328,7 +1329,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Trees L-10 Iterative Inorder is promoted as BT-9 at content commit 1992fc596546b89beb60e2ddf5a0e2951e27bb81. Re-evaluate fair-domain rotation; next compare DevOps Section 27.4 lines 1357-1403, and on the next Trees pass compare L-11 lines 660-710 against BT-10. Keep the open 112-placeholder backlog.",
+    "next_action": "DevOps Section 27.4 build-to-GitOps promotion admission is promoted at content commit 231c5437aa5b1c56ddb112811ee6aebbb1e4e4ba. Fair-domain rotation next compares Trees L-11 lines 660-710 against BT-10; on the next DevOps pass compare Section 28 lines 1404-1413. Keep the open 112-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1640,15 +1641,16 @@
       "DevOps Section 27.2 Azure Pipelines: selected confirmed standalone HTML lines 1330-1345; added ten federation admission gates, four decisions, two diagrams, protected-resource and publication traces, 2027 issuer-migration warning and executable Java contract",
       "Trees BT-8: selected confirmed Take U Forward Tree v3 L-9 lines 558-608; added an immutable root-left-right contract, four examples, three diagrams, LIFO-frontier trace, executable Java, proof and a deterministic/seeded recursive-oracle harness",
       "DevOps Section 27.3 GitLab CI: selected confirmed standalone HTML lines 1346-1356; added fourteen OIDC admission gates, four decisions, stable identity and provider-boundary guidance, two diagrams, traces and executable Java contract",
-      "Trees BT-9: selected confirmed Take U Forward Tree v3 L-10 lines 609-659; added an immutable left-root-right contract, four examples, two diagrams, current/stack trace, executable Java, proof and a deterministic/seeded recursive-oracle harness"
+      "Trees BT-9: selected confirmed Take U Forward Tree v3 L-10 lines 609-659; added an immutable left-root-right contract, four examples, two diagrams, current/stack trace, executable Java, proof and a deterministic/seeded recursive-oracle harness",
+      "DevOps Section 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton: selected confirmed standalone HTML lines 1357-1403; added fourteen build-to-GitOps admission gates, four decisions, two traces, implementation shapes, source-of-truth rollback and executable Java contract"
     ],
-    "processed_section": "Confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md L-10 Iterative Inorder lines 609-659 only; promoted as canonical BT-9",
-    "validation": "The refreshed 155,878-byte Library source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-10 lines 609-659 were SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548. IterativeInorderTraversal passed four examples, 10,000 seeded proper trees and 30,017 checks against an independent recursive oracle under Java 21 source-file launch; all traversal companions passed. Standalone javac was unavailable. Two reader builds were identical. Reader validation recovered exact 311,850-byte Markdown at SHA-256 1224bc84993dbe3d4df4396b6fb6436164fc49cf98b9a353da8484e1f0c89ec0 with 54 unique IDs, 269 fragments, 12 canonical relative links, 146 fences, 20 Mermaid sources and three scripts; deterministic HTML SHA-256 is 17291a878474755fb269b382a289f8c8fbeaac640acec811da2c8d0149076cce. Content commit 1992fc596546b89beb60e2ddf5a0e2951e27bb81 used an expected-head guard and matching created blobs. Browser, assistive and rendered-Mermaid QA were unavailable. The live placeholder audit is 112 total / 40 Trees.",
+    "processed_section": "Confirmed cicd_aws_azure_teamcity_jenkins_guide.html Section 27.4 lines 1357-1403 only; deepened canonical build-to-GitOps promotion admission",
+    "validation": "The refreshed 194,744-byte standalone CI/CD Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d; selected Section 27.4 lines 1357-1403 were SHA-256 4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7. GitOpsPromotionAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate checks; all six DevOps contracts passed under Java 21 source-file launch. Two reader builds were identical and recovered exact 171,227-byte Markdown at SHA-256 6da3945c8845ab4554795773649d99587a6599202259f44f29b7410d9bc9f273; deterministic 712,576-byte HTML SHA-256 is 1d0505df8f5ca3b3b9990109fc10b45f73ec728a727626ec2da126df547acc7f. Content commit 231c5437aa5b1c56ddb112811ee6aebbb1e4e4ba used an expected-head guard and matching created blobs. Standalone javac, live provider/controller integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 112.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "1992fc596546b89beb60e2ddf5a0e2951e27bb81",
-    "last_processed_at": "2026-12-18T20:37:53-05:00",
-    "next_batch_decision": "Trees L-10 Iterative Inorder lines 609-659 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation next; compare DevOps Section 27.4 lines 1357-1403, and on the next Trees turn compare L-11 lines 660-710 against BT-10. Wider intake and the 112-placeholder backlog remain open."
+    "last_successful_commit": "231c5437aa5b1c56ddb112811ee6aebbb1e4e4ba",
+    "last_processed_at": "2026-12-18T21:47:21-05:00",
+    "next_batch_decision": "DevOps Section 27.4 lines 1357-1403 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Fair-domain rotation next compares Trees L-11 lines 660-710 against BT-10; the next DevOps boundary is Section 28 lines 1404-1413. Wider intake and the 112-placeholder backlog remain open."
   }
 }
 
