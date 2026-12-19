@@ -193,9 +193,9 @@
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-18T10:37:56-05:00",
+      "last_read_at": "2026-12-18T20:37:53-05:00",
       "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, and L-4 traversal overview is already represented by richer BT-3. L-5 through L-8 are promoted as BT-4 through BT-7. L-9 Iterative Preorder at lines 558-608 (section SHA-256 88a2003ad5e2ab6b7e7bb98b68c73d36c5adbd14ee5fdbfb1ad51d4a94128b40) is now promoted as BT-8. The next genuinely unpromoted source lesson is L-10 Iterative Inorder at lines 609-659 (section SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548); L-2 is the C++ representation variant and is not a separate Java-guide card."
+      "selection": "Refreshed confirmed Library source. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, and L-4 traversal overview is already represented by richer BT-3. L-5 through L-8 are promoted as BT-4 through BT-7. L-9 Iterative Preorder at lines 558-608 is promoted as BT-8, and L-10 Iterative Inorder at lines 609-659 (section SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548) is promoted as BT-9. The next genuinely unpromoted source lesson is L-11 Iterative Postorder with two stacks at lines 660-710 (section SHA-256 218e0a4039d4f87242a657bd9c68fea4ec22821c26f3b218635611f8b96c299e); L-2 is the C++ representation variant and is not a separate Java-guide card."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -554,7 +554,7 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-18T10:37:56-05:00",
+      "last_processed_at": "2026-12-18T20:37:53-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
         "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
@@ -562,19 +562,20 @@
         "BT-5 Recursive Inorder Traversal — selected source L-6 lines 407-457; strict left-root-right returned-list contract, four examples, five-step trace, two diagrams, executable Java, proof and 10,000 seeded iterative-oracle checks",
         "BT-6 Recursive Postorder Traversal — selected source L-7 lines 456-506; strict left-right-root returned-list contract, four examples, five-step frame-completion trace, two diagrams, executable Java, proof and 10,000 seeded independent-oracle checks",
         "BT-7 Level Order Traversal — selected source L-8 lines 507-557; strict immutable nested-level contract, four examples, frozen-frontier trace, three diagrams, executable Java, proof and 10,000 seeded independent depth-oracle checks",
-        "BT-8 Iterative Preorder Traversal — selected source L-9 lines 558-608; strict immutable root-left-right contract, four examples, LIFO-frontier trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks"
+        "BT-8 Iterative Preorder Traversal — selected source L-9 lines 558-608; strict immutable root-left-right contract, four examples, LIFO-frontier trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
+        "BT-9 Iterative Inorder Traversal — selected source L-10 lines 609-659; strict immutable left-root-right contract, four examples, current/stack frontier trace, two diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks"
       ],
-      "last_successful_commit": "9be0bcbbd44a4e971eb17350f3152432fda6619d",
-      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-9 lines 558-608 SHA-256 88a2003ad5e2ab6b7e7bb98b68c73d36c5adbd14ee5fdbfb1ad51d4a94128b40. IterativePreorderTraversal passed four named examples plus 10,000 seeded proper trees against an independent recursive oracle with visit-count, output immutability, child-reference immutability and shared-child precondition checks under OpenJDK 21 source-file launch (30,017 checks); all prior traversal harnesses also passed. Two reader builds were identical and recovered the exact 306,331-byte canonical Markdown at SHA-256 3faea25dbf1337db375104a147d683c8e09f47a89d640b9b4567e3b544f4b130; deterministic 321,340-byte HTML SHA-256 is 8605d305d62732fc078d017f314c4917c2119f037496abf1a73b4fba1c5d531f. Validation passed 54 unique explicit IDs, 269 resolved internal fragments, 14 relative links, 142 balanced fence markers, 18 Mermaid sources, three script blocks, payload equality and JSON parsing. Content commit 9be0bcbbd44a4e971eb17350f3152432fda6619d used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 113 total / 41 Trees.",
-      "next_action": "After fair-domain rotation, compare L-10 Iterative Inorder at lines 609-659 (section SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548) against canonical BT-9 before selecting one bounded section.",
+      "last_successful_commit": "1992fc596546b89beb60e2ddf5a0e2951e27bb81",
+      "validation": "Refreshed 155,878-byte source SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-10 lines 609-659 SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548. IterativeInorderTraversal passed four named examples plus 10,000 seeded proper trees against an independent recursive oracle with visit-count, output immutability, child-reference immutability and shared-child precondition checks under OpenJDK 21 source-file launch (30,017 checks); recursive traversal, level-order and iterative-preorder harnesses also passed. Two reader builds were identical and recovered the exact 311,850-byte canonical Markdown at SHA-256 1224bc84993dbe3d4df4396b6fb6436164fc49cf98b9a353da8484e1f0c89ec0; deterministic 326,951-byte HTML SHA-256 is 17291a878474755fb269b382a289f8c8fbeaac640acec811da2c8d0149076cce. Validation passed 54 unique explicit IDs, 269 resolved internal fragments, 12 canonical relative links, 146 balanced fence markers, 20 Mermaid sources, three script blocks, exact payload equality and executable inline JavaScript parsing. Content commit 1992fc596546b89beb60e2ddf5a0e2951e27bb81 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 112 total / 40 Trees.",
+      "next_action": "After fair-domain rotation, compare L-11 Iterative Postorder with two stacks at lines 660-710 (section SHA-256 218e0a4039d4f87242a657bd9c68fea4ec22821c26f3b218635611f8b96c299e) against canonical BT-10 before selecting one bounded section.",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "processed_lines": "558-608",
-        "selected_section_sha256": "88a2003ad5e2ab6b7e7bb98b68c73d36c5adbd14ee5fdbfb1ad51d4a94128b40",
-        "canonical_markdown_sha256_after": "3faea25dbf1337db375104a147d683c8e09f47a89d640b9b4567e3b544f4b130"
+        "processed_lines": "609-659",
+        "selected_section_sha256": "1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548",
+        "canonical_markdown_sha256_after": "1224bc84993dbe3d4df4396b6fb6436164fc49cf98b9a353da8484e1f0c89ec0"
       }
     },
     {
@@ -1327,7 +1328,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "GitLab CI OIDC admission is promoted at content commit ddd001c17787f5cd5545e24c77184a6bd8ac3235. Re-evaluate fair-domain rotation; next compare Trees L-10 Iterative Inorder at lines 609-659 against BT-9, and on the next DevOps pass compare Section 27.4 lines 1357-1403. Keep the open 113-placeholder backlog.",
+    "next_action": "Trees L-10 Iterative Inorder is promoted as BT-9 at content commit 1992fc596546b89beb60e2ddf5a0e2951e27bb81. Re-evaluate fair-domain rotation; next compare DevOps Section 27.4 lines 1357-1403, and on the next Trees pass compare L-11 lines 660-710 against BT-10. Keep the open 112-placeholder backlog.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1638,15 +1639,16 @@
       "Trees BT-7: selected confirmed Take U Forward Tree v3 L-8 lines 507-557; added an immutable nested-level contract, four examples, three diagrams, frozen-frontier trace, Java breadth-first traversal, proof and a deterministic/seeded depth-oracle harness",
       "DevOps Section 27.2 Azure Pipelines: selected confirmed standalone HTML lines 1330-1345; added ten federation admission gates, four decisions, two diagrams, protected-resource and publication traces, 2027 issuer-migration warning and executable Java contract",
       "Trees BT-8: selected confirmed Take U Forward Tree v3 L-9 lines 558-608; added an immutable root-left-right contract, four examples, three diagrams, LIFO-frontier trace, executable Java, proof and a deterministic/seeded recursive-oracle harness",
-      "DevOps Section 27.3 GitLab CI: selected confirmed standalone HTML lines 1346-1356; added fourteen OIDC admission gates, four decisions, stable identity and provider-boundary guidance, two diagrams, traces and executable Java contract"
+      "DevOps Section 27.3 GitLab CI: selected confirmed standalone HTML lines 1346-1356; added fourteen OIDC admission gates, four decisions, stable identity and provider-boundary guidance, two diagrams, traces and executable Java contract",
+      "Trees BT-9: selected confirmed Take U Forward Tree v3 L-10 lines 609-659; added an immutable left-root-right contract, four examples, two diagrams, current/stack trace, executable Java, proof and a deterministic/seeded recursive-oracle harness"
     ],
-    "processed_section": "Confirmed cicd_aws_azure_teamcity_jenkins_guide.html Section 27.3 GitLab CI lines 1346-1356 only; deepened canonical GitLab OIDC admission",
-    "validation": "The refreshed 194,744-byte Library source remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d; selected Section 27.3 lines 1346-1356 were SHA-256 f2adbec02075bb780046e0e4478d79bb739ae6291249e962b48432be88dc4280. GitLabOidcAdmissionContracts passed four named decisions and 20,000 seeded first-failed-gate checks under Java 21 source-file launch; Azure, GitHub, agent-isolation and probe-rollout companions passed. Standalone javac was unavailable. Two reader builds were identical. Reader validation recovered exact 158,681-byte Markdown at SHA-256 5182f25b3d448558fb5e4daa165e3e07b9237e6fa6013bbb6eabbe97f51c563c with 671 unique IDs, 30 search entries, 519 fragments, 14 relative links, 126 fences, 22 Mermaid sources and four scripts; deterministic HTML SHA-256 is 9562561d9c186f628689eaff820a5a68070784c0b3f439929ee23cfdacaed168. Content commit ddd001c17787f5cd5545e24c77184a6bd8ac3235 used an expected-head guard and matching created blobs. Live GitLab/AWS, browser, assistive and rendered-Mermaid QA were unavailable. The live placeholder audit is 113 total / 41 Trees.",
+    "processed_section": "Confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md L-10 Iterative Inorder lines 609-659 only; promoted as canonical BT-9",
+    "validation": "The refreshed 155,878-byte Library source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-10 lines 609-659 were SHA-256 1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548. IterativeInorderTraversal passed four examples, 10,000 seeded proper trees and 30,017 checks against an independent recursive oracle under Java 21 source-file launch; all traversal companions passed. Standalone javac was unavailable. Two reader builds were identical. Reader validation recovered exact 311,850-byte Markdown at SHA-256 1224bc84993dbe3d4df4396b6fb6436164fc49cf98b9a353da8484e1f0c89ec0 with 54 unique IDs, 269 fragments, 12 canonical relative links, 146 fences, 20 Mermaid sources and three scripts; deterministic HTML SHA-256 is 17291a878474755fb269b382a289f8c8fbeaac640acec811da2c8d0149076cce. Content commit 1992fc596546b89beb60e2ddf5a0e2951e27bb81 used an expected-head guard and matching created blobs. Browser, assistive and rendered-Mermaid QA were unavailable. The live placeholder audit is 112 total / 40 Trees.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "ddd001c17787f5cd5545e24c77184a6bd8ac3235",
-    "last_processed_at": "2026-12-18T15:37:53-05:00",
-    "next_batch_decision": "DevOps Section 27.3 GitLab CI lines 1346-1356 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation next; compare Trees L-10 Iterative Inorder lines 609-659 against BT-9, and on the next DevOps turn compare Section 27.4 lines 1357-1403. Wider intake and the 113-placeholder backlog remain open."
+    "last_successful_commit": "1992fc596546b89beb60e2ddf5a0e2951e27bb81",
+    "last_processed_at": "2026-12-18T20:37:53-05:00",
+    "next_batch_decision": "Trees L-10 Iterative Inorder lines 609-659 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation next; compare DevOps Section 27.4 lines 1357-1403, and on the next Trees turn compare L-11 lines 660-710 against BT-10. Wider intake and the 112-placeholder backlog remain open."
   }
 }
 
