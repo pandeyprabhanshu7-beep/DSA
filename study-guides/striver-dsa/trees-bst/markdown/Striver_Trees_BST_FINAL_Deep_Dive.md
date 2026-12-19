@@ -1576,89 +1576,182 @@ The four examples, exact two-stack invariant, push-order counterexample, proof, 
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Iterative Postorder Using One Stack. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite proper binary tree, return its values in **left subtree → right subtree → node** order without recursion, without reversing the result, and with one explicit stack. The traversal is read-only: child references and node values must remain unchanged.
 
-### Three requirement-clarifying examples
+- `null` root returns the immutable empty list.
+- The input must be a tree: no cycle and no node identity reachable through two parents.
+- Equal values are still distinct visits; completion is tracked by **node identity**, never by value.
+- “One stack” counts traversal workspace, not the O(n) returned list.
+- A node may be appended only after both of its child subtrees are complete.
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Tree / level-order notation | Expected postorder | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[]` | `[]` | No node is pushed and no special sentinel is needed. |
+| 2 | `[7]` | `[7]` | The root becomes ready because both child subtrees are empty. |
+| 3 | right-skewed `1 → 2 → 3` | `[3,2,1]` | `lastVisited` prevents the completed right subtree from being entered again. |
+| 4 | `[1,2,3,4,5]` | `[4,5,2,3,1]` | The stack must revisit node 2 after left completion, defer it for node 5, then revisit it once more to emit. |
+
+```mermaid
+flowchart TD
+    A["1 · emit 5th"] --> B["2 · emit 3rd"]
+    A --> C["3 · emit 4th"]
+    B --> D["4 · emit 1st"]
+    B --> E["5 · emit 2nd"]
+```
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Trigger:** postorder requires a parent to wait for two child completions, but recursion is forbidden or unsafe. One stack records the active root-to-node path; one identity variable records which subtree most recently completed.
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** At a stack-top node, an uncompleted right child means “descend right”; no right child or `right == lastVisited` means “both subtrees are complete, so emit.”
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Recursive postorder is already O(n): recurse left, recurse right, then append the node. A two-stack iterative form is easier because it records root–right–left and reverses that order through a second stack. BT-10 covers that version. The one-stack form removes the second container by making the recursive “return from right child” event explicit with `lastVisited`; it saves a container, not an asymptotic height bound, and its invariant is more delicate.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+At the start of each outer-loop iteration:
+
+1. `result` is the finalized postorder prefix; every identity in it has both subtrees complete.
+2. The stack, bottom to top, is an active ancestor path. Its top is the only node whose next event can be decided.
+3. If `current != null`, that subtree has not been entered, so the only legal action is push and descend left.
+4. If `current == null`, the top node's left subtree is complete. If it has a right child other than `lastVisited`, enter that right subtree. Otherwise its right subtree is absent or just completed, so pop and append the node.
+5. `lastVisited` is either null or the root of the subtree completed most recently. Assign it only when a node is popped and emitted.
+
+Identity comparison is essential. If two different children both store value `5`, comparing values can falsely declare an unvisited right child complete.
+
+```mermaid
+flowchart TD
+    Q{"current exists?"}
+    Q -->|Yes| P["Push current; move left"]
+    P --> Q
+    Q -->|No| K["candidate = stack.peek()"]
+    K --> R{"right exists and right != lastVisited?"}
+    R -->|Yes| D["current = right"]
+    D --> Q
+    R -->|No| E["Pop, append, set lastVisited"]
+    E --> Q
+```
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For Example 4, stack is written **top first**. A “peek” does not remove the node.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Decision | `current` after decision | Stack | `lastVisited` | Output |
+|---:|---|---:|---|---:|---|
+| 0 | initialize | 1 | `[]` | — | `[]` |
+| 1 | push 1; descend left | 2 | `[1]` | — | `[]` |
+| 2 | push 2; descend left | 4 | `[2,1]` | — | `[]` |
+| 3 | push 4; descend left | null | `[4,2,1]` | — | `[]` |
+| 4 | 4 has no right; pop/emit | null | `[2,1]` | 4 | `[4]` |
+| 5 | 2 has unvisited right 5 | 5 | `[2,1]` | 4 | `[4]` |
+| 6 | push 5; descend left | null | `[5,2,1]` | 4 | `[4]` |
+| 7 | 5 has no right; pop/emit | null | `[2,1]` | 5 | `[4,5]` |
+| 8 | `2.right == lastVisited`; pop/emit | null | `[1]` | 2 | `[4,5,2]` |
+| 9 | 1 has unvisited right 3 | 3 | `[1]` | 2 | `[4,5,2]` |
+| 10 | push 3, then pop/emit | null | `[1]` | 3 | `[4,5,2,3]` |
+| 11 | `1.right == lastVisited`; pop/emit | null | `[]` | 1 | `[4,5,2,3,1]` |
+
+The central transition is step 8. Without the identity test, node 2 would send `current` back to node 5 forever.
+
+```mermaid
+sequenceDiagram
+    participant C as current
+    participant S as One stack
+    participant O as Output
+    C->>S: push 1, 2, 4
+    S->>O: pop 4
+    Note over S: peek 2; right 5 is unvisited
+    C->>S: push 5
+    S->>O: pop 5, then pop 2
+    Note over S: peek 1; right 3 is unvisited
+    C->>S: push 3
+    S->>O: pop 3, then pop 1
+```
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<Integer> postorderOneStack(Node root) {
+    List<Integer> order = new ArrayList<>();
+    Deque<Node> stack = new ArrayDeque<>();
+    Node current = root;
+    Node lastVisited = null;
+
+    while (current != null || !stack.isEmpty()) {
+        if (current != null) {
+            stack.push(current);
+            current = current.left;
+        } else {
+            Node candidate = stack.peek();
+            if (candidate.right != null && candidate.right != lastVisited) {
+                current = candidate.right;
+            } else {
+                order.add(candidate.value);
+                lastVisited = stack.pop();
+            }
+        }
+    }
+    return List.copyOf(order);
+}
 ```
+
+The executable repository companion is [IterativePostorderOneStack.java](../java/IterativePostorderOneStack.java). Its harness compares this algorithm with an independent recursive specification on four named examples and 10,000 seeded proper trees, checks visit count and child-reference immutability, rejects a shared-child shape during validation, and verifies immutable output.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`candidate.right != null && candidate.right != lastVisited` distinguishes “right subtree still pending” from “we just returned from that exact right subtree.” Removing the second clause repeatedly re-enters a completed right subtree. Comparing values instead of references fails when distinct nodes have equal values.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Initialization.** The result and stack are empty, `current` is the root and `lastVisited` is null. Thus the finalized prefix is correct and the whole tree is the only unexplored subtree.
+
+**Preservation.** Pushing `current` postpones that node and selects its left subtree, which must finish first. When `current` is null, the stack top's left subtree is complete. If its right child exists and is not `lastVisited`, selecting that right child is the only legal next work. Otherwise both child subtrees are complete, so popping and appending the candidate is exactly the next postorder event; assigning it to `lastVisited` records the completed subtree for its parent. Every transition preserves the invariant and the exact prefix.
+
+**Termination.** Each proper-tree node is pushed once, its right edge is entered at most once, and it is popped/appended once. The loop ends only when there is no unexplored current subtree and no postponed node. Therefore every reachable identity appears exactly once in left–right–root order.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty and singleton trees follow the same loop; no null is pushed into `ArrayDeque`.
+- A left-skewed tree accumulates O(n) nodes before the first emission. A right-skewed tree repeatedly uses `lastVisited` while ancestors remain pending.
+- Duplicate values require identity comparison; values do not prove subtree completion.
+- The implementation assumes a proper finite tree. A cycle can loop and a shared child can be emitted twice unless identity validation rejects the shape or the contract changes to graph traversal.
+- The algorithm copies integer values without arithmetic, so numeric overflow is irrelevant.
+- `ArrayDeque` is not thread-safe; concurrent structural mutation is outside the contract.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** O(n). Every node is pushed once and popped once; its right edge can trigger at most one descent.
+- **Auxiliary space:** O(h), where `h` is tree height—O(log n) for a balanced tree and O(n) in the worst case.
+- **Returned output:** O(n), reported separately from traversal workspace.
+- Compared with BT-10, this version removes the second O(n)-capable stack but introduces a completion-state branch; both remain O(n) time.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems in a proper-tree traversal, so memoization adds no value. The stack stores pending ancestors; `lastVisited` is the single fact needed to avoid recomputing whether the top node's right subtree just finished.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** LEFT FIRST; AT THE TOP, GO RIGHT ONCE OR EMIT AFTER THAT EXACT RIGHT CHILD RETURNS.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Compare with BT-10's two-stack reversal: simpler invariant, potentially O(n) second stack.
+2. Use `(node, phase)` frames to make enter/left-done/right-done states explicit; BT-12 reuses that technique to produce three orders.
+3. Morris postorder can reach O(1) auxiliary space only by temporary pointer threading and careful restoration.
+4. Return nodes instead of values when downstream logic needs identity.
+5. For lazy iteration, retain `current`, `stack` and `lastVisited` across calls; a `next()` may perform several internal transitions before one value becomes ready.
+
+### Sources and provenance
+
+- Selected source: `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`, refreshed SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`; only L-12 lines 711–761, section SHA-256 `d8fac0c6de11e1a4a731160372dd0e520fbee48995269bf0578ad382d3f75722`, was promoted here. L-13 begins at line 762 and remains unprocessed.
+- Take U Forward's current [Postorder Traversal in Binary Trees](https://takeuforward.org/blogs/data-structure-and-algorithm/trees/postorder-traversal-in-binary-trees?source=strivers-a2z-dsa-sheet), verified 19 December 2026 ET, states the left–right–root contract, iterative alternatives and O(n) traversal bound.
+- LeetCode's official [Binary Tree Postorder Traversal](https://leetcode.com/problems/binary-tree-postorder-traversal/) statement, verified 19 December 2026 ET, specifies the returned-value contract, empty/singleton boundaries and iterative follow-up.
+- NIST DADS defines [postorder traversal](https://xlinux.nist.gov/dads/HTML/postorderTraversal.html) as processing every subtree before its root.
+- Java SE 21 documents [`Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) LIFO stack equivalences and recommends it over legacy `Stack`; [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) documents null prohibition and non-thread-safe use.
+
+The branched example, identity-completion invariant, exact transition trace, diagrams, proof, immutable-result boundary, independent recursive oracle and seeded tests are repository-authored teaching additions. Generic recursion/graph placeholder text was removed rather than preserved as a competing explanation.
 
 [↑ Back to Index](#navigation-and-index)
 
