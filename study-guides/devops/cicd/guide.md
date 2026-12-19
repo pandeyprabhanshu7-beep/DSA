@@ -1900,9 +1900,139 @@ The executable [GitLab OIDC admission contract](GitLabOidcAdmissionContracts.jav
 
 ### 27.4 CodeBuild, CodePipeline, Argo CD, Flux and Tekton
 
-CodeBuild runs builds under a configured service role; its buildspec describes phases/artifacts. CodePipeline coordinates release stages. Their AWS-native identity integration can reduce external credential plumbing but does not eliminate permission scope or artifact provenance. See [CodeBuild buildspec](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html).
+CodeBuild runs builds under a configured service role; its buildspec describes phases and artifacts. CodePipeline coordinates release stages. AWS-native integration can reduce external credential plumbing, but it does not prove that a build was isolated, that an image is immutable or that a production approval refers to the same pipeline execution. The service role is an authority boundary: grant the build only the dependent-service actions it needs and do not treat a broad role as convenience configuration.
 
-Argo CD and Flux reconcile Kubernetes desired state from repositories; they complement a CI builder rather than necessarily replacing it. Tekton expresses pipeline tasks as Kubernetes resources and lets a platform team standardize execution inside clusters. Decide who owns runner updates, isolation, secrets, artifact storage and recovery before choosing a tool.
+Argo CD and Flux reconcile Kubernetes desired state from repositories; they complement a CI builder rather than necessarily replacing it. Tekton expresses `Task`, `Pipeline` and run objects as Kubernetes resources and can standardize in-cluster execution. These products occupy different layers. A sound design names the owner of build workers, credentials, artifact storage, desired-state review, controller scope, health observation and recovery instead of assuming that “GitOps” moves all of those duties into one product.
+
+#### 27.4.1 Requirements: one artifact, one reviewed intent, one scoped reconciler
+
+Use an immutable artifact digest as the join key between CI evidence and deployment intent. A tag such as `production` or `latest` can move after approval; `sha256:…` identifies the published bytes. Record the source revision, build identity, digest and provenance result with the pipeline execution. Then change the designated desired-state repository through review so that its manifest pins that same digest. A controller may reconcile only the reviewed repository, expected cluster and intended namespace under its approved identity.
+
+The executable admission model evaluates fourteen gates in this order:
+
+| Boundary | Required evidence | Failure meaning |
+|---|---|---|
+| Build input | Exact source revision | The build is not the reviewed source |
+| Build authority | Expected CodeBuild role or equivalent identity | The build used unintended cloud authority |
+| Build isolation | Approved isolated worker boundary | Untrusted or reusable state may have influenced the artifact |
+| Artifact identity | Registry digest with the `sha256:` algorithm and 64 lowercase hex digits | A mutable tag or absent digest cannot bind later approval |
+| Artifact provenance | Provenance/attestation verification succeeded under the organization policy | A digest identifies bytes but does not establish how they were built |
+| Release approval | Approval is bound to this pipeline execution | A valid approval for another execution is not transferable |
+| Desired-state source | Exact designated repository | A personal fork or second configuration source is not authoritative |
+| Desired-state review | Required review and policy checks completed | CI must not silently self-approve production intent |
+| Manifest identity | Manifest digest exactly equals the built digest | The reconciler would deploy different bytes |
+| Destination cluster | Exact intended cluster | Valid intent is being aimed at the wrong control plane |
+| Destination namespace | Exact intended namespace | A broad destination can cross a tenant/application boundary |
+| Controller identity | Expected reconciler service account/identity | An unexpected or over-broad controller is acting |
+| Reconciliation result | Observed sync and workload health meet the release policy | Desired state has not converged safely |
+| Recovery source of truth | A rollback is committed/reviewed in the authoritative source | A direct cluster edit will be overwritten or leave Git lying about production |
+
+These are teaching requirements, not claims that one vendor emits every field. CodeBuild, a registry, CodePipeline, repository protections and the GitOps controller each own different observations. Preserve their identifiers so an audit can connect them without trusting a hand-written success message.
+
+```mermaid
+sequenceDiagram
+    participant B as Isolated builder
+    participant R as Registry
+    participant P as Release pipeline
+    participant G as Desired-state repository
+    participant C as GitOps controller
+    participant K as Target cluster
+    B->>R: Publish artifact from reviewed revision
+    R-->>B: Immutable digest and provenance reference
+    B->>P: Record revision, role, digest and verification
+    P->>P: Bind approval to this execution
+    P->>G: Propose reviewed manifest with the same digest
+    G-->>C: Approved desired-state revision
+    C->>K: Reconcile scoped cluster and namespace
+    K-->>C: Sync and workload-health observations
+    C-->>P: Correlated reconciliation result
+```
+
+The builder does not need write authority to the cluster. The controller does not need the builder's registry-push authority. The release pipeline may open a desired-state change, but repository protection should decide whether it is accepted. Separating these capabilities limits the effect of one compromised component and makes the artifact-to-intent transition visible.
+
+#### 27.4.2 Four worked decisions and traces
+
+Assume the policy expects source revision `4fbc37…`, `AtlasCodeBuildRole`, the platform desired-state repository, production EKS cluster, namespace `atlas-production` and the approved Argo CD controller service account.
+
+| Case | Evidence trace | Decision |
+|---|---|---|
+| Reviewed production promotion | All fourteen gates match; manifest and registry both name digest `sha256:5c76…`; controller reports the reviewed revision healthy | `ALLOW` |
+| Mutable artifact reference | Source and role match, but CI reports `latest` instead of a valid digest | `DENY_ARTIFACT_DIGEST_MISSING` at gate 4; later approval cannot repair missing artifact identity |
+| Wrong namespace | Build, provenance, approval and desired-state review pass; destination is `default` rather than `atlas-production` | `DENY_TARGET_NAMESPACE_MISMATCH` at gate 11; a healthy sandbox/default rollout is irrelevant |
+| Console rollback only | The controller reports a healthy older ReplicaSet after an operator edit, but authoritative Git still requests the failed digest | `DENY_ROLLBACK_NOT_IN_SOURCE` at gate 14; commit/review the recovery intent before calling it durable |
+
+The first-failed-gate rule keeps diagnosis deterministic. For example, if a manifest has both the wrong digest and wrong namespace, fix the digest boundary first and re-evaluate; do not describe the later namespace result as proof that the artifact was approved.
+
+```mermaid
+flowchart TD
+    A[Build reviewed revision] --> B{Digest and provenance verified?}
+    B -- No --> X[Deny before promotion]
+    B -- Yes --> C{Reviewed desired state pins digest?}
+    C -- No --> X
+    C -- Yes --> D{Scoped reconcile becomes healthy?}
+    D -- Yes --> E[Allow and retain evidence]
+    D -- No --> F[Commit reviewed recovery intent]
+    F --> D
+```
+
+That recovery loop is deliberate. With automated sync, a direct `kubectl` or console rollback can be temporary because the controller continues comparing the cluster with the repository. Pause/recovery mechanisms differ by product and version, but the durable principle is stable: make the authoritative source describe the intended recovered state and retain the incident exception separately.
+
+#### 27.4.3 Implementation shape
+
+A buildspec should make the evidence hand-off explicit. The fragment below is intentionally registry-neutral: organization scripts perform the actual build, publication and provenance verification, then write a machine-readable evidence file. The commands must fail closed; never synthesize a digest from a tag or mark verification successful merely because publication succeeded.
+
+```yaml
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - set -eu
+      - test -n "${CODEBUILD_RESOLVED_SOURCE_VERSION:-}"
+      - ./ci/assert-approved-build-environment.sh
+  build:
+    commands:
+      - ./ci/build-and-test.sh
+      - ./ci/publish-artifact-and-write-digest.sh artifact.digest
+  post_build:
+    commands:
+      - grep -Eq '^sha256:[0-9a-f]{64}$' artifact.digest
+      - ./ci/verify-provenance.sh "$(cat artifact.digest)"
+      - ./ci/write-release-evidence.sh \
+          "$CODEBUILD_RESOLVED_SOURCE_VERSION" \
+          "$(cat artifact.digest)" release-evidence.json
+
+artifacts:
+  files:
+    - artifact.digest
+    - release-evidence.json
+```
+
+CodePipeline can stop at a manual approval action, but the review URL/message and surrounding automation must identify the exact execution and evidence being approved. Approval means “this execution may advance”; it does not independently validate the container, repository change or cluster health. After approval, update the desired-state repository through its normal review path. A Kubernetes workload should pin the digest, for example:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atlas-api
+  namespace: atlas-production
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          image: 111122223333.dkr.ecr.us-east-1.amazonaws.com/atlas-api@sha256:5c76f0f83a1b9ca16cd772d44f63610a635752a33f1058db38d97385f81e4501
+```
+
+For Argo CD, use dedicated projects with explicit source and destination permissions rather than the permissive default project. For Flux image automation, understand that the controller can write selected image-policy updates back to Git; repository review and branch policy must match that chosen ownership model. For Tekton, a `PipelineRun` instantiates a pipeline on-cluster and records run/task status, but cluster placement does not automatically make a build hermetic. Workspace bindings determine whether runs share a PVC, an ephemeral `emptyDir`, credentials or configuration; scope service accounts and writable workspaces accordingly.
+
+The executable [GitOps promotion admission contract](GitOpsPromotionAdmissionContracts.java) implements the fourteen ordered gates, four named decisions and 20,000 seeded first-failed-gate mutations. It validates an exact digest shape and equality between artifact and manifest digests; it does not contact AWS, a registry, Git, Kubernetes or a controller.
+
+**Invariant and proof.** `ALLOW` is returned only after every predicate succeeds. Each failure returns immediately, so a healthy reconciliation cannot mask an unreviewed repository, wrong namespace or mismatched artifact. Conversely, evidence matching the complete policy reaches `ALLOW`. The proof covers the model's ordering and completeness, not the truth of external evidence; cryptographic verification, IAM evaluation, repository protection and Kubernetes health remain production-system responsibilities.
+
+**Complexity and boundaries.** A fixed policy checks O(1) gates and stores O(s) bytes for identifiers/digests. Real reconciliation time and rollout observation are external and potentially unbounded, so use explicit timeouts and preserve the distinction between `Progressing`, `Degraded`, unreachable and denied. A digest prevents tag drift but not a malicious build. Provenance verification does not repair a broad role. A manual approval does not make a wrong target safe. A green controller condition does not prove application-level correctness unless the release policy includes suitable health and functional signals.
+
+The selection table still helps at the ownership level:
 
 | Choice | Strong fit | Operational cost to account for |
 |---|---|---|
@@ -1913,6 +2043,19 @@ Argo CD and Flux reconcile Kubernetes desired state from repositories; they comp
 | GitLab CI | Integrated GitLab pipeline/registry workflow | Runner boundary and token claim design |
 | AWS-native pipeline | AWS-centric deployment estate | Service-role boundaries and pipeline coupling |
 | GitOps controller | Auditable declarative cluster promotion | Reconciliation ownership and emergency-change process |
+
+**Current primary references (verified 18 December 2026):**
+
+- [AWS CodeBuild build specification reference](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html) — build phases, commands, artifacts and supported secret-value mappings.
+- [AWS CodeBuild service role](https://docs.aws.amazon.com/codebuild/latest/userguide/setting-up-service-role.html) — dependent-service authority and least-privilege warning.
+- [AWS CodePipeline manual approval actions](https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html) — execution stop, authorized approval/rejection and failure on rejection or expiry.
+- [Argo CD automated sync policy](https://argo-cd.readthedocs.io/en/latest/user-guide/auto_sync/) — desired-state reconciliation and rollback interaction under automated sync.
+- [Argo CD projects](https://argo-cd.readthedocs.io/en/latest/user-guide/projects/) — explicit repository, cluster, namespace and resource permissions.
+- [Flux image update automation](https://fluxcd.io/flux/components/image/imageupdateautomations/) — policy-selected manifest updates and commits back to the configured Git source.
+- [Tekton PipelineRuns](https://tekton.dev/docs/pipelines/pipelineruns/) — per-execution `PipelineRun`, child task status and recorded pipeline specification.
+- [Tekton Workspaces](https://tekton.dev/docs/pipelines/workspaces/) — volume, credential, shared-PVC and isolated-workspace boundaries.
+
+**Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only Section 27.4 at direct lines 1357–1403 (section SHA-256 `4f6280bba4b2732a812afb1a8bda9a3c1da4045af799a9688db2b58ddb4a2bc7`) was selected. Its CodeBuild/CodePipeline, GitOps/Tekton and tool-choice baseline was retained; the fourteen-gate promotion model, four decisions, diagrams, implementation shapes, executable contract, proof and current primary-reference boundaries are repository-authored enrichment.
 
 ## 28. Troubleshooting workbook: reason from the failed boundary
 
