@@ -1414,89 +1414,156 @@ The branched example, diagrams, exact two-state invariant, `||` counterexample, 
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Iterative Postorder Using Two Stacks. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite **proper binary tree**, return an immutable list containing every reachable node value in **left subtree → right subtree → root** order. The traversal must be iterative and use two LIFO stacks. It must not mutate child references, deduplicate equal values, or return the intermediate root–right–left order.
 
-### Three requirement-clarifying examples
+This section assumes node identity forms a tree: every non-root node has exactly one parent, and there are no cycles. If arbitrary graphs are accepted instead, identity-based visited-state and different semantics are required.
+
+### Four requirement-clarifying examples
 
 | # | Input / setup | Output / observation | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `root = null` | `[]` | no sentinel node is pushed or emitted |
+| 2 | one node `7` | `[7]` | the root is emitted after both empty subtrees |
+| 3 | `1` with children `2` and `3` | `[2,3,1]` | distinguishes postorder from preorder and inorder |
+| 4 | `8`; left `4` with children `2,6`; right `10` with right child `12` | `[2,6,4,12,10,8]` | exercises both sides, a missing child and several pending ancestors |
+
+```mermaid
+flowchart TD
+    A["8 · visit 6th"] --> B["4 · visit 3rd"]
+    A --> C["10 · visit 5th"]
+    B --> D["2 · visit 1st"]
+    B --> E["6 · visit 2nd"]
+    C --> F["12 · visit 4th"]
+```
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Trigger:** postorder is required, recursion is forbidden or unsafe, and O(n) explicit workspace is acceptable. A node cannot be emitted when first seen because both subtrees must precede it.
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** First generate **root → right → left** in `reverse`, then pop `reverse` to obtain **left → right → root**. The first stack discovers nodes; the second reverses that discovery order.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The recursive specification is already O(n): recursively collect the left subtree, recursively collect the right subtree, then append the root. It stores pending roots in call frames. The two-stack method keeps the same ordering contract without process-stack depth, but deliberately uses up to O(n) explicit stack space. It is easier to reason about than the one-stack `lastVisited` variant in BT-11; it is not asymptotically faster than recursion.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+Use `discover` for not-yet-transferred nodes and `reverse` for nodes already transferred in root–right–left order:
+
+1. Push only a non-null root onto `discover`.
+2. Pop a node from `discover` and push it onto `reverse`.
+3. Push that node's **left child before its right child** onto `discover`. LIFO behavior then pops the right child first, producing root–right–left transfer order.
+4. When discovery finishes, pop `reverse`; reversing root–right–left yields left–right–root.
+
+After every discovery iteration, `reverse` from bottom to top is exactly the root–right–left prefix already discovered, while `discover` contains roots of disjoint pending subtrees in the order needed to extend that prefix. Each reachable identity moves once from `discover` to `reverse`, so no node can disappear or be emitted twice for a proper tree.
+
+```mermaid
+flowchart TD
+    S["Push root to discover"] --> P["Pop discover; push reverse"]
+    P --> L["Push left, then right"]
+    L --> Q{"discover empty?"}
+    Q -->|No| P
+    Q -->|Yes| R["Pop reverse into result"]
+    R --> X["Return immutable list"]
+```
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For Example 4, both stacks are written **top first**. The output remains empty during discovery.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Popped | Children pushed to `discover` | `discover` | `reverse` | Output |
+|---:|---:|---|---|---|---|
+| 0 | — | root 8 | `[8]` | `[]` | `[]` |
+| 1 | 8 | left 4, then right 10 | `[10,4]` | `[8]` | `[]` |
+| 2 | 10 | right 12 | `[12,4]` | `[10,8]` | `[]` |
+| 3 | 12 | none | `[4]` | `[12,10,8]` | `[]` |
+| 4 | 4 | left 2, then right 6 | `[6,2]` | `[4,12,10,8]` | `[]` |
+| 5 | 6 | none | `[2]` | `[6,4,12,10,8]` | `[]` |
+| 6 | 2 | none | `[]` | `[2,6,4,12,10,8]` | `[]` |
+| 7 | — | drain `reverse` | `[]` | `[]` | `[2,6,4,12,10,8]` |
+
+The apparent oddity at step 1 is essential: push left before right so that right is discovered first. Pushing right before left would transfer root–left–right and reverse it into right–left–root, which is not postorder.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<Integer> postorderTwoStacks(Node root) {
+    if (root == null) return List.of();
+
+    Deque<Node> discover = new ArrayDeque<>();
+    Deque<Node> reverse = new ArrayDeque<>();
+    discover.push(root);
+
+    while (!discover.isEmpty()) {
+        Node node = discover.pop();
+        reverse.push(node);
+        if (node.left != null) discover.push(node.left);   // left first
+        if (node.right != null) discover.push(node.right); // right pops first
+    }
+
+    List<Integer> order = new ArrayList<>(reverse.size());
+    while (!reverse.isEmpty()) {
+        order.add(reverse.pop().value);
+    }
+    return List.copyOf(order);
+}
 ```
+
+The executable repository companion is [IterativePostorderTwoStacks.java](../java/IterativePostorderTwoStacks.java). Its harness checks the four named examples, compares the iterative result with an independent recursive specification on 10,000 seeded proper trees, verifies visit count and child-reference immutability, rejects a shared-child shape during validation, and confirms immutable output.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`if (node.left != null) discover.push(node.left);` must appear before the right-child push. Because `discover` is LIFO, the right subtree is transferred before the left subtree; the second stack reverses that order into the required left-before-right postorder.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Initialization.** For a non-null root, `discover` contains exactly the whole unexplored tree and `reverse` is empty, the correct empty root–right–left prefix. Null returns the correct empty postorder immediately.
+
+**Discovery preservation.** Popping a pending subtree root and pushing it onto `reverse` extends the transfer sequence by that root. Pushing left and then right places the right subtree on top, so subsequent transfers extend the sequence with right-subtree nodes before left-subtree nodes. Pending stack entries still represent disjoint unexplored subtrees in the required transfer order.
+
+**Discovery termination.** A proper tree has finitely many identities. Each node is pushed onto `discover` by its unique parent (or initialization), popped once and pushed onto `reverse` once. Thus discovery terminates after n iterations with every node in root–right–left order from `reverse` bottom to top.
+
+**Drain correctness.** Popping `reverse` produces the exact reverse sequence: left–right–root. Every identity is appended exactly once, so the returned list is the requested postorder traversal.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty and singleton trees need no alternate traversal logic.
+- Equal values are separate visits; postorder is defined by node identity and structure, not value uniqueness.
+- Left- and right-skewed trees both use O(n) combined explicit stack space, avoiding recursive call-stack overflow but not the memory bound.
+- The contract requires a proper tree. A cycle can loop and a shared child can be visited twice unless identity validation or visited-state changes the problem into graph traversal.
+- `ArrayDeque` rejects null, so only actual nodes are pushed. It is not thread-safe.
+- Integer overflow is irrelevant because values are copied, not combined.
+- The entire result is materialized. A streaming consumer can emit only during the final drain, after O(n) nodes have been stored.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** O(n), because each node is pushed and popped once in each of the two stacks and appended once.
+- **Auxiliary space:** O(n), excluding the returned list. Across both stacks, each node is stored in one working stack at a time.
+- **Returned output:** O(n), reported separately.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems in a proper-tree traversal, so memoization adds no value. The stacks preserve ordering state, not cached answers. If identities can repeat through shared edges, visited-state prevents repeated processing but also changes the input and output contract.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** BUILD ROOT–RIGHT–LEFT; POP IT BACKWARD TO GET LEFT–RIGHT–ROOT.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. BT-11 uses one stack plus `lastVisited`, reducing the number of containers but retaining O(h) worst-case space and a more delicate invariant.
+2. A stack of `(node, expanded)` frames simulates the recursive enter/exit events directly.
+3. Reversing a preorder list can mimic two stacks, but front insertion into an array list risks O(n²); append then reverse in O(n).
+4. To return nodes instead of values, preserve node identity in the result type.
+5. Morris postorder can reach O(1) auxiliary space, but it temporarily rewires pointers and must restore the tree exactly.
+
+### Sources and provenance
+
+- Selected source: `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`, refreshed SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`; only L-11 lines 660–710, section SHA-256 `218e0a4039d4f87242a657bd9c68fea4ec22821c26f3b218635611f8b96c299e`, was promoted here.
+- NIST DADS defines [postorder traversal](https://xlinux.nist.gov/dads/HTML/postorderTraversal.html) as processing both subtrees before the root and gives the binary-tree left, right, root specification; verified 19 December 2026 ET.
+- Java SE 21 documents [`Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) LIFO stack equivalences and recommends it over the legacy `Stack` class; verified 19 December 2026 ET.
+- Java SE 21 documents [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) amortized constant-time stack operations, null prohibition and the non-thread-safe boundary; verified 19 December 2026 ET.
+- The source lesson's linked [Binary Tree Postorder Traversal](https://leetcode.com/problems/binary-tree-postorder-traversal/) statement supplies the returned-list problem boundary; verified 19 December 2026 ET.
+
+The four examples, exact two-stack invariant, push-order counterexample, proof, diagrams, immutable-result boundary, independent recursive oracle and seeded tests are repository-authored teaching additions. Generic recursion placeholders were removed rather than preserved as a competing explanation.
 
 [↑ Back to Index](#navigation-and-index)
 
