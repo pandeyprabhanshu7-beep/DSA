@@ -8,7 +8,7 @@ Canonical study material is promoted by conceptual topic. Historical standalone 
 |---|---|---|---|
 | CI/CD, Kubernetes and cloud delivery | [guide.md](cicd/guide.md) | [guide.html](cicd/guide.html) | Promoted; includes executable agent-isolation, cloud federation and build-to-GitOps promotion admission; ongoing deep enrichment |
 
-Executable companions: [probe-rollout diagnosis](cicd/ProbeRolloutDiagnosisContracts.java), [agent-isolation admission](cicd/AgentIsolationAdmissionContracts.java), [GitHub OIDC trust admission](cicd/GitHubOidcTrustContracts.java), [Azure Pipelines federation admission](cicd/AzurePipelineFederationContracts.java), [GitLab OIDC admission](cicd/GitLabOidcAdmissionContracts.java), and [build-to-GitOps promotion admission](cicd/GitOpsPromotionAdmissionContracts.java).
+Executable companions: [probe-rollout diagnosis](cicd/ProbeRolloutDiagnosisContracts.java), [agent-isolation admission](cicd/AgentIsolationAdmissionContracts.java), [GitHub OIDC trust admission](cicd/GitHubOidcTrustContracts.java), [Azure Pipelines federation admission](cicd/AzurePipelineFederationContracts.java), [GitLab OIDC admission](cicd/GitLabOidcAdmissionContracts.java), [build-to-GitOps promotion admission](cicd/GitOpsPromotionAdmissionContracts.java), and [first-failed-boundary troubleshooting](cicd/TroubleshootingBoundaryContracts.java).
 
 ## Build
 

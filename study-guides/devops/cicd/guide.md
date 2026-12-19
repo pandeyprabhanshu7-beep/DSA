@@ -2059,21 +2059,118 @@ The selection table still helps at the ownership level:
 
 ## 28. Troubleshooting workbook: reason from the failed boundary
 
-**Case 1: AWS says `AccessDenied` on AssumeRole.** Confirm the source principal, source permission to call STS, target trust principal/conditions, external ID and any organizational explicit denies. Adding ECR permissions to the target role will not fix a trust failure that prevents entering that role.
+### 28.1 Diagnostic contract: classify the first failed boundary
 
-**Case 2: TeamCity AWS credentials disappear after a long test stage.** The session may have expired before publishing. Move credential acquisition nearer the privileged phase or configure an appropriate supported session duration/renewal approach. Copying a temporary credential file to an artifact store is not a solution.
+Start with the **exact failed operation**, not a broad symptom such as “deployment broken.” Record the principal, target account/region/registry/cluster/namespace, immutable artifact digest, credential expiration and the unedited error or status reason. Then test dependencies from left to right. Evidence from one boundary must not be promoted into proof of a later one: registry login proves authentication, not repository push authorization; kubeconfig retrieval proves discovery access, not Kubernetes RBAC; a completed rollout proves available replicas, not correct model/index/prompt behavior.
 
-**Case 3: ECR login succeeds but push is denied.** Inspect repository-specific actions and target account/region. Authentication does not grant `PutImage` or upload permissions. Check whether the tool is pushing to the intended registry hostname.
+The workbook assumes a read-only diagnosis pass. Do not “test” a theory by granting administrator, exporting temporary credentials, disabling probes or overwriting desired state. Any repair should be the narrowest policy/configuration change at the failed boundary, followed by a fresh evaluation from that boundary.
 
-**Case 4: Azure login succeeds but ACR push fails.** Check the identity's object ID, registry permission mode, repository conditions and propagation. A Contributor role on an unrelated resource group or a valid ARM token does not prove repository push access.
+| Source case | Last confirmed boundary | First boundary to inspect | Evidence that decides it |
+|---:|---|---|---|
+| 1. STS `AccessDenied` | source identity is known | source `sts:AssumeRole` permission, then target trust/conditions and explicit denies | caller ARN, target role ARN, request context and decoded denial when available |
+| 2. credentials vanish after tests | an earlier temporary session worked | session expiration/acquisition timing | credential expiration and privileged-step timestamp; never persist the secret as an artifact |
+| 3. ECR login works, push fails | registry authentication | repository upload/`PutImage` authorization and exact registry host | resolved principal, repository ARN, account, region and denied action |
+| 4. Azure login works, ACR push fails | Microsoft Entra authentication | ACR repository authorization under the registry's permission mode | object ID, registry/repository, role or ABAC/scope-map condition and propagation state |
+| 5. `get-credentials` works, `kubectl` is Forbidden | cluster discovery and client configuration | Kubernetes API authentication, then requested verb/resource/namespace authorization | API user identity plus `auth can-i`-equivalent evidence and EKS access entry or AKS/Kubernetes RBAC binding |
+| 6. update works, rollout stalls | API authorization and accepted Deployment update | image pull, scheduling, startup, then readiness in that order | Deployment conditions, ReplicaSet/Pod events, container state/logs and probe result |
+| 7. rollback is available but answers are wrong | workload availability | release-state compatibility outside the image | image digest plus prompt, model, index, schema/config and cache generation identifiers |
 
-**Case 5: `get-credentials` succeeds but kubectl returns Forbidden.** Discovery permission worked; cluster authorization did not. Inspect EKS access entries or AKS/Kubernetes RBAC for the deployment principal. Avoid admin kubeconfig as a troubleshooting “fix.”
+### 28.2 Four requirement-clarifying examples
 
-**Case 6: Registry push and Deployment update succeed, but the rollout times out.** Inspect node image-pull permissions/networking, manifest architecture, missing configuration, startup logs, resource scheduling and probe paths. CI credentials are no longer the only relevant credentials.
+| # | Observed facts | Diagnosis | Repair boundary |
+|---:|---|---|---|
+| 1 | caller is `build-role`; `AssumeRole` is denied; target role also lacks the expected external-ID condition | inspect source STS permission first; target trust is a later failure | add only the required call permission, re-run, then evaluate trust with the exact request context |
+| 2 | ECR authorization-token request and Docker login succeed; upload fails on `ecr:PutImage` for `payments/api` | repository authorization, not authentication | grant the upload actions only on the intended repository ARN and verify account/region hostname |
+| 3 | `aws eks update-kubeconfig` succeeds; API identifies the role; creating a Deployment in `payments` returns Forbidden | cluster authorization | repair the EKS access association or Kubernetes Role/RoleBinding for the exact verb, resource and namespace |
+| 4 | digest-pinned Deployment reaches Available; smoke response uses index generation `g42` while release evidence requires `g43` | behavioral release-state mismatch | restore/promote the compatible index generation; another image rollback alone is insufficient |
 
-**Case 7: A deployment rolls back successfully but answers remain wrong.** Restore or select the compatible prompt/index generation and inspect cache dependencies. The container digest is one part of the AI release, not the complete behavioral state.
+```mermaid
+flowchart TD
+    A[Exact failed operation] --> B{Credential fresh and authenticated?}
+    B -- No --> X[Repair identity or session boundary]
+    B -- Yes --> C{Action authorized on exact target?}
+    C -- No --> Y[Repair least-privilege policy or binding]
+    C -- Yes --> D{Artifact starts and becomes ready?}
+    D -- No --> Z[Inspect pull, schedule, startup, readiness]
+    D -- Yes --> E{Behavioral generations compatible?}
+    E -- No --> W[Restore complete release state]
+    E -- Yes --> H[Healthy evidence chain]
+```
 
-**Interview exercise:** explain every token in the AWS and Azure diagrams without using the phrase “the pipeline logs into the cloud.” For each exchange identify the issuer, recipient, audience/scope, expiration, storage location and authorizer. Then explain how a timeout differs from a denial and which operation can safely retry.
+### 28.3 Exact rollout trace
+
+For a rollout timeout, preserve the revision and inspect one chain. Do not jump directly from “update accepted” to “probe bug.”
+
+| Step | Evidence | Result | Next legal question |
+|---:|---|---|---|
+| 1 | API accepted Deployment digest `sha256:5c76…` in namespace `payments` | cluster authorization passed | did the new ReplicaSet create Pods? |
+| 2 | Pod event reports `FailedScheduling: insufficient cpu` | scheduling failed | adjust measured requests/capacity; stop—the container has not started |
+| 3 | after capacity repair, Pod reports `ErrImagePull: pull access denied` | image-pull boundary now fails | inspect node/workload pull identity and exact registry target |
+| 4 | after pull repair, container starts but readiness `/ready` returns 503 | readiness fails | inspect application dependencies and probe contract; do not grant more registry permission |
+| 5 | readiness passes and the required prompt/index generations match release evidence | rollout and behavioral state pass | retain evidence and close the incident |
+
+```mermaid
+sequenceDiagram
+    participant C as CI principal
+    participant K as Kubernetes API
+    participant S as Scheduler
+    participant N as Node and registry
+    participant A as Application
+    C->>K: Apply digest-pinned Deployment
+    K-->>C: Authorized and accepted
+    K->>S: Create pending Pod
+    S-->>K: Bind only if capacity fits
+    N->>N: Pull exact image with node/workload identity
+    N->>A: Start container
+    K->>A: Startup and readiness probes
+    A-->>K: Ready only after dependencies load
+```
+
+### 28.4 Executable first-failed-boundary model
+
+```java
+static Diagnosis diagnose(Operation operation, Evidence e) {
+    if (operation == Operation.ASSUME_ROLE) {
+        if (!e.sourceMayAssumeRole()) return Diagnosis.SOURCE_STS_PERMISSION;
+        if (!e.targetTrustAccepts()) return Diagnosis.TARGET_ROLE_TRUST;
+        return Diagnosis.HEALTHY;
+    }
+    if (!e.sessionFresh()) return Diagnosis.SESSION_EXPIRED;
+    if (operation == Operation.REGISTRY_PUSH) {
+        if (!e.registryAuthenticated()) return Diagnosis.REGISTRY_AUTHENTICATION;
+        if (!e.registryAuthorized()) return Diagnosis.REGISTRY_AUTHORIZATION;
+        return Diagnosis.HEALTHY;
+    }
+    if (!e.clusterAuthenticated()) return Diagnosis.CLUSTER_AUTHENTICATION;
+    if (!e.clusterAuthorized()) return Diagnosis.CLUSTER_AUTHORIZATION;
+    if (operation == Operation.KUBECTL_WRITE) return Diagnosis.HEALTHY;
+    if (!e.imagePulled()) return Diagnosis.IMAGE_PULL;
+    if (!e.podScheduled()) return Diagnosis.SCHEDULING;
+    if (!e.containerStarted()) return Diagnosis.STARTUP;
+    if (!e.readinessHealthy()) return Diagnosis.READINESS;
+    if (operation == Operation.BEHAVIOR_CHECK && !e.releaseStateCompatible()) {
+        return Diagnosis.RELEASE_STATE;
+    }
+    return Diagnosis.HEALTHY;
+}
+```
+
+The executable [TroubleshootingBoundaryContracts.java](TroubleshootingBoundaryContracts.java) supplies the full immutable evidence record, four named incidents and 20,000 seeded single-failure checks across AssumeRole, registry push, Kubernetes write, rollout and behavior validation.
+
+**Correctness argument.** Each operation owns a dependency-ordered list of gates. `diagnose` returns immediately at the first false predicate, so a later success cannot hide an earlier missing permission, expired session or failed runtime boundary. If every applicable predicate is true, the operation's complete modeled dependency chain has passed and `HEALTHY` is returned. This proves the classifier, not the truth of its inputs; production evidence still comes from cloud audit events, unedited API errors, Kubernetes status/events and versioned release metadata.
+
+**Complexity and retry boundary.** The fixed model checks O(1) predicates and stores O(1) evidence. A real incident may require many API/event records, but collection should remain bounded by one release identity and time window. Retry only after classifying the outcome: read-only inspection is safe; an idempotent apply with the same desired digest can be safe; image publication, database migration, payment or non-idempotent external actions require their own replay key and reconciliation contract. A timeout is unknown completion, not proof of failure; a denial is a completed authorization decision.
+
+**Current primary references (verified 19 December 2026 ET):**
+
+- [AWS IAM access-denied troubleshooting](https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html) distinguishes implicit and explicit denies and identifies role-trust-policy failures.
+- [Amazon ECR push permissions](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-push-iam.html) separates `GetAuthorizationToken` from repository-scoped layer-upload and `PutImage` actions.
+- [Amazon EKS troubleshooting](https://docs.aws.amazon.com/eks/latest/userguide/troubleshooting.html) separates kubeconfig/principal mismatches, access entries and Kubernetes object permission failures.
+- [Azure Container Registry authentication troubleshooting](https://learn.microsoft.com/troubleshoot/azure/azure-container-registry/authentication-required) separates credential/token exchange from repository authorization and permission-mode conditions.
+- [Kubernetes Deployment status](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) lists image-pull, scheduling/resource, permission, runtime and readiness failures behind stalled progress.
+- [Kubernetes probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) defines startup, liveness and readiness responsibilities; readiness controls traffic eligibility rather than granting registry or API authorization.
+
+**Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only Section 28 at direct lines 1404–1413 (section SHA-256 `45a8ce34b3df7a34997c71fe431b9be3a43ac829dcc468260da9cae1fb4ca41a`) was selected. Its seven incidents and interview exercise were retained; the dependency contract, exact evidence requirements, four worked examples, rollout trace, diagrams, executable classifier, proof, retry boundary and current-reference annotations are repository-authored enrichment.
 
 ## 29. Under the agent connection: TCP, TLS, polling and Remoting
 
