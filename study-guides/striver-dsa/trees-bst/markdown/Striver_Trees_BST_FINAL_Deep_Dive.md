@@ -1251,89 +1251,157 @@ The branched example, diagrams, exact frontier invariant, push-order counterexam
 
 ### Detailed question understanding
 
-**What is the problem/lesson asking?** Iterative Inorder Traversal. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite proper binary tree, return node values in **left subtree → node → right subtree** order without recursion. The traversal is read-only: it must not change child references or values. Equal values remain separate visits because traversal is over node identities, not a set of values.
 
-### Three requirement-clarifying examples
+- `null` root returns the immutable empty list.
+- The input must be a tree: no cycle and no node identity reachable through two parents.
+- The returned list contains exactly one value per reachable node and cannot be mutated through the repository API.
+- Inorder is sorted only when the input also satisfies a declared binary-search-tree ordering policy; that is not assumed here.
 
-| # | Input / setup | Output / observation | Why it matters |
+### Four requirement-clarifying examples
+
+| # | Tree / level-order notation | Expected inorder | Why it matters |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[]` | `[]` | Empty input never enters either loop. |
+| 2 | `[7]` | `[7]` | The single node becomes ready only after its empty left subtree. |
+| 3 | `[1,null,2,3]` | `[1,3,2]` | Moving right can begin another left descent before the right-root value is emitted. |
+| 4 | root `8`; children `4,10`; `4→(2,6)`; `10→(null,12)` | `[2,4,6,8,10,12]` | Several ancestors wait while the current pointer reaches each left boundary. |
+
+```mermaid
+flowchart TD
+    A["8 · visit 4th"] --> B["4 · visit 2nd"]
+    A --> C["10 · visit 5th"]
+    B --> D["2 · visit 1st"]
+    B --> E["6 · visit 3rd"]
+    C --> F["12 · visit 6th"]
+```
 
 ### Pattern recognition
 
-**Primary pattern:** Recursion contract
+**Trigger:** the answer is depth-first left–root–right order, but recursion is forbidden or unsafe for a deeply skewed tree. A node cannot be emitted when first seen because its entire left subtree must come first.
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+> **KEY INTUITION —** Moving left postpones the current node. The stack stores exactly those postponed nodes; when `current` becomes null, the top node is the next legal visit.
 
 ### Brute-force / straightforward baseline
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The recursive baseline is already O(n): recurse left, append the node, then recurse right. It stores each postponed node in a call frame. The iterative form preserves the same three moments with a `current` pointer and an explicit stack. It avoids dependence on the process call stack; it does not improve the asymptotic time or height bound.
 
 ### Optimized reasoning
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+At the start of each outer-loop iteration:
+
+1. `result` is the exact inorder prefix already finalized.
+2. Every node in `stack` is an ancestor postponed until its left subtree completes; the top is the most recently postponed ancestor.
+3. If `current != null`, its subtree is the next unexplored work and must precede every postponed ancestor on the stack.
+4. If `current == null`, the top postponed node has no remaining left work and is the next legal visit.
+
+Therefore there are only two legal transitions: descend left while pushing postponed nodes, or pop/append the ready node and make its right child the new unexplored subtree. The outer condition must be `current != null || !stack.isEmpty()`; using `&&` loses every postponed ancestor as soon as the first null left edge is reached.
+
+```mermaid
+flowchart TD
+    Q{"current exists?"}
+    Q -->|Yes| P["Push current"]
+    P --> L["current = current.left"]
+    L --> Q
+    Q -->|No, stack nonempty| V["Pop and append"]
+    V --> R["current = node.right"]
+    R --> Q
+    Q -->|No, stack empty| X["Return immutable result"]
+```
 
 ### Detailed dry run
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+For Example 4, stack is written **top first**.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+| Step | Action | `current` after action | Stack | Output |
+|---:|---|---:|---|---|
+| 0 | initialize | 8 | `[]` | `[]` |
+| 1 | push 8, move left | 4 | `[8]` | `[]` |
+| 2 | push 4, move left | 2 | `[4,8]` | `[]` |
+| 3 | push 2, move left | null | `[2,4,8]` | `[]` |
+| 4 | pop/visit 2, move right | null | `[4,8]` | `[2]` |
+| 5 | pop/visit 4, move right | 6 | `[8]` | `[2,4]` |
+| 6 | push then pop/visit 6 | null | `[8]` | `[2,4,6]` |
+| 7 | pop/visit 8, move right | 10 | `[]` | `[2,4,6,8]` |
+| 8 | push then pop/visit 10 | 12 | `[]` | `[2,4,6,8,10]` |
+| 9 | push then pop/visit 12 | null | `[]` | `[2,4,6,8,10,12]` |
+
+The crucial moment is step 4: `current` is null but the stack is not empty, so node 2 becomes ready. The algorithm must not terminate there.
 
 ### Java implementation / template
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+static List<Integer> inorder(Node root) {
+    List<Integer> order = new ArrayList<>();
+    Deque<Node> stack = new ArrayDeque<>();
+    Node current = root;
+
+    while (current != null || !stack.isEmpty()) {
+        while (current != null) {
+            stack.push(current);       // postpone until left subtree completes
+            current = current.left;
+        }
+        Node ready = stack.pop();      // next legal inorder visit
+        order.add(ready.value);
+        current = ready.right;         // right subtree comes after the node
+    }
+    return List.copyOf(order);
+}
 ```
+
+The executable repository companion is [IterativeInorderTraversal.java](../java/IterativeInorderTraversal.java). Its harness compares the stack algorithm with an independent recursive specification on four named examples and 10,000 seeded proper trees, checks visit count and child-reference immutability, rejects a shared-child shape during validation, and verifies immutable output.
 
 ### Key line to highlight
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+`while (current != null || !stack.isEmpty())` preserves work in either representation. Replacing `||` with `&&` exits at the first missing left child even though the stack still contains every postponed ancestor.
 
 ### Correctness checklist
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Initialization.** `result` and `stack` are empty and `current` is the root, so the result is the correct empty prefix and the whole tree is the next unexplored subtree.
+
+**Preservation.** Pushing `current` postpones that node and moving left selects work that must precede it. When `current` is null, the top postponed node's left subtree is complete; popping and appending it is therefore the next legal inorder event. Moving to its right child selects the only subtree that must be completed before the next older postponed ancestor. Each transition preserves the invariant and the exact prefix.
+
+**Termination.** The loop ends only when no current subtree and no postponed node remain. Every proper-tree node is pushed once on first descent, popped once after its left subtree, and appended once. Thus the result contains every reachable identity exactly once in left–root–right order.
 
 ### Boundary conditions
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+- Empty and singleton trees follow the same loop without special mutation.
+- Equal values are emitted separately; no equality comparison or deduplication belongs here.
+- A left-skewed tree reaches O(n) stack space before its first visit; a right-skewed tree keeps at most one postponed node.
+- The implementation assumes a proper tree. A cycle can loop and a shared child can be visited twice unless identity validation or a visited set changes the contract to graph traversal.
+- `ArrayDeque` rejects null, so the algorithm stores only actual postponed nodes. It is not a concurrent stack.
+- Integer overflow is irrelevant because values are copied, not combined.
 
 ### Complexity — derive it instead of memorizing it
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- **Time:** O(n), because each node is pushed once, popped once and appended once.
+- **Auxiliary space:** O(h), where `h` is tree height; O(log n) for a balanced tree and O(n) in the worst case.
+- **Returned output:** O(n), reported separately from traversal workspace.
 
 ### Memoization / repeated-work note
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+There are no overlapping subproblems in a proper-tree traversal, so memoization adds no value. The stack is the minimal pending-return state made explicit.
 
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
+> **MEMORY TRICK —** GO LEFT AND SAVE; WHEN LEFT ENDS, VISIT THE LAST SAVED NODE, THEN GO RIGHT.
 
 ### Interview follow-ups and variations
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Morris inorder reduces auxiliary space to O(1) by temporarily threading predecessor pointers; it mutates the tree during traversal and must restore every thread.
+2. Inorder of a BST is sorted only after the BST ordering and duplicate-placement policy are established.
+3. To stop at the kth BST value, count pops/visits rather than descents.
+4. To return nodes rather than values, preserve identity in the output type.
+5. To iterate lazily, retain `current` and `stack` between `next()` calls; `hasNext()` is exactly the outer-loop condition.
+
+### Sources and provenance
+
+- Selected source: `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`, refreshed SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`; only L-10 lines 609–659, section SHA-256 `1146f9081d6ae0b7926f1fd18e15a6dbbe0a1621419a538a1bcecb1395a23548`, was promoted here.
+- Take U Forward's current [Inorder Traversal in Binary Trees](https://takeuforward.org/blogs/data-structure-and-algorithm/trees/inorder-traversal-in-binary-trees?source=strivers-a2z-dsa-sheet), verified 18 December 2026 ET, states the left–root–right contract, explicit-stack algorithm and O(n)/O(h) bounds.
+- LeetCode's official [Binary Tree Inorder Traversal](https://leetcode.com/problems/binary-tree-inorder-traversal/) statement and editorial, verified 18 December 2026 ET, specify the returned-list contract, empty/singleton boundaries and iterative follow-up.
+- NIST DADS defines [in-order traversal](https://xlinux.nist.gov/dads/HTML/inorderTraversal.html) as left subtree, root processing, then right subtree.
+- Java SE 21 documents [`Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html) LIFO stack equivalences and recommends it over legacy `Stack`.
+- Java SE 21 documents [`ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) amortized constant-time stack operations, null prohibition and non-thread-safe boundary.
+
+The branched example, diagrams, exact two-state invariant, `||` counterexample, proof, immutable-result boundary, independent recursive oracle and seeded tests are repository-authored teaching additions. Generic recursion/graph-relaxation placeholder text was removed rather than preserved as a competing explanation.
 
 [↑ Back to Index](#navigation-and-index)
 
