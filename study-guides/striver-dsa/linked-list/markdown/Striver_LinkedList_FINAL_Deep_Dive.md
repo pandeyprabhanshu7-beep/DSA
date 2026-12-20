@@ -254,91 +254,185 @@ The C++ working draft describes `forward_list` as forward-only, with constant-ti
 
 [← LL-1](#ll-1-introduction-to-singly-linked-list) · [Index](#navigation-and-index) · [LL-3 →](#ll-3-deletion-of-the-head-of-a-singly-linked-list)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Insertion at the Head of a Singly Linked List. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `head`, either `null` or the first node of a proper finite acyclic singly linked list, and one `int value`, return the head of a list whose first node is a **fresh object** storing `value` and whose remaining suffix is exactly the original list **by node identity**.
 
-### Three requirement-clarifying examples
+- `null` is a valid empty input and becomes a one-node list.
+- No original node or original `next` edge may be changed.
+- The operation allocates exactly one node and does not scan, copy or evaluate the suffix.
+- Duplicate and extreme integer values are ordinary data; they do not affect identity or topology.
+- Proper finite topology is a precondition. Validating an untrusted chain is a separate O(n) operation and must not be hidden inside an O(1) prepend claim.
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+### Four requirement-clarifying examples
 
-### Pattern recognition
+| # | Before | Insert | After | Requirement exercised |
+|---:|---|---:|---|---|
+| 1 | `head = null` | `5` | `5 → null` | empty input becomes a singleton |
+| 2 | `10 → 20 → null` | `7` | `7 → 10 → 20 → null` | ordinary prepend; old suffix is retained |
+| 3 | two distinct nodes `4A → 4B → null` | `4` | `4N → 4A → 4B → null` | equal values do not merge node identities |
+| 4 | `Integer.MAX_VALUE → null` | `Integer.MIN_VALUE` | `MIN_VALUE → MAX_VALUE → null` | values are stored, not arithmetically transformed |
 
-**Primary pattern:** Pointer invariant
+### Pattern recognition and baseline
 
-> **KEY INTUITION —** Before overwriting a link, preserve any suffix that would otherwise become unreachable.
+**Trigger:** “insert before the first node” when the caller already owns the `head` reference.
 
-### Brute-force / straightforward baseline
+A wasteful baseline copies every old value into a newly allocated list after the new value. That takes O(n) time and O(n) extra nodes, destroys suffix identity, and breaks any alias that expected to observe the original nodes. Traversing to the tail is also irrelevant: the splice happens before the current first node.
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The direct operation needs two facts only:
 
-### Optimized reasoning
+1. the new node must point to the old head;
+2. the caller must adopt the new node as the returned head.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+~~~mermaid
+flowchart LR
+  subgraph Before
+    H1["head"] --> A["A: 10"]
+    A --> B["B: 20"]
+    B --> Z1["null"]
+  end
+  subgraph After
+    H2["returned head"] --> N["N: 7 (fresh)"]
+    N --> A2["same A: 10"]
+    A2 --> B2["same B: 20"]
+    B2 --> Z2["null"]
+  end
+~~~
 
-### Detailed dry run
+### Two-write invariant
 
-Draw node objects and arrows. Before every pointer write, record the suffix/reference that would be lost if you had not saved it.
+Before the operation, `oldHead` is the sole reference needed to preserve the complete old suffix. After allocation and before return:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+> `newHead` is fresh, `newHead.value == value`, `newHead.next == oldHead`, and every edge reachable from `oldHead` is unchanged.
 
-### Java implementation / template
+The constructor can establish both node fields at once:
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+~~~mermaid
+flowchart TD
+  A["Input: oldHead, value"] --> B["Allocate fresh Node(value, oldHead)"]
+  B --> C["newHead.next is oldHead"]
+  C --> D["Return newHead"]
+  D --> E["Caller replaces its head reference"]
+~~~
 
-### Key line to highlight
+If written as two explicit assignments, link before publishing:
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+~~~mermaid
+flowchart LR
+  A["newHead = new Node(value)"] --> B["newHead.next = oldHead"]
+  B --> C["head = newHead / return newHead"]
+~~~
 
-### Correctness checklist
+Publishing `newHead` before assigning its `next` would temporarily expose a truncated one-node list in a mutable wrapper or concurrent setting. The pure returning method avoids mutating caller state and makes the required order explicit.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Exact pointer trace: insert `7` before `10 → 20`
 
-### Boundary conditions
+| Step | `oldHead` | `newHead` | Pointer write | Reachable result from `newHead` | Old suffix changed? |
+|---:|---|---|---|---|---|
+| 0 | A=`10` | — | none | — | no |
+| 1 | A=`10` | N=`7`, `next=null` | allocate N | `7 → null` | no |
+| 2 | A=`10` | N=`7` | `N.next = A` | `7 → 10 → 20 → null` | no |
+| 3 | A=`10` | N=`7` | return N | caller adopts N as head | no |
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+The key identity checks are `N != A`, `N.next == A`, and `A.next` still refers to the original node B.
 
-### Complexity — derive it instead of memorizing it
+### Java implementation
 
-**Finding position can be O(n); splicing a known node is O(1).**
+The core operation is intentionally small:
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+~~~java
+public static Node prepend(Node head, int value) {
+    return new Node(value, head);
+}
+~~~
 
-### Memoization / repeated-work note
+A complete executable companion is [`InsertAtHead.java`](../java/InsertAtHead.java). Its node and contract are:
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+~~~java
+public static final class Node {
+    public final int value;
+    public Node next;
 
-> **MEMORY TRICK —** SAVE THE LINK YOU ARE ABOUT TO DESTROY.
+    public Node(int value) {
+        this(value, null);
+    }
 
-### Interview follow-ups and variations
+    private Node(int value, Node next) {
+        this.value = value;
+        this.next = next;
+    }
+}
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+/**
+ * Returns a fresh head whose suffix is exactly the original list by identity.
+ * The caller must supply null or the head of a proper finite acyclic list.
+ */
+public static Node prepend(Node head, int value) {
+    return new Node(value, head);
+}
+~~~
+
+The harness covers the four documented shapes plus alias preservation, 10,000 seeded arrays with exact old-node link checks, and a 250,001-node iterative boundary. Its cycle-detecting snapshot is test machinery, not hidden work inside `prepend`.
+
+### Correctness proof
+
+Let the original reachable sequence be `S`.
+
+**Freshness.** Java class-instance creation produces a fresh node N, so N is not any node in S.
+
+**Value.** The constructor stores the requested `value` in N.
+
+**Suffix preservation.** The constructor assigns `N.next = oldHead`. Therefore following `next` once from N reaches the first node of S. The method writes no field of any node in S, so every original edge and node identity remains unchanged.
+
+**Termination.** Returning N makes N the first node, followed by exactly S and then the same terminal null. Thus the result is precisely `[value] + S`, with one new node and the original suffix preserved.
+
+The empty case is the same proof with `S = []` and `oldHead = null`; N becomes a singleton.
+
+### Complexity and allocation accounting
+
+| Work | Time | Auxiliary space | Output allocation |
+|---|---:|---:|---:|
+| `prepend(head, value)` | O(1) worst case | O(1) | exactly one node |
+| validate an untrusted `n`-node topology first | O(n) | O(n) with identity tracking, or O(1) with Floyd cycle detection | none |
+| snapshot the returned `n+1` values | O(n) | O(n) output | list of values |
+
+The O(1) claim is independent of old-list length because `prepend` performs one allocation and initializes two fields. It neither follows nor rewrites an old edge.
+
+### Boundaries, ownership and follow-ups
+
+- **Empty/singleton:** `null` works without a branch; a singleton becomes the unchanged suffix of a two-node result.
+- **Duplicates/extremes:** topology uses references, not values; no integer arithmetic occurs.
+- **Aliasing:** other variables that refer to the old head continue to see the old list. They do not automatically see the new first node.
+- **Shared mutable suffix:** because the result reuses old nodes, later mutation through either alias is visible through both views. Copying would require a different contract and O(n) work.
+- **Maintained tail/size:** a wrapper must set `tail = newHead` only when the old list was empty and increment `size` exactly once.
+- **Untrusted cycle:** either reject it in a separately named checked API or document the proper-list precondition; silently scanning would change the complexity contract.
+- **Concurrency:** returning a new head does not make later shared-node mutation thread-safe. Publish the new head using the wrapper's synchronization/volatile/atomic policy when multiple threads participate.
+- **Removal symmetry:** LL-3 deletes the head by returning `head.next`; unlike prepend, it creates no node and must define what happens to the removed node's link.
+
+> **Memory trick:** **NEW POINTS TO OLD; RETURN NEW.** Never walk to the tail for a head insertion.
+
+### Current primary references
+
+- [Java Language Specification 25 §4.3.1 — Objects and reference identity](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.3.1)
+- [Java Language Specification 25 §15.9 — Class instance creation](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.9)
+- [OpenJDK `LinkedList.linkFirst`](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/LinkedList.java) — a production doubly linked comparison that also links a fresh node before the former first node
+- [C++ working draft `[forward.list]`](https://eel.is/c++draft/forward.list) — standard forward-list front insertion and constant-time known-position modification
+
+### Source provenance
+
+- **Selected source:** repository canonical Markdown Git blob `a236e4b3f3644e870751693fa9a10d1777a54055`.
+- **Processed boundary:** original LL-2 lines 252–346, 4,899 UTF-8 bytes, SHA-256 `db1b2b68008094dfd0021c58484be14450cdae87b9c5866678bcb5136faa1bf1`.
+- A fresh Library content search found no matching Linked List source; unrelated Stack/Queue, Tree and master-instruction results were not treated as content sources.
+- Only LL-2 was replaced. LL-1 and LL-3 onward were preserved, so no duplicate or historical guide was created.
+- References were rechecked on **2026-12-20 ET**. Requirements, examples, traces, diagrams, proof and executable harness are study-guide additions.
+
+### Interview follow-ups
+
+1. How does the operation change when a wrapper also stores `tail` and `size`?
+2. When would a sentinel/dummy head be preferable, and what does the public `head` mean then?
+3. How would an immutable persistent-list node remove the shared-mutation risk?
+4. What would a checked prepend API validate, and why is its complexity no longer O(1)?
+5. Why is `newHead.next = oldHead` an identity-preserving link rather than a copy?
 
 [↑ Back to Index](#navigation-and-index)
 

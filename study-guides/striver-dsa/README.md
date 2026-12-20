@@ -23,7 +23,7 @@ The Trees & BST guide includes compiled companions for [plain BST insertion/dele
 
 The Stack & Queue guide now includes executable [S11 prefix-to-postfix](stack-queue/java/PrefixToPostfix.java) and [S12 postfix-to-prefix](stack-queue/java/PostfixToPrefix.java) converters with token-level binary-expression contracts, stack-safe tree serialization, deep-skew boundaries and independent seeded expression-tree oracles. S12 preserves the critical postfix pop order—right child before left child—without duplicating the already richer infix-conversion cards.
 
-The Linked List guide now includes an executable [LL-1 singly linked-list model](linked-list/java/SinglyLinkedListBasics.java) with explicit node-identity/null-termination contracts, construction and prepend invariants, immutable snapshots, alias checks, a 200,000-node boundary and a seeded array oracle.
+The Linked List guide now includes an executable [LL-1 singly linked-list model](linked-list/java/SinglyLinkedListBasics.java) and [LL-2 head insertion](linked-list/java/InsertAtHead.java). Together they make node identity, null termination, construction, O(1) prepend, old-suffix preservation and aliasing explicit, with large iterative boundaries and seeded oracles.
 
 The HashMap & Hashing guide now includes an executable [H-1 duplicate detector](hashmap-hashing/java/ContainsDuplicate.java) with an exact membership-only contract, value-versus-wrapper-identity checks, a late-duplicate boundary and 20,000 seeded comparisons against a quadratic oracle.
 
