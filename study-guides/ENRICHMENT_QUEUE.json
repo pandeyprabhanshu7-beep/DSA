@@ -548,13 +548,13 @@
       "domain": "DSA",
       "canonical_target": "study-guides/striver-dsa/trees-bst/",
       "target_exists": true,
-      "status": "PROMOTED",
+      "status": "IN_PROGRESS",
       "source_names": [
         "Take_U_Forward_Tree_Verified_Problem_Guide_v3.md",
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-20T01:37:52-05:00",
+      "last_processed_at": "2026-12-20T11:37:52-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
         "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
@@ -566,19 +566,20 @@
         "BT-9 Iterative Inorder Traversal — selected source L-10 lines 609-659; strict immutable left-root-right contract, four examples, current/stack frontier trace, two diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
         "BT-10 Iterative Postorder Using Two Stacks — selected source L-11 lines 660-710; strict immutable left-right-root contract, four examples, root-right-left reversal trace, two diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
         "BT-11 Iterative Postorder Using One Stack — selected source L-12 lines 711-761; strict immutable left-right-root contract, four examples, identity-based lastVisited invariant, exact transition trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
-        "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks"
+        "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
+        "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks"
       ],
-      "last_successful_commit": "89f18e6f1e7ed8d4d9dee0f3095494b68db75449",
-      "validation": "The refreshed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-13 lines 762-812 were SHA-256 e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b. CombinedDepthFirstTraversals passed four named examples, two malformed identity-graph rejections and 10,000 seeded proper trees against an independent recursive oracle under OpenJDK 21 source-file launch (377,435 checks); all eight preceding traversal companions remained green. Two reader builds were byte-identical and recovered exact 329,516-byte canonical Markdown at SHA-256 934408242f44149376c93d462334b92203d32e0d6cbb9e74df191cb852af6729; deterministic 344,894-byte HTML SHA-256 is 4f2bb28fe2baa16f4a4fed58e3effdd4790af589ed3cb3bc47614492ad2fe5eb. Validation passed 54 unique explicit IDs, 269 resolved internal fragments, 18 relative links, 170 balanced fence markers, 29 Mermaid sources, three script blocks, exact embedded-payload equality, relative-link resolution and executable inline JavaScript parsing. Content commit 89f18e6f1e7ed8d4d9dee0f3095494b68db75449 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 109 total / 37 Trees.",
-      "next_action": "BT-12 is promoted. Re-evaluate fair-domain rotation; on the next Trees turn compare only L-14 Maximum Depth at lines 813-863 (section SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef) against canonical BT-13. Wider intake and the 109-placeholder backlog remain open.",
+      "last_successful_commit": "431a1823e9361474dff49620dea47f71b2056d8e",
+      "validation": "The re-materialized 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-14 lines 813-863 remained SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef. Canonical BT-13 was richer, so the source wording was compared but not copied; the pass added a checked companion and provenance. MaximumDepthBinaryTree passed four examples, two malformed identity-graph rejections, 10,000 seeded proper trees against an independent recursive oracle and a 100,000-node chain under OpenJDK 21 source-file launch (10,007 checks). Two HTML builds were byte-identical. Exact 332379-byte Markdown payload equality, 347749-byte HTML, 54 explicit IDs, 269 resolved fragments, 172 balanced fence markers, 29 Mermaid sources, three script tags, responsive/search controls, render bootstrap, relative links and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 08ec751472f7d9e8ede48081f755d4169f2db7b1, f761ed2408e29c582d13c0c65e7d0defa172bd07 and 0eea4f22ad147204811512c27b6387e8fe760bdf. Content commit 431a1823e9361474dff49620dea47f71b2056d8e used an expected-head guard. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 106 total / 37 Trees.",
+      "next_action": "BT-13 is reconciled. Re-evaluate fair-domain rotation toward confirmed Stack/Queue S12; on the next Trees turn compare only L-15 Balanced Binary Tree lines 864-914 (section SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53) against canonical BT-14.",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "processed_lines": "762-812",
-        "selected_section_sha256": "e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b",
-        "canonical_markdown_sha256_after": "934408242f44149376c93d462334b92203d32e0d6cbb9e74df191cb852af6729"
+        "processed_lines": "813-863",
+        "selected_section_sha256": "6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef",
+        "canonical_markdown_git_blob_after": "08ec751472f7d9e8ede48081f755d4169f2db7b1"
       }
     },
     {
@@ -1354,7 +1355,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Hashing H-1 is promoted. Re-evaluate fair-domain rotation toward the already confirmed Trees L-14 source section; preserve Hashing H-2, Linked List LL-2 and Stack/Queue S12 as exact continuations. Wider intake and the 106-placeholder backlog remain open.",
+    "next_action": "Trees BT-13 is reconciled from confirmed L-14 without replacing richer canonical content. Re-evaluate fair-domain rotation toward confirmed Stack/Queue S12; preserve Trees L-15, Hashing H-2 and Linked List LL-2. Wider intake and the 106-placeholder backlog remain open.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1675,14 +1676,15 @@
       "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
       "Stack/Queue S11 Prefix to Postfix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, reverse-scan invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks",
       "Linked List LL-1 Introduction to Singly Linked List — selected repository canonical Git blob after Library search found no matching source; added exact representation and identity contracts, four examples, Mermaid, construction/traversal trace, executable Java, proof and current primary references",
-      "Hashing H-1 Contains Duplicate — selected repository canonical Git blob after complete Library listing found no matching source; added exact value/distinct-index contract, four examples, pair-scan oracle, membership invariant, trace, Mermaid, executable Java, proof and current primary references"
+      "Hashing H-1 Contains Duplicate — selected repository canonical Git blob after complete Library listing found no matching source; added exact value/distinct-index contract, four examples, pair-scan oracle, membership invariant, trace, Mermaid, executable Java, proof and current primary references",
+      "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks"
     ],
-    "processed_section": "Repository canonical Hashing source only; promoted generic H-1 in place",
-    "validation": "Repository source Git blob 8ecb6ead28563a1a1a7e245e98ea0295d3869e9a was selected after Library content search and complete 337-file listing found no matching Hashing source. Only generic H-1 was replaced. ContainsDuplicate passed six named examples, null rejection, 20,000 seeded arrays against an independent quadratic oracle and a 500,001-element boundary under OpenJDK 21 source-file launch (20,008 checks); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 158808-byte Markdown payload equality, 171167-byte HTML, 30 unique explicit anchors, 146 resolved internal fragments, 94 balanced fence markers, 1 Mermaid source, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9, d9e92873d4df8ca7a16cf241e2684442bb8a07bb and 60d5707f70a9b481ff9ce9ff8f4a148c983aae8b. Content commit 992fc654af9a96dfe03df6c00c9695ee601d67e3 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 106 total / 26 Hashing.",
+    "processed_section": "Confirmed Tree v3 L-14 lines 813-863 only; reconciled as canonical BT-13 checked companion",
+    "validation": "The re-materialized 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-14 lines 813-863 remained SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef. Canonical BT-13 was richer, so the source wording was compared but not copied; the pass added a checked companion and provenance. MaximumDepthBinaryTree passed four examples, two malformed identity-graph rejections, 10,000 seeded proper trees against an independent recursive oracle and a 100,000-node chain under OpenJDK 21 source-file launch (10,007 checks). Two HTML builds were byte-identical. Exact 332379-byte Markdown payload equality, 347749-byte HTML, 54 explicit IDs, 269 resolved fragments, 172 balanced fence markers, 29 Mermaid sources, three script tags, responsive/search controls, render bootstrap, relative links and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 08ec751472f7d9e8ede48081f755d4169f2db7b1, f761ed2408e29c582d13c0c65e7d0defa172bd07 and 0eea4f22ad147204811512c27b6387e8fe760bdf. Content commit 431a1823e9361474dff49620dea47f71b2056d8e used an expected-head guard. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 106 total / 37 Trees.",
     "estimated_next_tokens": 5000,
-    "estimate_method": "Heuristic reserve for one bounded confirmed Trees source or fair-domain live-placeholder section; no reliable weekly/hourly quota percentages were exposed.",
-    "last_successful_commit": "992fc654af9a96dfe03df6c00c9695ee601d67e3",
-    "last_processed_at": "2026-12-20T07:37:52-05:00",
-    "next_batch_decision": "Hashing H-1 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation toward confirmed Trees L-14; on the next Hashing pass deepen H-2 only. Wider intake and the 106-placeholder backlog remain open."
+    "estimate_method": "Heuristic reserve for one bounded confirmed Stack/Queue source section; no reliable weekly/hourly quota percentages were exposed.",
+    "last_successful_commit": "431a1823e9361474dff49620dea47f71b2056d8e",
+    "last_processed_at": "2026-12-20T11:37:52-05:00",
+    "next_batch_decision": "Trees BT-13/L-14 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation toward confirmed Stack/Queue S12; on the next Trees pass compare L-15 only. Wider intake and the 106-placeholder backlog remain open."
   }
 }
