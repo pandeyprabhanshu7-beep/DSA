@@ -1133,5 +1133,22 @@
     "next_section": "Re-evaluate fair-domain rotation, preferring Hashing after confirmed source bytes. On the next Linked List turn deepen only LL-2 Insertion at the Head; preserve Stack/Queue S12 and Trees L-14.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
+  },
+  "dsa_hashing_intake_checkpoint": {
+    "last_processed_at": "2026-12-20T07:37:52-05:00",
+    "primary_source": "Repository canonical Markdown study-guides/striver-dsa/hashmap-hashing/markdown/HashMap_Hashing_FINAL_Deep_Dive.md",
+    "primary_source_git_blob": "8ecb6ead28563a1a1a7e245e98ea0295d3869e9a",
+    "library_comparison": "Library content search plus complete 337-file listing found no matching Hashing source file.",
+    "selected_section": "Generic H-1 Contains Duplicate at original lines 65-158; no H-2+ content processed",
+    "promoted_markdown_git_blob": "a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9",
+    "promoted_html_git_blob": "d9e92873d4df8ca7a16cf241e2684442bb8a07bb",
+    "java_git_blob": "60d5707f70a9b481ff9ce9ff8f4a148c983aae8b",
+    "processed": "H-1 membership-only duplicate detection promoted in place",
+    "status": "PROMOTED",
+    "validation": "Repository source Git blob 8ecb6ead28563a1a1a7e245e98ea0295d3869e9a was selected after Library content search and complete 337-file listing found no matching Hashing source. Only generic H-1 was replaced. ContainsDuplicate passed six named examples, null rejection, 20,000 seeded arrays against an independent quadratic oracle and a 500,001-element boundary under OpenJDK 21 source-file launch (20,008 checks); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 158808-byte Markdown payload equality, 171167-byte HTML, 30 unique explicit anchors, 146 resolved internal fragments, 94 balanced fence markers, 1 Mermaid source, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9, d9e92873d4df8ca7a16cf241e2684442bb8a07bb and 60d5707f70a9b481ff9ce9ff8f4a148c983aae8b. Content commit 992fc654af9a96dfe03df6c00c9695ee601d67e3 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 106 total / 26 Hashing.",
+    "content_commit": "992fc654af9a96dfe03df6c00c9695ee601d67e3",
+    "next_section": "Re-evaluate fair-domain rotation toward confirmed Trees L-14. On the next Hashing turn deepen only H-2 Frequency Count / Majority Element; preserve Linked List LL-2 and Stack/Queue S12.",
+    "estimated_next_tokens": 5000,
+    "estimate_method": "Heuristic reserve for one bounded confirmed Trees source or fair-domain live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   }
 }
