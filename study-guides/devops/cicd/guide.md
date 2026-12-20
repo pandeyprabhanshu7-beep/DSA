@@ -2172,86 +2172,138 @@ The executable [TroubleshootingBoundaryContracts.java](TroubleshootingBoundaryCo
 
 **Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only Section 28 at direct lines 1404–1413 (section SHA-256 `45a8ce34b3df7a34997c71fe431b9be3a43ac829dcc468260da9cae1fb4ca41a`) was selected. Its seven incidents and interview exercise were retained; the dependency contract, exact evidence requirements, four worked examples, rollout trace, diagrams, executable classifier, proof, retry boundary and current-reference annotations are repository-authored enrichment.
 
-## 29. Under the agent connection: TCP, TLS, polling and Remoting
+## 29. Under the agent connection: admission, liveness and unknown outcomes
 
-### 29.1 A full TLS connection before the cloud request
+An agent connection is not one boolean. Treat it as an ordered contract: **route → endpoint identity → transport negotiation → agent authentication → workload compatibility → executor capacity → channel liveness**. Only then may the controller dispatch work. After dispatch, a second contract owns the business outcome: a lost control channel does not prove that `docker push`, a deployment, or another external side effect failed.
 
-For a new HTTPS connection over TCP, DNS first resolves the intended hostname; the client opens a socket and exchanges SYN, SYN-ACK and ACK. A TLS 1.3 client then offers supported cryptographic parameters and a key share. The server selects parameters, proves its identity with a certificate/signature in a certificate-authenticated handshake, and both sides derive traffic secrets. Certificate chain and hostname validation matter separately: trusting a corporate CA does not justify accepting a certificate for the wrong host. Session resumption changes the exchange and can reduce setup work. TLS 1.3 does not use the old RSA key-transport handshake. [TLS 1.3 specification, RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446).
+### 29.1 Requirements and trust boundaries
+
+1. **Pin the direction and transport.** TeamCity's normal control path is agent-initiated HTTP(S) polling. A Jenkins inbound agent initiates TCP or WebSocket toward the controller, while an SSH-launched Jenkins agent reverses the direction: the controller reaches the agent's SSH service. Firewall evidence for one mode proves nothing about another.
+2. **Verify the endpoint before agent credentials cross it.** For HTTPS, verify the certificate chain and the configured hostname; for SSH, verify the expected host key. TLS encryption without endpoint identification can protect a connection to the wrong peer. A reverse proxy that terminates TLS is the endpoint whose identity and idle policy affect an HTTPS/WebSocket agent.
+3. **Separate transport from agent authorization.** A successful TCP handshake, TLS handshake, or HTTP `101 Switching Protocols` proves transport progress—not that the controller accepted the agent secret, that its Remoting version is compatible, or that the agent is authorized.
+4. **Separate compatibility from capacity.** An online TeamCity agent can remain idle because requirements or pool assignments reject it. A connected Jenkins node can have no free executor or be offline because a node monitor crossed a threshold.
+5. **Bound liveness without erasing evidence.** Record the last authenticated application heartbeat, controller session identity, transport mode, agent identity, job/step identity, and timestamps. A proxy timeout, process death, controller restart, and network partition can all look like a disconnect but require different repairs.
+6. **Reconcile before replay.** If dispatch may have reached an external system, inspect immutable state by operation ID, image digest, deployment revision, or release record. Retry only when the operation contract is idempotent or when evidence proves it never began.
+
+```mermaid
+flowchart TD
+    R[Route reachable] --> I[Endpoint identity verified]
+    I --> T[Transport negotiated]
+    T --> A[Agent authenticated]
+    A --> C[Compatible and capacity available]
+    C --> L[Authenticated channel live]
+    L --> D[Dispatch operation with stable ID]
+```
+
+The TLS 1.3 exchange below deliberately ends before application authorization. The server certificate/signature authenticates the TLS peer under the client's trust and hostname rules; the later agent token authenticates the agent to the CI product. Session resumption can change the handshake shape but does not remove hostname or application-authorization requirements.
 
 ```mermaid
 sequenceDiagram
-    participant A as Build agent
-    participant D as DNS resolver
-    participant E as HTTPS endpoint
-    A->>D: Resolve configured hostname
-    D-->>A: Address records
-    A->>E: TCP SYN
-    E-->>A: SYN-ACK
-    A->>E: ACK
-    A->>E: TLS ClientHello and key share
-    E-->>A: ServerHello, encrypted handshake, Finished
-    A->>A: Verify chain, hostname and handshake
-    A->>E: Finished
-    A->>E: Encrypted HTTP request with application credential
-    E-->>A: Encrypted HTTP response
+    participant A as Agent
+    participant P as Proxy or controller endpoint
+    participant C as CI controller
+    A->>P: TCP connect and TLS ClientHello
+    P-->>A: TLS 1.3 server flight and certificate
+    A->>A: Verify chain and configured hostname
+    A->>P: Finished; encrypted application data
+    A->>C: Product protocol plus agent identity
+    C-->>A: Authorized channel or explicit rejection
 ```
 
-This diagram groups TLS server handshake messages to keep the sequence readable. A normal server-authenticated TLS connection does not require a client certificate; CI/cloud authentication often happens afterward through an agent credential, bearer token or SigV4 signature. Mutual TLS adds a client-certificate identity boundary only when configured. An HTTP proxy using CONNECT and a TLS-terminating reverse proxy produce different network traces; identify which endpoint actually presents the certificate.
+### 29.2 Product-specific connection modes
 
-For repeated API operations, reuse connections through maintained clients. TCP/TLS setup on every small registry or metadata request increases latency and CPU overhead. A connection pool is not a credential cache: an access token can expire while an otherwise healthy TCP connection remains open. Likewise, refreshing a token cannot repair an unreachable private IP.
+| Mode | Initiator | Network contract | Identity contract | Typical first evidence |
+|---|---|---|---|---|
+| TeamCity polling | agent | outbound HTTP(S) to configured `serverUrl`; no normal inbound agent port | TLS endpoint plus TeamCity agent authorization token | agent log, server Agents page, compatibility reason |
+| Jenkins inbound TCP | agent | controller's configured inbound-agent listener, which may be disabled, random, or fixed | controller instance identity/protocol plus agent secret | controller node log and listener diagnostic response |
+| Jenkins inbound WebSocket | agent | controller HTTP(S) endpoint, proxy must preserve upgrade and long-lived traffic | HTTPS endpoint plus Jenkins agent secret | HTTP/TLS trace, proxy log, node log, Remoting log |
+| Jenkins SSH launch | controller | controller reaches agent SSH port | verified SSH host key and configured SSH credential | launcher log and SSH server log |
 
-### 29.2 TeamCity's agent-initiated channel
-
-Current TeamCity agent documentation describes agent-initiated connections and periodic polling for commands. The server does not require opening an inbound build-agent port for this normal control path. `serverUrl` identifies the HTTP(S) server or reverse proxy; the agent's configuration stores its authorization token after registration. Protect that file and do not bake one authorized agent's identity into a reusable image. [TeamCity agent configuration](https://www.jetbrains.com/help/teamcity/configure-agent-installation.html).
+For TeamCity, `serverUrl` is the HTTP(S) server or reverse-proxy URL. The agent polls that server for commands, so opening a generic inbound “agent port” is not a remedy. Keep `authorizationToken` out of images and source control. If the agent is authorized but a build stays queued, inspect requirements, pool-to-project assignment, compatible agents, and available executors before changing networking.
 
 ```properties
-# Example non-secret bootstrap values in conf/buildAgent.properties
+# Non-secret shape only; provision authorizationToken separately.
 serverUrl=https://teamcity.example.com/
 name=isolated-release-agent-42
 workDir=../work
 tempDir=../temp
 systemDir=../system
-# Agent authorization is provisioned/approved through your server process.
-# Never commit a real authorizationToken to source control.
 ```
 
-The logical work exchange is register/authorize, advertise capabilities, receive assigned work, execute steps, upload logs/results and report completion. These are semantic stages, not invented JSON endpoints. Use the installed agent's supported protocol instead of implementing a custom poller against guessed URLs. Agent requirements select compatible Java/Docker/cloud tooling; they do not make an untrusted process safe to receive a release credential.
+For Jenkins, port `50000` is an image convention, not a universal service requirement. The TCP listener is independently configurable, whereas inbound WebSocket uses the controller's HTTP(S) endpoint. WebSocket authentication is not defined by RFC 6455 itself; use the Jenkins-supplied launcher and its actual Remoting protocol rather than inventing endpoints or headers. A `101` response proves only that the WebSocket upgrade succeeded.
 
-If an agent is online but idle, investigate authorization, compatibility requirements, queued-build constraints and available executor capacity. If it disconnects periodically, inspect proxy timeouts, certificate trust, network interruptions and agent/server version compatibility. A successful browser login from an administrator's laptop proves none of those agent-side conditions.
+### 29.3 Four worked decisions
 
-### 29.3 Jenkins inbound TCP versus WebSocket versus SSH launch
+**Example 1 — TeamCity is online but the release remains queued.** The agent reaches the correct HTTPS `serverUrl`, authenticates, and polls successfully. The queue reports no compatible agent because the build requires `docker.server.version` and the agent does not publish it. Result: `INCOMPATIBLE`; do not open firewall ports or rotate the agent token. Repair the declared capability or the reviewed requirement.
 
-Jenkins has multiple agent transports. Inbound agents can use a configured TCP listener with supported agent protocols, or WebSocket over the existing HTTP(S) endpoint. WebSocket mode avoids exposing a separate TCP agent listener. The common container port 50000 is not a universal requirement for every Jenkins installation. [Jenkins exposed services](https://www.jenkins.io/doc/book/security/services/).
+**Example 2 — Jenkins WebSocket drops during an image push.** TLS, upgrade, agent authentication, and dispatch succeeded. The proxy closes the long-lived connection while the registry already contains manifest digest `sha256:5c76…`, but no release record exists. Result: control outcome is unknown and an external side effect is observed. Do not blindly rerun the whole release; reconcile the digest, provenance and intended release identity, then resume the idempotent next transition.
 
-| Mode | Initial connection direction | What the network must allow | Common mistake |
-|---|---|---|---|
-| Inbound TCP agent | Agent to controller listener | Configured listener port plus required discovery/access | Assuming the web UI port is the listener |
-| Inbound WebSocket agent | Agent to controller HTTPS endpoint | Long-lived WebSocket through proxy/load balancer | Proxy permits normal HTTP but strips upgrade or closes idle streams |
-| SSH-launched agent | Controller to agent SSH service | SSH reachability and verified host key | Treating agent-initiated firewall rules as sufficient |
+**Example 3 — Jenkins inbound TCP cannot connect.** DNS and route to the controller work, but the installation has disabled its TCP agent listener because agents use WebSocket. Result: `TRANSPORT_NEGOTIATION`, not bad credentials. Either launch the agent with the supported WebSocket mode or deliberately configure and firewall a fixed TCP listener.
 
-A conventional HTTP/1.1 WebSocket upgrade has the shape below. The path and extra authentication headers are **illustrative**; use Jenkins' supplied agent launcher, which implements its actual authentication and Remoting protocol. The protocol's standard header names are shown so you can recognize a network trace. [WebSocket specification](https://datatracker.ietf.org/doc/html/rfc6455).
+**Example 4 — SSH launcher sees a changed host key.** The controller reaches port 22, but the presented key differs from the approved fingerprint. Result: `ENDPOINT_IDENTITY`; fail closed. Rebuilding an agent can legitimately rotate a key, but the new key must be verified through the provisioning authority before updating trust. Disabling host-key verification converts a detectable identity change into silent peer substitution.
 
-```http
-GET /configured-websocket-agent-endpoint HTTP/1.1
-Host: jenkins.example.com
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Version: 13
-Sec-WebSocket-Key: BASE64_CLIENT_NONCE
+### 29.4 First-failed-gate trace
+
+Preserve evidence for one agent and one operation. Stop at the first failed connection gate; after dispatch, switch to outcome reconciliation rather than pretending that the connection ladder still answers the business question.
+
+| Step | Evidence | Decision | Next legal action |
+|---:|---|---|---|
+| 1 | agent resolves `jenkins.example.com` and reaches the proxy | route passed | inspect TLS peer identity |
+| 2 | chain is trusted and SAN matches `jenkins.example.com` | endpoint identity passed | inspect HTTP upgrade |
+| 3 | proxy returns `101`, then Jenkins accepts the agent secret and Remoting version | transport/authentication passed | inspect compatibility and executor admission |
+| 4 | executor dispatches release operation `rel-842` | dispatch established | correlate controller, agent and external-system evidence by `rel-842` |
+| 5 | channel dies; registry contains the expected digest, release record absent | side effect occurred, completion unknown | verify provenance and atomically resume/reconcile; do not rebuild the image |
+
+```mermaid
+stateDiagram-v2
+    [*] --> NotDispatched
+    NotDispatched --> Running: authenticated dispatch
+    Running --> Confirmed: terminal acknowledgement
+    Running --> Unknown: channel lost
+    Unknown --> Confirmed: immutable record found
+    Unknown --> Reconcile: side effect found
+    Unknown --> RetryEligible: authority proves no start
+    Reconcile --> Confirmed: idempotent transition committed
 ```
 
-```http
-HTTP/1.1 101 Switching Protocols
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Accept: DERIVED_ACCEPT_VALUE
+### 29.5 Executable connection and reconciliation contract
+
+```java
+static Admission admit(Evidence e) {
+    if (!e.routeReachable()) return Admission.ROUTE_UNREACHABLE;
+    if (!e.endpointIdentityVerified()) return Admission.ENDPOINT_IDENTITY;
+    if (!e.transportNegotiated()) return Admission.TRANSPORT_NEGOTIATION;
+    if (!e.agentAuthenticated()) return Admission.AGENT_AUTHENTICATION;
+    if (!e.workloadCompatible()) return Admission.INCOMPATIBLE;
+    if (!e.capacityAvailable()) return Admission.NO_CAPACITY;
+    if (!e.channelFresh()) return Admission.STALE_CHANNEL;
+    return Admission.READY;
+}
+
+static Recovery reconcile(Observation o) {
+    if (!o.dispatched()) return Recovery.SAFE_TO_RETRY;
+    if (o.terminalSuccess()) return Recovery.COMPLETE;
+    if (o.releaseRecordCommitted()) return Recovery.COMPLETE_FROM_RECORD;
+    if (o.externalSideEffectObserved()) return Recovery.RECONCILE_SIDE_EFFECT;
+    return Recovery.INSPECT_AUTHORITATIVE_STATE;
+}
 ```
 
-After the upgrade, frames carry the agent protocol, rather than a fresh REST POST for every shell command. Jenkins Remoting supports the controller/agent execution channel; it is not the same as a browser terminal or a model API stream. The build's `sh` step launches a process on the assigned agent, and stdout/stderr plus step outcome are communicated back through the CI machinery. Updating a plugin or controller may require compatible agent/Remoting versions.
+The executable [AgentConnectionContracts.java](AgentConnectionContracts.java) contains the full immutable records, validates impossible observation combinations, covers the four named decisions, and checks 20,000 seeded single-gate admission failures plus 20,000 seeded unknown-outcome reconciliations.
 
-### 29.4 Trace an apparent build timeout correctly
+**Correctness argument.** `admit` checks the dependency order and returns at the first false predicate; therefore a later fact such as free capacity cannot mask a wrong endpoint or rejected agent identity. `READY` is returned only when every modeled pre-dispatch gate is true. `reconcile` never converts a dispatched operation with missing terminal evidence into `SAFE_TO_RETRY`; an immutable release record proves completion, an observed side effect requires reconciliation, and absence of both remains unknown until an authoritative system proves otherwise. The model proves decision consistency, not the accuracy of supplied evidence.
 
-Suppose a Jenkins build reports agent loss while `docker push` is still running. Four independent paths exist: controller-to-agent control, agent-to-registry upload, agent-to-cloud identity, and any deployment connection. The agent process may continue briefly after control-plane loss. Before retrying the entire release, inspect whether the image manifest was published and whether an immutable release record exists. Build failure is not proof that every side effect rolled back.
+**Complexity and operational bounds.** Both classifiers inspect a fixed record in O(1) time and O(1) space. Production collection should be bounded by one agent/controller session and one stable operation identity. Retain logs long enough to bridge proxy, controller and agent clocks; compare monotonic durations where possible. Cap reconnect backoff and jitter, but do not use reconnect attempts as business-operation retries.
 
-For TeamCity, a log-upload interruption similarly does not establish that the local test or cloud call failed. Design release operations around immutable artifacts and idempotent transitions so that reconnect/retry can reconcile actual state. This is the same distributed-systems problem as a lost HTTP response after a database commit: transport observation and business outcome are separate facts.
+**Current primary references (verified 20 December 2026 ET):**
+
+- [TLS 1.3, RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446) defines the authenticated handshake and application-traffic protection; higher-level identity policy remains the application's responsibility.
+- [WebSocket, RFC 6455](https://datatracker.ietf.org/doc/html/rfc6455) defines the upgrade/framing protocol and explicitly leaves client authentication to generic HTTP/TLS mechanisms.
+- [TeamCity Build Agent Basics](https://www.jetbrains.com/help/teamcity/install-and-start-teamcity-agents.html) documents agent-to-server HTTP(S) polling and the data carried by that channel; [Configure Agent Installation](https://www.jetbrains.com/help/teamcity/configure-agent-installation.html) documents `serverUrl`, authorization tokens and the lack of normal inbound agent ports.
+- [TeamCity Agent Requirements](https://www.jetbrains.com/help/teamcity/configuring-agent-requirements.html) and [Build Queue](https://www.jetbrains.com/help/teamcity/working-with-build-queue.html) distinguish compatibility from idle-agent selection and capacity.
+- [Jenkins Using Agents](https://www.jenkins.io/doc/book/using/using-agents/) distinguishes inbound TCP/WebSocket from controller-initiated SSH; [Exposed Services and Ports](https://www.jenkins.io/doc/book/security/services/) documents the independently configured TCP listener and WebSocket alternative.
+- [Jenkins Monitoring](https://www.jenkins.io/doc/book/system-administration/monitoring/) documents Remoting channel pings, while the [Jenkins Remoting inbound-agent specification](https://github.com/jenkinsci/remoting/blob/master/docs/inbound-agent.md) documents the supported launcher shape and single WebSocket connection.
+- [Java 21 `SSLContext`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html) distinguishes the TLS context/engine from application policy; the JSSE guide requires explicit peer credential and hostname checks when raw `SSLSocket`/`SSLEngine` APIs are used.
+
+**Source boundary.** The confirmed standalone Library HTML remained 194,744 bytes at SHA-256 `a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d`. Only final Section 29 at direct lines 1414–1495 (section SHA-256 `1a2f3c906f1c41130d178b9ecc0bdd1992840933af587ccc21230555322eaf57`) was selected. Its TLS, TeamCity polling, Jenkins transport and ambiguous-timeout baseline was retained; the ordered admission contract, four decisions, exact reconciliation trace, diagrams, executable classifier, proof and current-reference annotations are repository-authored enrichment. The selected CI/CD source is now exhausted at its final teaching section; the wider intake and live-placeholder backlog remain open.
 
