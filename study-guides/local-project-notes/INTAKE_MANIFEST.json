@@ -1116,5 +1116,22 @@
     "next_section": "Re-evaluate fair-domain rotation after Stack/Queue S11, preferring Linked List after confirmed source bytes are located. On the next Stack/Queue turn compare only postfix-to-prefix in Deep Guide lines 566-612 / Mermaid Guide lines 497-543 (SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f) against canonical S12; Trees L-14 remains preserved.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
+  },
+  "dsa_linked_list_intake_checkpoint": {
+    "last_processed_at": "2026-12-20T06:37:53-05:00",
+    "primary_source": "Repository canonical Markdown study-guides/striver-dsa/linked-list/markdown/Striver_LinkedList_FINAL_Deep_Dive.md",
+    "primary_source_git_blob": "56172d25b573e45f297bc01599e7401f3475f68b",
+    "library_comparison": "Library title/content search found no matching Linked List source file; one unrelated linked-list image was not treated as a teaching source.",
+    "selected_section": "Generic LL-1 Introduction to Singly Linked List at original lines 67-159; no LL-2+ content processed",
+    "promoted_markdown_git_blob": "a236e4b3f3644e870751693fa9a10d1777a54055",
+    "promoted_html_git_blob": "95dca37bea68da707bf6c5f51a1d9b8e71e2d192",
+    "java_git_blob": "0c7e6ae921593e58a092120871156b300472654e",
+    "processed": "LL-1 representation, construction and traversal promoted in place",
+    "status": "PROMOTED",
+    "validation": "Repository source Git blob 56172d25b573e45f297bc01599e7401f3475f68b was selected after Library title/content search found no matching Linked List source file. Only generic LL-1 was replaced. SinglyLinkedListBasics passed four named behaviors, null-array rejection, one alias check, 10,000 seeded arrays and a 200,000-node traversal under OpenJDK 21 source-file launch (10,008 checks); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 161536-byte Markdown payload equality, 173706-byte HTML, 31 unique explicit anchors, 151 resolved internal fragments, 66 balanced fence markers, 1 Mermaid source, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are a236e4b3f3644e870751693fa9a10d1777a54055, 95dca37bea68da707bf6c5f51a1d9b8e71e2d192 and 0c7e6ae921593e58a092120871156b300472654e. Content commit 2f60b720408553e1aff1011b6f8bbb6ed0da0920 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 107 total / 26 Linked List.",
+    "content_commit": "2f60b720408553e1aff1011b6f8bbb6ed0da0920",
+    "next_section": "Re-evaluate fair-domain rotation, preferring Hashing after confirmed source bytes. On the next Linked List turn deepen only LL-2 Insertion at the Head; preserve Stack/Queue S12 and Trees L-14.",
+    "estimated_next_tokens": 4500,
+    "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   }
 }
