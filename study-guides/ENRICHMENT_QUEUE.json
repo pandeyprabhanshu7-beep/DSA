@@ -586,16 +586,32 @@
       "domain": "DSA",
       "canonical_target": "study-guides/striver-dsa/stack-queue/",
       "target_exists": true,
-      "status": "PROMOTED",
+      "status": "IN_PROGRESS",
       "source_names": [
         "Take_U_Forward_Stack_Queue_Complete_Deep_Guide_v2.md",
         "Take_U_Forward_Stack_Queue_Mermaid_Guide.md",
         "Take_U_Forward_Stack_Queue_Java_Deep_Workbook.docx",
         "Stack_Queue_FAANG_Question_Workbook_Expanded.docx"
       ],
-      "last_processed_at": "2026-10-08",
-      "next_action": "Read latest canonical source and status; reconcile earlier source improvements in place.",
-      "priority": 3
+      "last_processed_at": "2026-12-20T05:37:52-05:00",
+      "next_action": "S11 is promoted. Re-evaluate fair-domain rotation, preferring Linked List after confirmed source bytes are located; on the next Stack/Queue turn compare only the neighboring postfix-to-prefix variant in Deep Guide lines 566-612 / Mermaid Guide lines 497-543 (section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f) against canonical S12. Trees L-14 remains preserved; wider intake and the 108-placeholder backlog remain open.",
+      "priority": 3,
+      "processed_sections": [
+        "Stack/Queue S11 Prefix to Postfix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, reverse-scan invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks"
+      ],
+      "last_successful_commit": "28775d35f2b4f6c528c5fa7a0f55f00391711ae8",
+      "validation": "The refreshed 130,924-byte Deep Guide remained SHA-256 feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff and the 114,043-byte Mermaid Guide remained SHA-256 1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff. Deep Guide lines 566-612 and Mermaid Guide lines 497-543 were byte-identical at section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f; only prefix-to-postfix was promoted as S11. PrefixToPostfix passed four examples, six malformed inputs, one 20,001-token skewed expression and 10,000 seeded expression trees against an independent recursive oracle under OpenJDK 21 source-file launch (10,013 checks). Two HTML synchronization builds were byte-identical and recovered exact 165,274-byte Markdown at SHA-256 7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091; deterministic 179,184-byte HTML SHA-256 is 64215edea07ee09676686797926ebc790d36def0237196ac2f58d56038acfed2. Validation passed 30 explicit anchors, 146 internal fragments, 106 balanced fence markers, 11 Mermaid sources, three script blocks, exact embedded-payload equality, responsive/search controls and inline JavaScript parsing. Content commit 28775d35f2b4f6c528c5fa7a0f55f00391711ae8 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 108 total / 17 Stack/Queue.",
+      "source_revision": {
+        "primary_library_file_id": "libfile_16ad88e84e2081919e0cc506b8d627f4",
+        "primary_file_id": "file_00000000d81481f588d5d3715087ebbc",
+        "primary_source_sha256": "feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff",
+        "compared_library_file_id": "libfile_0885fec94298819185d4babd349c1406",
+        "compared_file_id": "file_00000000ed5881fa9c237f54d2fdfd39",
+        "compared_source_sha256": "1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff",
+        "processed_lines": "Deep Guide 566-612 / Mermaid Guide 497-543 (byte-identical conversion-template slice); prefix-to-postfix only promoted as S11",
+        "selected_section_sha256": "14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f",
+        "canonical_markdown_sha256_after": "7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091"
+      }
     },
     {
       "id": "dsa-linked-list",
@@ -1334,7 +1350,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "BT-12 is promoted. Re-evaluate fair-domain rotation; on the next Trees turn compare only L-14 Maximum Depth at lines 813-863 (section SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef) against canonical BT-13. Wider intake and the 109-placeholder backlog remain open.",
+    "next_action": "S11 is promoted. Re-evaluate fair-domain rotation, preferring Linked List after confirmed source bytes are located; on the next Stack/Queue turn compare only the neighboring postfix-to-prefix variant in Deep Guide lines 566-612 / Mermaid Guide lines 497-543 (section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f) against canonical S12. Trees L-14 remains preserved; wider intake and the 108-placeholder backlog remain open.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1652,14 +1668,15 @@
       "DevOps Section 28 Troubleshooting workbook: selected confirmed standalone HTML lines 1404-1413; added operation-specific first-failed-boundary diagnosis, four incidents, two diagrams, exact rollout trace, retry boundaries and executable Java contract",
       "Trees BT-11: selected confirmed Take U Forward Tree v3 L-12 lines 711-761; added an immutable left-right-root contract, four examples, identity-based lastVisited invariant, exact one-stack trace, three diagrams, executable Java, proof and a deterministic/seeded recursive-oracle harness",
       "DevOps Section 29 Under the agent connection: selected confirmed standalone HTML lines 1414-1495; added seven ordered admission gates, four decisions, three diagrams, exact unknown-outcome reconciliation trace, proof and executable Java contract; selected CI/CD source exhausted",
-      "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks"
+      "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
+      "Stack/Queue S11 Prefix to Postfix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, reverse-scan invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks"
     ],
-    "processed_section": "Confirmed Take_U_Forward_Tree_Verified_Problem_Guide_v3.md L-13 lines 762-812 only; deepened canonical BT-12 combined preorder, inorder and postorder traversal",
-    "validation": "The refreshed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-13 lines 762-812 were SHA-256 e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b. CombinedDepthFirstTraversals passed four named examples, two malformed identity-graph rejections and 10,000 seeded proper trees against an independent recursive oracle under OpenJDK 21 source-file launch (377,435 checks); all eight preceding traversal companions remained green. Two reader builds were byte-identical and recovered exact 329,516-byte canonical Markdown at SHA-256 934408242f44149376c93d462334b92203d32e0d6cbb9e74df191cb852af6729; deterministic 344,894-byte HTML SHA-256 is 4f2bb28fe2baa16f4a4fed58e3effdd4790af589ed3cb3bc47614492ad2fe5eb. Validation passed 54 unique explicit IDs, 269 resolved internal fragments, 18 relative links, 170 balanced fence markers, 29 Mermaid sources, three script blocks, exact embedded-payload equality, relative-link resolution and executable inline JavaScript parsing. Content commit 89f18e6f1e7ed8d4d9dee0f3095494b68db75449 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 109 total / 37 Trees.",
+    "processed_section": "Confirmed Stack/Queue conversion-template slice only; promoted prefix-to-postfix as canonical S11",
+    "validation": "The refreshed 130,924-byte Deep Guide remained SHA-256 feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff and the 114,043-byte Mermaid Guide remained SHA-256 1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff. Deep Guide lines 566-612 and Mermaid Guide lines 497-543 were byte-identical at section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f; only prefix-to-postfix was promoted as S11. PrefixToPostfix passed four examples, six malformed inputs, one 20,001-token skewed expression and 10,000 seeded expression trees against an independent recursive oracle under OpenJDK 21 source-file launch (10,013 checks). Two HTML synchronization builds were byte-identical and recovered exact 165,274-byte Markdown at SHA-256 7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091; deterministic 179,184-byte HTML SHA-256 is 64215edea07ee09676686797926ebc790d36def0237196ac2f58d56038acfed2. Validation passed 30 explicit anchors, 146 internal fragments, 106 balanced fence markers, 11 Mermaid sources, three script blocks, exact embedded-payload equality, responsive/search controls and inline JavaScript parsing. Content commit 28775d35f2b4f6c528c5fa7a0f55f00391711ae8 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 108 total / 17 Stack/Queue.",
     "estimated_next_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable account-quota telemetry was exposed.",
-    "last_successful_commit": "89f18e6f1e7ed8d4d9dee0f3095494b68db75449",
-    "last_processed_at": "2026-12-20T01:37:52-05:00",
-    "next_batch_decision": "Trees L-13 lines 762-812 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation; on the next Trees pass compare L-14 lines 813-863 against BT-13. Wider intake and the 109-placeholder backlog remain open."
+    "last_successful_commit": "28775d35f2b4f6c528c5fa7a0f55f00391711ae8",
+    "last_processed_at": "2026-12-20T05:37:52-05:00",
+    "next_batch_decision": "Stack/Queue S11 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation toward a confirmed Linked List source; on the next Stack/Queue pass compare S12 from the preserved byte-identical conversion slice. Wider intake and the 108-placeholder backlog remain open."
   }
 }

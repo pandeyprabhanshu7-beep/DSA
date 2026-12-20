@@ -2,7 +2,7 @@
   "archive_name": "untitled.zip",
   "library_file_id": "libfile_ebe78a3fe6848191a2c6f27a5801e6f8",
   "archive_sha256": "27765f71de9fbb03f1896af62810ef69ef641561417e7e4972014fccf7ea6b1e",
-  "last_successful_commit": "89f18e6f1e7ed8d4d9dee0f3095494b68db75449",
+  "last_successful_commit": "28775d35f2b4f6c528c5fa7a0f55f00391711ae8",
   "inventory_only_except": [
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 7",
     "Advanced_Trees_FAANG_Mermaid_Study_Guide.md section 8",
@@ -872,8 +872,8 @@
     }
   ],
   "next_batch": {
-    "source": "Fair-domain continuation after Trees L-13 / BT-12 promotion",
-    "section": "Re-evaluate fair-domain rotation after Trees BT-12; on the next Trees turn compare only L-14 Maximum Depth at source lines 813-863 (SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef) against canonical BT-13. The selected CI/CD source remains exhausted.",
+    "source": "Fair-domain continuation after Stack/Queue S11 prefix-to-postfix promotion",
+    "section": "Re-evaluate fair-domain rotation after Stack/Queue S11, preferring Linked List after confirmed source bytes are located. On the next Stack/Queue turn compare only postfix-to-prefix in Deep Guide lines 566-612 / Mermaid Guide lines 497-543 (SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f) against canonical S12; Trees L-14 remains preserved.",
     "status": "QUEUED",
     "estimated_tokens": 4500,
     "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section. No weekly/hourly quota telemetry was exposed.",
@@ -894,7 +894,8 @@
     "ai_projects": "The refreshed 342,166-byte spring-boot-ai-labs.zip remained SHA-256 beec87f7e441ecabc321b750164e21d4c2ec4e59763cfee2c8b4f523c78b7b09 and all 104 paths passed safety screening. Selected Lab 5 README lines 1-162 were SHA-256 ee80ff44585896945c3f18c0da3c7e37436128e7fd1a2dae0f86f78a170ece1f. All five AI-project contracts passed under Java 21 source-file launch; ToolCallingBoundaryContracts passed four examples, 10,000 seeded trials and 10,012 checks. Two Pandoc builds were identical; the reader recovered exact 66,939-byte Markdown at SHA-256 df1485d5c4eb3f8a6df400e0c6ac3b1890dfa30880fdf221a588224a10e63f19 with 103 IDs, eight search entries, 66 fragments, six local links, 58 fences and 17 Mermaid sources; HTML SHA-256 is 7093f2cbeaf38d4ffee1d99f7e40a7293adf1ae7335512a4fbb5d18bb2b05497. Content commit 1873cf7af755758b8e40d83e3f93a43f0fb41cb0 used an expected-head guard and matching created blobs. Standalone javac, browser, assistive, live-provider, Spring/Gradle, real authorization/approval/idempotency and rendered-Mermaid QA were unavailable. The live placeholder audit remains 115.",
     "dsa_trees": "The refreshed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-13 lines 762-812 were SHA-256 e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b. CombinedDepthFirstTraversals passed four named examples, two malformed identity-graph rejections and 10,000 seeded proper trees against an independent recursive oracle under OpenJDK 21 source-file launch (377,435 checks); all eight preceding traversal companions remained green. Two reader builds were byte-identical and recovered exact 329,516-byte canonical Markdown at SHA-256 934408242f44149376c93d462334b92203d32e0d6cbb9e74df191cb852af6729; deterministic 344,894-byte HTML SHA-256 is 4f2bb28fe2baa16f4a4fed58e3effdd4790af589ed3cb3bc47614492ad2fe5eb. Validation passed 54 unique explicit IDs, 269 resolved internal fragments, 18 relative links, 170 balanced fence markers, 29 Mermaid sources, three script blocks, exact embedded-payload equality, relative-link resolution and executable inline JavaScript parsing. Content commit 89f18e6f1e7ed8d4d9dee0f3095494b68db75449 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 109 total / 37 Trees.",
     "cicd_cloud_kubernetes": "The refreshed 194,744-byte standalone CI/CD Library HTML remained SHA-256 a78c3ee9f83d6970c9fc55e81d6b355cfb66c13e798ed27bc487fc39aeee1f4d; selected final Section 29 lines 1414-1495 were SHA-256 1a2f3c906f1c41130d178b9ecc0bdd1992840933af587ccc21230555322eaf57. AgentConnectionContracts passed four named examples, 20,000 seeded admission checks and 20,000 seeded recovery checks (40,014 checks); all seven earlier DevOps contracts passed under Java 21 source-file launch. Two reader builds were identical and recovered exact 186,342-byte Markdown at SHA-256 bb17fe030656fd9905c862e20dca5a3fedfeb2c2126aa648ea4bf169bc703795; deterministic 775,919-byte HTML SHA-256 is f69e9926f4a0a6040535345cd10987970e71d1aec5e545fa270e237793863bd0. Content commit 81344296b24da873a39c20b0926960759ec53e41 used an expected-head guard and matching created blobs. Standalone javac, live TeamCity/Jenkins/proxy/SSH/registry integration, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 110.",
-    "last_processed_at": "2026-12-20T01:37:52-05:00"
+    "last_processed_at": "2026-12-20T05:37:52-05:00",
+    "dsa_stack_queue": "The refreshed 130,924-byte Deep Guide remained SHA-256 feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff and the 114,043-byte Mermaid Guide remained SHA-256 1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff. Deep Guide lines 566-612 and Mermaid Guide lines 497-543 were byte-identical at section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f; only prefix-to-postfix was promoted as S11. PrefixToPostfix passed four examples, six malformed inputs, one 20,001-token skewed expression and 10,000 seeded expression trees against an independent recursive oracle under OpenJDK 21 source-file launch (10,013 checks). Two HTML synchronization builds were byte-identical and recovered exact 165,274-byte Markdown at SHA-256 7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091; deterministic 179,184-byte HTML SHA-256 is 64215edea07ee09676686797926ebc790d36def0237196ac2f58d56038acfed2. Validation passed 30 explicit anchors, 146 internal fragments, 106 balanced fence markers, 11 Mermaid sources, three script blocks, exact embedded-payload equality, responsive/search controls and inline JavaScript parsing. Content commit 28775d35f2b4f6c528c5fa7a0f55f00391711ae8 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 108 total / 17 Stack/Queue."
   },
   "angular_intake_checkpoint": {
     "last_processed_at": "2026-10-21T08:11:37-04:00",
@@ -1096,5 +1097,24 @@
     "next_section": "Selected advanced-trees Markdown and corroborating DOCX are exhausted; re-evaluate fair-domain rotation and do not invent another source section",
     "estimated_next_tokens": 8000,
     "estimate_method": "Heuristic reserve for one bounded confirmed-source or live-placeholder section after fair-domain rotation; no reliable account-quota telemetry was exposed"
+  },
+  "dsa_stack_queue_intake_checkpoint": {
+    "last_processed_at": "2026-12-20T05:37:52-05:00",
+    "primary_library_file_id": "libfile_16ad88e84e2081919e0cc506b8d627f4",
+    "primary_file_id": "file_00000000d81481f588d5d3715087ebbc",
+    "primary_source_sha256": "feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff",
+    "compared_library_file_id": "libfile_0885fec94298819185d4babd349c1406",
+    "compared_file_id": "file_00000000ed5881fa9c237f54d2fdfd39",
+    "compared_source_sha256": "1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff",
+    "selected_section": "Deep Guide lines 566-612 / Mermaid Guide lines 497-543; prefix-to-postfix only",
+    "selected_section_sha256": "14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f",
+    "canonical_markdown_sha256": "7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091",
+    "processed": "S11 Prefix to Postfix promoted from the confirmed byte-identical conversion-template slice",
+    "status": "PROMOTED",
+    "validation": "The refreshed 130,924-byte Deep Guide remained SHA-256 feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff and the 114,043-byte Mermaid Guide remained SHA-256 1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff. Deep Guide lines 566-612 and Mermaid Guide lines 497-543 were byte-identical at section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f; only prefix-to-postfix was promoted as S11. PrefixToPostfix passed four examples, six malformed inputs, one 20,001-token skewed expression and 10,000 seeded expression trees against an independent recursive oracle under OpenJDK 21 source-file launch (10,013 checks). Two HTML synchronization builds were byte-identical and recovered exact 165,274-byte Markdown at SHA-256 7326ad54d8d0bb54dfcc7e7e48e6a7081b6052d629a275caab8c38dddf93d091; deterministic 179,184-byte HTML SHA-256 is 64215edea07ee09676686797926ebc790d36def0237196ac2f58d56038acfed2. Validation passed 30 explicit anchors, 146 internal fragments, 106 balanced fence markers, 11 Mermaid sources, three script blocks, exact embedded-payload equality, responsive/search controls and inline JavaScript parsing. Content commit 28775d35f2b4f6c528c5fa7a0f55f00391711ae8 used an expected-head guard and all six local Git blob identities matched the created remote blobs. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 108 total / 17 Stack/Queue.",
+    "content_commit": "28775d35f2b4f6c528c5fa7a0f55f00391711ae8",
+    "next_section": "Re-evaluate fair-domain rotation after Stack/Queue S11, preferring Linked List after confirmed source bytes are located. On the next Stack/Queue turn compare only postfix-to-prefix in Deep Guide lines 566-612 / Mermaid Guide lines 497-543 (SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f) against canonical S12; Trees L-14 remains preserved.",
+    "estimated_next_tokens": 4500,
+    "estimate_method": "Heuristic reserve for one bounded fair-domain confirmed-source or live-placeholder section; no reliable weekly/hourly quota percentages were exposed"
   }
 }
