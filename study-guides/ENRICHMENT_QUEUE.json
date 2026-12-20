@@ -595,7 +595,7 @@
         "Stack_Queue_FAANG_Question_Workbook_Expanded.docx"
       ],
       "last_processed_at": "2026-12-20T12:37:52-05:00",
-      "next_action": "S12 is promoted and the selected Stack/Queue conversion slice is exhausted. Re-evaluate fair-domain rotation, preferring Linked List LL-2 after confirming the latest source bytes; preserve Hashing H-2 and Trees L-15. Wider intake and the 105-placeholder backlog remain open.",
+      "next_action": "S12 is promoted and its selected conversion slice is exhausted. LL-2 is now promoted; re-evaluate fair-domain rotation toward Hashing H-2 after confirming the latest source bytes. Preserve Trees L-15 and Linked List LL-3. Wider intake and the 104-placeholder backlog remain open.",
       "priority": 3,
       "processed_sections": [
         "Stack/Queue S11 Prefix to Postfix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, reverse-scan invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks",
@@ -624,10 +624,10 @@
       "target_exists": true,
       "status": "IN_PROGRESS",
       "source_names": [
-        "Repository canonical Markdown Git blob 56172d25b573e45f297bc01599e7401f3475f68b"
+        "Repository canonical Markdown Git blob a236e4b3f3644e870751693fa9a10d1777a54055"
       ],
-      "last_processed_at": "2026-12-20T06:37:53-05:00",
-      "next_action": "LL-1 is promoted. Re-evaluate fair-domain rotation, preferring Hashing after confirmed source bytes are located; on the next Linked List turn deepen only LL-2 from the preserved canonical guide.",
+      "last_processed_at": "2026-12-20T18:37:51-05:00",
+      "next_action": "LL-1 and LL-2 are promoted. Re-evaluate fair-domain rotation toward Hashing H-2 after confirming the latest source bytes; on the next Linked List turn deepen only LL-3 from the preserved canonical guide. Preserve Trees L-15.",
       "priority": 4
     },
     {
@@ -1358,7 +1358,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "S12 is promoted and the selected Stack/Queue conversion slice is exhausted. Re-evaluate fair-domain rotation, preferring Linked List LL-2 after confirming the latest source bytes; preserve Hashing H-2 and Trees L-15. Wider intake and the 105-placeholder backlog remain open.",
+    "next_action": "LL-2 is promoted. Re-evaluate fair-domain rotation toward Hashing H-2 after confirming the latest source bytes; preserve Trees L-15 and Linked List LL-3. Wider intake and the 104-placeholder backlog remain open.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1681,14 +1681,15 @@
       "Linked List LL-1 Introduction to Singly Linked List — selected repository canonical Git blob after Library search found no matching source; added exact representation and identity contracts, four examples, Mermaid, construction/traversal trace, executable Java, proof and current primary references",
       "Hashing H-1 Contains Duplicate — selected repository canonical Git blob after complete Library listing found no matching source; added exact value/distinct-index contract, four examples, pair-scan oracle, membership invariant, trace, Mermaid, executable Java, proof and current primary references",
       "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks",
-      "Stack/Queue S12 Postfix to Prefix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, left-to-right invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks"
+      "Stack/Queue S12 Postfix to Prefix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, left-to-right invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks",
+      "Linked List LL-2 Insertion at Head — selected repository canonical Git blob after Library content search found no matching source; added exact identity contract, four examples, three diagrams, pointer trace, executable Java, proof and current primary references"
     ],
-    "processed_section": "Confirmed Deep Guide lines 566-612 / Mermaid Guide lines 497-543 only; promoted postfix-to-prefix as canonical S12",
-    "validation": "The refreshed 130,924-byte Deep Guide remained SHA-256 feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff and the 114,043-byte Mermaid Guide remained SHA-256 1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff. Deep Guide lines 566-612 and Mermaid Guide lines 497-543 remained byte-identical at section SHA-256 14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f; postfix-to-prefix was promoted as S12 and the selected conversion slice is exhausted without duplicating richer S10/S11/S13 material. PostfixToPrefix passed four examples, six malformed inputs, one 20,001-token skewed expression and 10,000 seeded expression trees against independent recursive postfix and prefix oracles under OpenJDK 21 source-file launch (10,013 checks). Standalone javac was unavailable. Two HTML synchronization builds were byte-identical. Exact 169,664-byte Markdown payload equality, 182,497-byte HTML, 30 explicit anchors, 146 resolved internal fragments, one resolved relative link, 114 balanced fence markers, 14 Mermaid sources, three script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are cc24e273abc4e5096613764ce321a543ed99b500, fd3d28b6a2ee3329d433172b1e5155e59bee7305 and b2b349674432baacc191fe65d715d4220478f37c. Content commit f643cf147a9d6099a642f6bc8a3edbf1b8c824a4 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit is 105 total / 16 Stack/Queue.",
+    "processed_section": "Repository canonical Linked List LL-2 original lines 252-346 only; promoted insertion at head in place",
+    "validation": "Repository canonical Markdown Git blob a236e4b3f3644e870751693fa9a10d1777a54055 was selected after a fresh Library content search found no matching Linked List source. Only original LL-2 lines 252-346 were replaced (4,899 UTF-8 bytes; SHA-256 db1b2b68008094dfd0021c58484be14450cdae87b9c5866678bcb5136faa1bf1). InsertAtHead passed five named scenarios, 10,000 seeded lists with original-node/link identity checks, and one 250,001-node iterative boundary under OpenJDK 21 source-file launch (10,006 groups); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 166349-byte Markdown payload equality, 178647-byte HTML, 31 unique explicit anchors, 151 resolved internal fragments, 2 resolved relative links, 10 balanced fence markers, 3 Mermaid sources, 3 script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 117b70f40dadc0f42de38f6fa311acf4aad7b36d, c365da7c667d37c5b0ec222757c59332787a71b8 and a46a19da069a1cec285ea2def4bd01a9ee8b9172. Content commit 57400101117f51b70a93a749f85df24c2a337260 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 104 total / 25 Linked List.",
     "estimated_next_tokens": 5000,
-    "estimate_method": "Heuristic reserve for one bounded Linked List LL-2 source-confirmation and enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
-    "last_successful_commit": "f643cf147a9d6099a642f6bc8a3edbf1b8c824a4",
-    "last_processed_at": "2026-12-20T12:37:52-05:00",
-    "next_batch_decision": "Stack/Queue S12 is the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation toward Linked List LL-2 after confirming source bytes; preserve Hashing H-2 and Trees L-15. Wider intake and the 105-placeholder backlog remain open."
+    "estimate_method": "Heuristic reserve for one bounded Hashing H-2 source-confirmation and enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
+    "last_successful_commit": "57400101117f51b70a93a749f85df24c2a337260",
+    "last_processed_at": "2026-12-20T18:37:51-05:00",
+    "next_batch_decision": "Linked List LL-2 was the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Re-evaluate fair-domain rotation toward Hashing H-2 after confirming source bytes; preserve Trees L-15 and Linked List LL-3. Wider intake and the 104-placeholder backlog remain open."
   }
 }
