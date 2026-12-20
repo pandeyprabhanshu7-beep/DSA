@@ -1399,91 +1399,160 @@ Base case: a pushed operand is a correct infix representation of a one-node subt
 
 [← S10](#s10-prefix-to-infix) · [Index](#navigation-and-index) · [S12 →](#s12-postfix-to-prefix)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Prefix to Postfix. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Convert one **valid binary prefix expression** into the equivalent postfix expression without evaluating it.
 
-### Three requirement-clarifying examples
+- Input and output are whitespace-delimited tokens.
+- Operators are exactly `+`, `-`, `*`, `/`, and `^`; every operator has arity two.
+- An operand is either an identifier matching `[A-Za-z_][A-Za-z0-9_]*` or a signed decimal integer matching `[+-]?[0-9]+`. Thus `-` is an operator while `-12` is one operand.
+- Return the same operand/operator tokens in postfix order, separated by one space. Do not mutate, simplify, or evaluate operands.
+- Reject null/blank text, unsupported tokens, an operator missing either child, and extra expressions left after the scan.
 
-| # | Input / setup | Output / observation | Why it matters |
+Prefix already encodes the expression tree, so precedence and associativity do **not** participate in this conversion. They matter when infix is parsed, not when an already-valid prefix tree is merely serialized in postorder.
+
+### Four concrete examples
+
+| # | Prefix input | Exact postfix output | Boundary exercised |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `+ A * B C` | `A B C * +` | nested right subtree |
+| 2 | `- / 20 5 ^ 2 3` | `20 5 / 2 3 ^ -` | both children are compound |
+| 3 | `* + rate 7 - total 3` | `rate 7 + total 3 - *` | multi-character identifiers |
+| 4 | `- -12 5` | `-12 5 -` | signed operand versus subtraction token |
 
-### Pattern recognition
+`A` is also valid and converts to `A`. Inputs such as `+ A`, `A B`, `+ A ?`, and an empty string are invalid.
 
-**Primary pattern:** Stack parsing
+### Pattern and baseline
 
-> **KEY INTUITION —** Nesting and precedence require remembering the most recent unresolved opening/operator/expression.
+The direct recursive grammar is `expr := operand | operator expr expr`. A recursive parser can consume that grammar and emit postorder, but a chain-shaped expression can overflow the call stack. Repeatedly searching strings for reducible fragments also risks quadratic rescanning and ambiguous token boundaries.
 
-### Brute-force / straightforward baseline
+The iterative solution scans **right to left**. Each operand is already a complete one-node expression. An operator consumes the two complete expressions at the top of the stack: the first pop is its **left** child and the second is its **right** child. The production implementation stores a tiny syntax tree rather than repeatedly concatenating growing strings; one iterative postorder pass then emits the answer in linear total output work.
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+> **Invariant:** after tokens `i+1..n-1` have been scanned, the stack from top to bottom contains exactly the complete expression trees in that suffix, ordered from leftmost to rightmost. No tree on the stack is missing a child.
 
-### Optimized reasoning
+### Diagram — reverse scan builds complete subtrees
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+~~~mermaid
+flowchart TD
+  T["Read tokens right → left"] --> Q{"Token kind?"}
+  Q -->|operand| P["Push one-node tree"]
+  Q -->|binary operator| C{"At least two trees?"}
+  C -->|no| X["Reject: missing operand"]
+  C -->|yes| B["left = pop; right = pop; push op(left,right)"]
+  P --> N{"More tokens?"}
+  B --> N
+  N -->|yes| T
+  N -->|no| F{"Exactly one tree?"}
+  F -->|yes| O["Iterative postorder → postfix"]
+  F -->|no| E["Reject: extra expression"]
+~~~
 
-### Detailed dry run
+### Diagram — the expression tree fixes postfix order
 
-Write index/value, stack/queue/deque before, all pops/removals, insertion, and answer after each iteration.
+For `- / 20 5 ^ 2 3`, the prefix scan reconstructs this exact tree:
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+~~~mermaid
+flowchart TD
+  M["-"] --> D["/"]
+  M --> E["^"]
+  D --> A["20"]
+  D --> B["5"]
+  E --> C["2"]
+  E --> F["3"]
+~~~
 
-### Java implementation / template
+Postorder visits the left subtree, then the right subtree, then the operator:
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+~~~mermaid
+flowchart LR
+  A["20"] --> B["5"] --> D["/"] --> C["2"] --> E["3"] --> F["^"] --> G["-"]
+~~~
 
-### Key line to highlight
+### Exact stack trace
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+Stack entries below are shown **top first** as fully built subexpressions.
 
-### Correctness checklist
+| Scanned token | Stack before | Transition | Stack after |
+|---|---|---|---|
+| `3` | `[]` | push operand | `[3]` |
+| `2` | `[3]` | push operand | `[2, 3]` |
+| `^` | `[2, 3]` | left=`2`, right=`3` | `[(2 ^ 3)]` |
+| `5` | `[(2 ^ 3)]` | push operand | `[5, (2 ^ 3)]` |
+| `20` | `[5, (2 ^ 3)]` | push operand | `[20, 5, (2 ^ 3)]` |
+| `/` | `[20, 5, (2 ^ 3)]` | left=`20`, right=`5` | `[(20 / 5), (2 ^ 3)]` |
+| `-` | `[(20 / 5), (2 ^ 3)]` | combine the two trees | `[((20 / 5) - (2 ^ 3))]` |
+| end | one tree | postorder serialize | `20 5 / 2 3 ^ -` |
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+The operand order is the critical line: while scanning prefix backward, use `left = pop()` before `right = pop()`. Reversing them silently changes subtraction, division, and the tree itself.
 
-### Boundary conditions
+### Java 21 implementation
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+`PrefixToPostfix.java` in the companion `java/` directory is executable and stack-safe for deeply skewed valid inputs. Its core conversion is:
 
-### Complexity — derive it instead of memorizing it
+~~~java
+public static String convert(String prefix) {
+    String[] tokens = tokenize(prefix);
+    Deque<Expr> expressions = new ArrayDeque<>();
 
-**O(n) time and O(n) stack.**
+    for (int i = tokens.length - 1; i >= 0; i--) {
+        String token = tokens[i];
+        if (OPERATORS.contains(token)) {
+            if (expressions.size() < 2) {
+                throw new IllegalArgumentException("operator missing operand: " + token);
+            }
+            Expr left = expressions.pop();
+            Expr right = expressions.pop();
+            expressions.push(new Binary(token, left, right));
+        } else if (OPERAND.matcher(token).matches()) {
+            expressions.push(new Operand(token));
+        } else {
+            throw new IllegalArgumentException("unsupported token: " + token);
+        }
+    }
+    if (expressions.size() != 1) {
+        throw new IllegalArgumentException("prefix must contain exactly one expression");
+    }
+    return toPostfix(expressions.pop()); // iterative postorder
+}
+~~~
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The full companion validates the four examples, six malformed inputs, a 20,001-token skewed expression, and 10,000 seeded expression trees against an independent recursive oracle.
 
-### Memoization / repeated-work note
+### Correctness proof
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+**Initialization.** Before scanning the empty suffix, the stack is empty, so the invariant holds.
 
-> **MEMORY TRICK —** MOST RECENT UNRESOLVED ITEM GOES ON THE STACK.
+**Operand step.** An operand is a complete one-node expression. Pushing it adds exactly the leftmost expression of the newly enlarged suffix.
 
-### Interview follow-ups and variations
+**Operator step.** In a valid prefix expression, the next two complete suffix expressions are the operator's left and right operands in that order. The first pop therefore supplies the left child and the second supplies the right child. Replacing them with one binary node preserves both completeness and left-to-right stack order. If either child is absent, no valid binary parse exists.
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+**Termination.** Exactly one remaining tree means every token belongs to one complete expression. More than one tree means extra operands/expressions remain. Iterative postorder emits each node's left subtree, right subtree, then operator, which is precisely postfix notation. Therefore the returned token sequence represents the same expression tree.
+
+### Complexity and boundaries
+
+For `n` tokens and `L` output characters, parsing and serialization take **O(n + L) time** and **O(n) space**. Each token creates one node, enters/leaves bounded deques a constant number of times, and is appended once. The tree avoids the **O(L²)** copying that naive repeated immutable-string concatenation can incur on skewed expressions.
+
+- Tokenization is part of the contract; compact `+A*BC` input requires a separate lexer and is intentionally rejected here.
+- Operand values are never parsed numerically, so conversion cannot overflow.
+- Unary operators and functions require explicit arity metadata rather than pretending every operator is binary.
+- A streaming source can be processed only if tokens are available in reverse order or buffered.
+- `ArrayDeque` is appropriate for private LIFO work; it rejects null elements and is not thread-safe.
+- Memoization adds no value: each token and constructed node is consumed once.
+
+> **Memory trick:** **PREFIX BACKWARD: POP LEFT, POP RIGHT; POSTFIX OUTPUT: LEFT, RIGHT, OP.**
+
+### Current primary references
+
+- [Oracle Java 21 — `Deque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html)
+- [Oracle Java 21 — `ArrayDeque`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html)
+- [Oracle Java 21 — `Pattern`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html)
+- [Oracle Java 21 — `StringJoiner`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/StringJoiner.html)
+
+### Source provenance
+
+- Compared `Take_U_Forward_Stack_Queue_Complete_Deep_Guide_v2.md` (130,924 bytes; SHA-256 `feab8335ddf561a24ea3f22fe87796dd19eecbed90eb84bf54bd74a00a0b2eff`) with `Take_U_Forward_Stack_Queue_Mermaid_Guide.md` (114,043 bytes; SHA-256 `1f913e98ac08c706bb6dd9194651de5f9f4d5eaa205a87fd091e2aa1fe2f03ff`).
+- The selected conversion-template slice is byte-identical in the two sources: Deep Guide lines 566–612 and Mermaid Guide lines 497–543, SHA-256 `14f14c625baf0a019efbba1cd3e8951bffe61bffe421ccf06b25f608c2170f9f`.
+- Only the prefix-to-postfix variant was promoted into S11. The sources' shorter conversion table and prefix-to-infix sample were not copied over richer S9/S10 material, and the neighboring postfix-to-prefix variant remains the next bounded Stack/Queue comparison.
 
 [↑ Back to Index](#navigation-and-index)
 
@@ -3301,3 +3370,4 @@ Memoization is useful only when the same logical state can be solved repeatedly.
 5. Clearly labeled added study explanations for intuition, memory tricks and extra dry runs.
 
 [↑ Navigation and Index](#navigation-and-index)
+
