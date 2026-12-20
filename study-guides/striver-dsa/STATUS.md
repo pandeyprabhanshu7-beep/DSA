@@ -1367,3 +1367,13 @@ Two HTML synchronization builds were byte-identical. The 161,536-byte canonical 
 
 Fresh live-placeholder audit is **107**: 0 graph, 17 stack/queue, 26 linked list, 37 trees/BST and 27 hashing. The collection and intake backlog remain incomplete. Re-evaluate fair-domain rotation next, preferring Hashing after confirmed source bytes are located; preserve Linked List LL-2, Stack/Queue S12 and Trees L-14 as exact bounded continuations.
 
+## Hashing H-1 contains-duplicate membership — 2026-12-20 ET
+
+This bounded pass selected the repository canonical Hashing Markdown at Git blob `8ecb6ead28563a1a1a7e245e98ea0295d3869e9a` after a content search and complete 337-file Library listing found no matching Hashing source. Only the first generic card was replaced. H-1 now states the distinct-index/value-equality/read-only contract, gives four examples, derives the pair-scan oracle and membership-only set payload, supplies an exact early-return trace and diagram, complete Java, proof, boundary analysis, honest expected-time qualification and source provenance. Java SE 25 `HashSet`/`Set` and JLS 25 boxing rules were reverified on 2026-12-20 ET; no older or thinner guide was copied.
+
+`ContainsDuplicate.java` passed six named examples, null rejection, 20,000 seeded arrays against an independent quadratic oracle and one 500,001-element late-duplicate boundary under OpenJDK 21 source-file launch (20,008 checks). Standalone `javac` was unavailable. The Java local Git blob identity matched remote blob `60d5707f70a9b481ff9ce9ff8f4a148c983aae8b`.
+
+Two HTML synchronization builds were byte-identical. The 158,808-byte canonical Markdown is Git blob `a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9`; the 171,167-byte responsive/searchable HTML is Git blob `d9e92873d4df8ca7a16cf241e2684442bb8a07bb` and recovers the embedded Markdown exactly. Validation found 30 unique explicit anchors, 146 internal fragments with no missing targets, 94 balanced fence markers, 1 Mermaid source and 3 script tags; inline JavaScript syntax, responsive/search controls and the repaired render bootstrap passed. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **106**: 0 graph, 17 stack/queue, 26 linked list, 37 trees/BST and 26 hashing. The collection and intake backlog remain incomplete. Re-evaluate fair-domain rotation next rather than immediately repeating Hashing; preserve H-2, Linked List LL-2, Stack/Queue S12 and Trees L-14 as exact bounded continuations.
+

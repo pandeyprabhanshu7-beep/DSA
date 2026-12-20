@@ -25,6 +25,8 @@ The Stack & Queue guide now includes an executable [S11 prefix-to-postfix conver
 
 The Linked List guide now includes an executable [LL-1 singly linked-list model](linked-list/java/SinglyLinkedListBasics.java) with explicit node-identity/null-termination contracts, construction and prepend invariants, immutable snapshots, alias checks, a 200,000-node boundary and a seeded array oracle.
 
+The HashMap & Hashing guide now includes an executable [H-1 duplicate detector](hashmap-hashing/java/ContainsDuplicate.java) with an exact membership-only contract, value-versus-wrapper-identity checks, a late-duplicate boundary and 20,000 seeded comparisons against a quadratic oracle.
+
 ## How to study
 
 For each question, move in this order: **requirement → examples → pattern → brute force → repeated work → invariant → optimized solution → dry run → Java → correctness → boundary cases → complexity → variations**.

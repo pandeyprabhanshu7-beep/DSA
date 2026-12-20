@@ -67,96 +67,159 @@ Do not stop at “use a HashMap.” Write key → what?: membership, frequency, 
 
 [Index](#navigation-and-index) · [H-2 →](#h-2-frequency-count-majority-element)
 
-### Detailed question understanding
+### Exact requirement
 
-**What is the problem/lesson asking?** Contains Duplicate. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a non-null `int[] values`, return `true` if there exist **two different indices** `i != j` such that `values[i] == values[j]`; otherwise return `false`. This card uses primitive integer **value equality**, leaves the input unchanged, and may stop as soon as the first repeated value is proved.
 
-### Three requirement-clarifying examples
+That wording excludes three common misunderstandings:
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+- equal values at different indices are a duplicate even though the boxed `Integer` objects need not be identical;
+- seeing one value once is not enough—there must be a prior equal value at another index;
+- the answer is only a boolean, so storing counts or every duplicate pair is unnecessary work.
 
-### Pattern recognition
+### Four requirement-clarifying examples
 
-**Primary pattern:** Hash payload design
+| # | Input | Answer | Reason |
+|---:|---|---:|---|
+| 1 | `[]` | `false` | No pair of distinct indices exists. |
+| 2 | `[7]` | `false` | One occurrence is not a duplicate. |
+| 3 | `[3, 1, 4, 1]` | `true` | Indices 1 and 3 both hold `1`; stop at index 3. |
+| 4 | `[-5, 0, 2147483647, -5]` | `true` | Negative and extreme values use the same equality rule. |
 
-> **KEY INTUITION —** The real decision is not “HashMap?” but key→what exact reusable fact?
+For Java collections, each `int` is boxed to `Integer`. Correctness still depends on value equality through `HashSet.add`, not reference identity or the small-integer cache.
 
-### Brute-force / straightforward baseline
+### Baseline: compare every pair
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
-
-### Optimized reasoning
-
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
-
-### Detailed dry run
-
-Show the derived lookup key, map before lookup, hit/miss, map after update, and answer after every step.
-
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
-
-### Java implementation / template
+For each right index, scan every earlier left index. This mirrors the requirement directly and makes an excellent oracle:
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+for (int right = 1; right < values.length; right++) {
+    for (int left = 0; left < right; left++) {
+        if (values[left] == values[right]) return true;
+    }
+}
+return false;
 ```
 
-### Key line to highlight
+The baseline performs `n(n-1)/2` comparisons when all values are distinct: Θ(n²) time and O(1) auxiliary space. Its repeated work is the rescan of the entire processed prefix.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Hash payload design and invariant
 
-### Correctness checklist
+The smallest reusable fact is **membership**: “Has this value appeared earlier?” A `HashSet<Integer>` is therefore a better payload than a `HashMap<Integer,Integer>` frequency table.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+> Before processing index `i`, `seen` contains exactly the distinct values from indices `[0, i)`, and no value from the unprocessed suffix has been added.
 
-### Boundary conditions
+Java’s `Set.add(x)` returns `false` when an equal element is already present. One operation therefore performs both the membership test and the insertion without a second lookup.
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+```mermaid
+flowchart TD
+    A["Read next value x"] --> B{"seen.add(x)?"}
+    B -- "true: first occurrence" --> C["Advance"]
+    C --> A
+    B -- "false: already present" --> D["Return true"]
+```
 
-### Complexity — derive it instead of memorizing it
+If the loop finishes, every add succeeded and no equal earlier value existed, so return `false`.
 
-**Expected O(1) per ordinary hash operation; total depends on surrounding algorithm.**
+### Exact trace for `[4, 7, 2, 7, 9]`
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+| Index `i` | `x` | `seen` before | `seen.add(x)` | State after / decision |
+|---:|---:|---|---:|---|
+| 0 | 4 | `{}` | `true` | `{4}`; continue |
+| 1 | 7 | `{4}` | `true` | `{4,7}`; continue |
+| 2 | 2 | `{4,7}` | `true` | `{2,4,7}`; continue |
+| 3 | 7 | `{2,4,7}` | `false` | unchanged; return `true` |
+| 4 | 9 | — | — | never examined because the answer is already proved |
 
-### Memoization / repeated-work note
+Set display order is irrelevant and not guaranteed. The trace writes values in sorted visual order only so the membership state is easy to read.
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+### Java implementation
 
-> **MEMORY TRICK —** STORE THE MINIMUM FACT THAT PREVENTS A RESCAN.
+```java
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
-### Interview follow-ups and variations
+public final class ContainsDuplicate {
+    private ContainsDuplicate() {}
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+    public static boolean containsDuplicate(int[] values) {
+        Objects.requireNonNull(values, "values");
+        Set<Integer> seen = new HashSet<>();
+
+        for (int value : values) {
+            if (!seen.add(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+```
+
+The checked repository companion is [`ContainsDuplicate.java`](../java/ContainsDuplicate.java). Its harness covers the four requirement shapes, values outside the `Integer` identity cache, null rejection, 20,000 seeded arrays against the quadratic oracle and a 500,001-element late-duplicate boundary.
+
+### Key line
+
+```java
+if (!seen.add(value)) return true;
+```
+
+Replacing this with `seen.contains(value)` alone breaks the invariant because first occurrences are never recorded. Using `contains` and then `add` is correct but performs two hash-table operations on every new value.
+
+### Correctness proof
+
+**Initialization.** Before index 0, no value has been processed and `seen` is empty, so the invariant holds.
+
+**Preservation.** At index `i`, if `seen.add(values[i])` succeeds, the value was absent from the processed-prefix set. Adding it makes `seen` exactly the distinct values from `[0, i]`, which is the invariant for the next index.
+
+**Early return.** If `add` returns `false`, the set already contains a value equal to `values[i]`. By the invariant that equal value came from some earlier index `j < i`, so the required pair of distinct indices exists.
+
+**Termination without a hit.** If every insertion succeeds, no value equaled any earlier value. Therefore no duplicate pair exists and `false` is correct.
+
+### Complexity and alternatives
+
+| Approach | Time | Auxiliary space | Input mutation | Best use |
+|---|---:|---:|---:|---|
+| Pair scan | Θ(n²) | O(1) | no | tiny input or independent oracle |
+| HashSet membership | expected O(n) | O(n) | no | general one-pass solution |
+| Sort a defensive copy | O(n log n) | O(n) for copy | no | deterministic comparison-based fallback |
+| Sort in place | O(n log n) | algorithm-dependent | **yes** | only when mutation is explicitly allowed |
+| Boolean/bit table | O(n + R) or O(n) | O(R) | no | small, known value range `R` |
+
+Oracle’s `HashSet` contract describes constant-time basic operations only when hashes disperse elements properly. Therefore “expected O(n)” is the honest aggregate claim; do not present hashing as an unconditional worst-case O(n) proof. This `int` solution also pays boxing/object-table overhead that a primitive-specialized set could avoid.
+
+### Boundary and API conditions
+
+- `null` is rejected explicitly; it is not treated as an empty array.
+- Empty and singleton arrays return `false`.
+- Negative values, zero, `Integer.MIN_VALUE` and `Integer.MAX_VALUE` need no special cases.
+- The input is read-only; early return does not alter it.
+- Hash-set iteration order must never affect the result.
+- For mutable object keys, changing fields used by `equals`/`hashCode` while stored can invalidate lookups; primitive `int` values boxed to immutable `Integer` avoid that risk.
+- For online input, keep the set across arrivals and emit the first repeat; for an unbounded stream, memory remains proportional to distinct values seen.
+
+### Source and verification notes
+
+- **Confirmed repository source:** canonical Markdown Git blob `8ecb6ead28563a1a1a7e245e98ea0295d3869e9a`; this pass replaces only its generic H-1 card and preserves H-2 onward.
+- [Java SE 25 `HashSet`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashSet.html) specifies the `add` return value, equality rule and conditional constant-time performance.
+- [Java SE 25 `Set`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html) defines duplicate exclusion and warns about mutable equality-relevant state.
+- [Java Language Specification 25 §5.1.7](https://docs.oracle.com/javase/specs/jls/se25/html/jls-5.html#jls-5.1.7) defines boxing from `int` to `Integer` and explains why wrapper identity must not be assumed outside the required cache range.
+- References were rechecked on **2026-12-20 ET**. The examples, invariant, trace, proof, diagram and executable oracle harness are study-guide additions.
+
+> **MEMORY TRICK —** `add` returning false means the past already owns that value.
+
+### Interview follow-ups
+
+1. Return the first duplicate value or its two indices instead of a boolean.
+2. Find all values that repeat and decide whether output order matters.
+3. Handle a known bounded domain with a bit set and derive the memory break-even point.
+4. Work under O(1) extra space when mutation is allowed: sort, then scan adjacent values.
+5. Generalize from primitive values to objects: state the `equals`/`hashCode` contract and mutation policy.
 
 [↑ Back to Index](#navigation-and-index)
 
 ---
-
 <a id="h-2-frequency-count-majority-element"></a>
 ## H-2. Frequency Count / Majority Element
 
