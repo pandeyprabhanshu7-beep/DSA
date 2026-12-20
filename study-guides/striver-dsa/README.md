@@ -23,6 +23,8 @@ The Trees & BST guide includes compiled companions for [plain BST insertion/dele
 
 The Stack & Queue guide now includes an executable [S11 prefix-to-postfix converter](stack-queue/java/PrefixToPostfix.java) with a token-level binary-expression contract, stack-safe postorder serialization, a deep-skew boundary and an independent seeded expression-tree oracle.
 
+The Linked List guide now includes an executable [LL-1 singly linked-list model](linked-list/java/SinglyLinkedListBasics.java) with explicit node-identity/null-termination contracts, construction and prepend invariants, immutable snapshots, alias checks, a 200,000-node boundary and a seeded array oracle.
+
 ## How to study
 
 For each question, move in this order: **requirement → examples → pattern → brute force → repeated work → invariant → optimized solution → dry run → Java → correctness → boundary cases → complexity → variations**.

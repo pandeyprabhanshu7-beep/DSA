@@ -68,96 +68,187 @@ Treat next/prev/random pointers as mutable graph edges. Before overwriting a ref
 
 [Index](#navigation-and-index) · [LL-2 →](#ll-2-insertion-at-the-head-of-a-singly-linked-list)
 
-### Detailed question understanding
+### Requirement: define the representation before the operations
 
-**What is the problem/lesson asking?** Introduction to Singly Linked List. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+A **proper finite singly linked list** is a sequence of node objects reached from one reference named `head`. Each node stores a value and exactly one `next` reference.
 
-### Three requirement-clarifying examples
+- `head == null` represents the empty list.
+- Otherwise, `head` refers to the first node.
+- Following `next` visits the remaining nodes in encounter order.
+- The last reachable node has `next == null`.
+- This introductory card assumes the reachable chain is finite and acyclic. Cycle-aware operations appear in LL-13–LL-15.
+- Node **identity** and stored **value** are different: two distinct nodes may both store `7`, and two variables may refer to the same node.
 
-| # | Input / setup | Output / observation | Why it matters |
+The representation does not promise contiguous memory or constant-time access by index. To reach index `i`, start at `head` and follow `next` exactly `i` times, rejecting the request if `null` appears first.
+
+### Four requirement-clarifying examples
+
+| # | Setup | Reachable sequence | What it proves |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `head = null` | `[]` | Empty is represented by the null reference; there is no dummy data node unless the API explicitly adds one. |
+| 2 | `head → Node(42) → null` | `[42]` | A singleton is both first and last; its `next` is null. |
+| 3 | three distinct nodes storing `7, 4, 7` | `[7, 4, 7]` | Duplicate values do not merge nodes; position and identity still differ. |
+| 4 | `oldHead` is `5 → 8 → null`; prepend `3` | `3 → 5 → 8 → null` | The new node points at the old head. The suffix nodes are preserved by identity, not copied. |
+
+> **Aliasing check:** if `a` and `b` both refer to the same node, changing `a.next` also changes what is observed through `b.next`. Java variables store references to objects; assignment copies the reference, not the object.
+
+### Data picture and invariants
+
+```mermaid
+flowchart LR
+    H["head"] --> A["Node A: 7"]
+    A --> B["Node B: 4"]
+    B --> C["Node C: 9"]
+    C --> N["null"]
+```
+
+For `7 → 4 → 9`, the four representation invariants are:
+
+1. `head` identifies Node A.
+2. A, B and C are three distinct objects even if any values happen to be equal.
+3. Each `next` edge preserves encounter order: A→B, B→C.
+4. C terminates the proper list with `next == null`.
 
 ### Pattern recognition
 
-**Primary pattern:** Pointer invariant
+Use a linked representation when the algorithm naturally carries node references and needs local splices. A known-node insertion/removal can change a constant number of links. Prefer an array-like structure when indexed access, compact storage or cache locality is the dominant requirement.
 
-> **KEY INTUITION —** Before overwriting a link, preserve any suffix that would otherwise become unreachable.
+Do not casually say “linked-list insertion is O(1).” Finding the insertion position can cost O(n); only the pointer splice is O(1) once the required node reference is already known.
 
-### Brute-force / straightforward baseline
+### Construction invariant
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+To build a list from left to right, maintain:
 
-### Optimized reasoning
+> After processing the first `k` values, `head` reaches exactly those `k` values in order, `tail` is the last reachable node when `k > 0`, and `tail.next == null`.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+For each new value, allocate one node. If the list is empty, assign both `head` and `tail` to it. Otherwise set `tail.next` to the new node, then advance `tail`. The order of those two writes matters: advancing `tail` first would lose the node whose `next` must be changed.
 
-### Detailed dry run
+### Exact construction trace for `[7, 4, 9]`
 
-Draw node objects and arrows. Before every pointer write, record the suffix/reference that would be lost if you had not saved it.
+| Step | New node | Pointer write | `head` | `tail` | Reachable chain |
+|---:|---|---|---|---|---|
+| 0 | — | initialize both references | `null` | `null` | `[]` |
+| 1 | A=`7` | empty case: `head = tail = A` | A | A | `7` |
+| 2 | B=`4` | `A.next = B`; then `tail = B` | A | B | `7 → 4` |
+| 3 | C=`9` | `B.next = C`; then `tail = C` | A | C | `7 → 4 → 9` |
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+Traversal then uses `current = head`. Read `current.value`, advance to `current.next`, and stop only at `null`: A/7 → B/4 → C/9 → null. Exactly three nodes are read and three `next` edges (including C→null) are examined.
 
-### Java implementation / template
+### Java implementation
 
 ```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public final class SinglyLinkedListBasics {
+    private SinglyLinkedListBasics() {}
+
+    public static final class Node {
+        public final int value;
+        public Node next;
+
+        public Node(int value) {
+            this.value = value;
+        }
+    }
+
+    public static Node fromValues(int... values) {
+        Objects.requireNonNull(values, "values");
+        Node head = null;
+        Node tail = null;
+
+        for (int value : values) {
+            Node node = new Node(value);
+            if (head == null) {
+                head = node;
+            } else {
+                tail.next = node;
+            }
+            tail = node;
+        }
+        return head;
+    }
+
+    public static Node prepend(Node head, int value) {
+        Node node = new Node(value);
+        node.next = head;
+        return node;
+    }
+
+    public static List<Integer> snapshot(Node head) {
+        List<Integer> values = new ArrayList<>();
+        for (Node current = head; current != null; current = current.next) {
+            values.add(current.value);
+        }
+        return List.copyOf(values);
+    }
+}
 ```
 
-### Key line to highlight
+The checked repository companion is [`SinglyLinkedListBasics.java`](../java/SinglyLinkedListBasics.java). Its executable harness covers the four named behaviors, null-array rejection, aliasing, 10,000 seeded arrays and a 200,000-node iterative traversal.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Key lines to highlight
 
-### Correctness checklist
+```java
+tail.next = node;  // preserve encounter order by extending the old tail
+tail = node;       // only then move the local tail reference
+```
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+For constant-time prepend, the corresponding order is `node.next = head` followed by returning the new node as the new head. No suffix node is copied or mutated.
 
-### Boundary conditions
+### Correctness argument
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+**Construction.** Initially zero values have been processed, and `head == tail == null`, so the invariant holds. For the first value, both references select the one-node chain. For every later value, `tail.next = node` appends exactly that fresh node and changes no earlier edge; moving `tail` to the node restores `tail.next == null`. By induction, after all values are processed, following `next` yields every input value exactly once and in order.
 
-### Complexity — derive it instead of memorizing it
+**Traversal.** Before each loop iteration, `current` is the next unreported reachable node. Reporting its value and assigning `current = current.next` advances by exactly one edge without changing the list. A finite proper list eventually reaches null, so every reachable node is reported once and the loop terminates.
 
-**Finding position can be O(n); splicing a known node is O(1).**
+**Prepend.** The fresh node becomes the only new first node, and its `next` is the former head. Therefore the old reachable sequence remains intact as the new suffix.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+### Boundary conditions and failure modes
 
-### Memoization / repeated-work note
+- Empty varargs build: return `null`; `snapshot(null)` returns an empty immutable list.
+- Null array reference: reject it explicitly rather than confusing it with an empty array.
+- Singleton: the only node must keep `next == null`.
+- Duplicate/negative/extreme `int` values affect data, not topology.
+- A cycle violates this card’s precondition and would make plain traversal non-terminating; use the cycle-aware cards before traversing untrusted topology.
+- Sharing a suffix between two heads is legal aliasing but means pointer mutation through either view affects both lists.
+- This code is not thread-safe; concurrent structural mutation needs an external synchronization/ownership contract.
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+### Complexity — separate navigation from mutation
 
-> **MEMORY TRICK —** SAVE THE LINK YOU ARE ABOUT TO DESTROY.
+| Operation | Time | Auxiliary space | Reason |
+|---|---:|---:|---|
+| Build `n` nodes with a maintained tail | O(n) | O(1) besides the `n` output nodes | one allocation and O(1) link work per value |
+| Traverse/snapshot `n` nodes | O(n) | O(n) for the returned values; O(1) traversal state | each reachable node is visited once |
+| Read index `i` | O(i), worst-case O(n) | O(1) | no random access; follow `next` |
+| Prepend with the old head known | O(1) | O(1) plus one output node | two reference assignments |
+| Append with only `head` known | O(n) | O(1) | first scan to the tail |
+| Append with a valid `tail` reference | O(1) | O(1) plus one output node | direct tail splice |
 
-### Interview follow-ups and variations
+The C++ working draft describes `forward_list` as forward-only, with constant-time insert/erase at a known position and no fast random access. Those are representation-level properties, not a promise that every linked-list API operation is constant time.
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+### Source and verification notes
+
+- **Confirmed repository source:** canonical Markdown Git blob `56172d25b573e45f297bc01599e7401f3475f68b`; this pass replaces only its generic LL-1 card and preserves LL-2 onward.
+- [Java Language Specification 25 §4.3.1](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.3.1) verifies object/reference/null and aliasing semantics.
+- [C++ working draft `[forward.list]`](https://eel.is/c++draft/forward.list) verifies the standard singly linked container’s forward iteration, known-position update complexity and lack of fast random access.
+- [OpenJDK `java.util.LinkedList` source](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/LinkedList.java) is a production **doubly** linked comparison, not the implementation copied here; it corroborates traversal-based indexed operations and explicit structural-mutation concerns.
+- References were rechecked on **2026-12-20 ET**. The requirements, examples, proof, diagram and executable harness are study-guide additions.
+
+> **MEMORY TRICK —** A node stores data plus one road sign. `head` tells you where the road starts; `null` tells you where it ends.
+
+### Interview follow-ups
+
+1. What must change to maintain both `head` and `tail`, and which operations become O(1)?
+2. Why can duplicate values not identify an intersection or cycle?
+3. What breaks if `tail = node` executes before `tail.next = node`?
+4. How would a dummy/sentinel node simplify insertion code, and what must the public empty-list contract say?
+5. How would you detect a cycle before calling a traversal that assumes null termination?
 
 [↑ Back to Index](#navigation-and-index)
 
 ---
-
 <a id="ll-2-insertion-at-the-head-of-a-singly-linked-list"></a>
 ## LL-2. Insertion at the Head of a Singly Linked List
 

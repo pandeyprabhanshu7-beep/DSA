@@ -1357,3 +1357,13 @@ Only the prefix-to-postfix variant from the confirmed conversion-template slice 
 
 Fresh live-placeholder audit is **108**: 0 graph, 17 stack/queue, 27 linked list, 37 trees/BST and 27 hashing. The collection and intake backlog remain incomplete. Re-evaluate fair-domain rotation next; on the next Stack/Queue turn compare the neighboring postfix-to-prefix variant in Deep Guide lines 566–612 / Mermaid Guide lines 497–543 against canonical S12 without duplicating S9–S11.
 
+## Linked List LL-1 representation and traversal — 2026-12-20 ET
+
+This bounded pass selected the repository canonical Linked List Markdown at Git blob `56172d25b573e45f297bc01599e7401f3475f68b` after a Library title/content search found no matching Linked List source file. Only the first generic card was replaced. LL-1 now defines proper finite singly linked-list and node-identity contracts, gives four examples, an accurate node/edge diagram, a left-to-right construction invariant, an exact pointer-write trace, complete Java, proof, boundary/failure analysis, operation-specific complexity and source provenance. Java Language Specification 25 §4.3.1, the current C++ working draft `[forward.list]`, and OpenJDK's production doubly linked comparison were reverified on 2026-12-20 ET; no older or thinner guide was copied.
+
+`SinglyLinkedListBasics.java` passed four named behaviors, null-array rejection, an aliasing check, 10,000 seeded arrays and one 200,000-node iterative traversal under OpenJDK 21 source-file launch (10,008 checks). Standalone `javac` was unavailable. The Java local Git blob identity matched remote blob `0c7e6ae921593e58a092120871156b300472654e`.
+
+Two HTML synchronization builds were byte-identical. The 161,536-byte canonical Markdown is Git blob `a236e4b3f3644e870751693fa9a10d1777a54055`; the 173,706-byte responsive/searchable HTML is Git blob `95dca37bea68da707bf6c5f51a1d9b8e71e2d192` and recovers the embedded Markdown exactly. Validation found 31 unique explicit anchors, 151 internal fragments with no missing targets, 66 balanced fence markers, 1 Mermaid source and three script tags; inline JavaScript syntax, responsive/search controls and the render bootstrap passed. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **107**: 0 graph, 17 stack/queue, 26 linked list, 37 trees/BST and 27 hashing. The collection and intake backlog remain incomplete. Re-evaluate fair-domain rotation next, preferring Hashing after confirmed source bytes are located; preserve Linked List LL-2, Stack/Queue S12 and Trees L-14 as exact bounded continuations.
+
