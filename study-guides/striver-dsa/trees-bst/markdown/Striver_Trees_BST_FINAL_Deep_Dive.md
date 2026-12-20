@@ -1762,91 +1762,160 @@ The branched example, identity-completion invariant, exact transition trace, dia
 
 [← BT-11](#bt-11-iterative-postorder-using-one-stack) · [Index](#navigation-and-index) · [BT-13 →](#bt-13-maximum-depth-height-of-a-binary-tree)
 
-### Detailed question understanding
+### Requirement — three named orders from one controlled DFS
 
-**What is the problem/lesson asking?** Preorder + Inorder + Postorder in One Iterative Traversal. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite **proper binary tree**, return all three depth-first value orders from one explicit-stack simulation:
 
-### Three requirement-clarifying examples
+- **preorder:** root, left subtree, right subtree;
+- **inorder:** left subtree, root, right subtree;
+- **postorder:** left subtree, right subtree, root.
 
-| # | Input / setup | Output / observation | Why it matters |
+This guide returns an immutable <code>Traversals(preorder, inorder, postorder)</code> record so callers cannot confuse positional list order. If a judge requires a nested list in another order, adapt only the final packaging.
+
+**Contract**
+
+- <code>root == null</code> is allowed and yields three empty lists.
+- Child links form a proper tree: no cycles and no node identity has two parents.
+- Duplicate values are allowed; traversal follows node identity and child links.
+- Nodes are read-only. Every reachable node contributes once to each immutable result.
+- “One traversal” means one DFS with three events per node. Three stack pops per node are O(n); no subtree is independently rescanned.
+
+### Four concrete examples
+
+| # | Level-order shape | Preorder | Inorder | Postorder | Why it matters |
+|---:|---|---|---|---|---|
+| 1 | <code>[]</code> | <code>[]</code> | <code>[]</code> | <code>[]</code> | null schedules no frame |
+| 2 | <code>[7]</code> | <code>[7]</code> | <code>[7]</code> | <code>[7]</code> | one node reaches all phases |
+| 3 | <code>[1,2,3]</code> | <code>[1,2,3]</code> | <code>[2,1,3]</code> | <code>[2,3,1]</code> | smallest tree with both subtrees |
+| 4 | <code>[1,2,2,4,5,null,6]</code> | <code>[1,2,4,5,2,6]</code> | <code>[4,2,5,1,2,6]</code> | <code>[4,5,2,6,2,1]</code> | equal values remain distinct nodes |
+
+### Phase-state derivation
+
+Three separate traversals are correct and already O(n), but they maintain three control flows and walk every edge three times. The combined method stores <code>Frame(node, phase)</code>, making the three recursive moments explicit.
+
+| Phase | Meaning when popped | Emit | Continuation scheduled before child |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | entering; neither subtree processed | preorder | node phase 2, then left child phase 1 |
+| 2 | left subtree complete | inorder | node phase 3, then right child phase 1 |
+| 3 | both subtrees complete | postorder | none |
 
-### Pattern recognition
+The continuation is pushed **before** its child because the stack is LIFO: the child must finish before its parent resumes.
 
-**Primary pattern:** Recursion contract
+**Invariant.** Reading the stack from top downward gives unfinished recursive continuations. Phase 1 means neither child has been entered; phase 2 means the full left subtree is complete; phase 3 means both subtrees are complete. The three result lists contain exactly the phase-1, phase-2 and phase-3 events already popped, in event order.
 
-> **KEY INTUITION —** Before coding, state exactly what dfs(node) returns upward or what context is passed downward.
+~~~mermaid
+stateDiagram-v2
+    [*] --> Phase1
+    Phase1 --> Phase2: emit preorder; finish left
+    Phase2 --> Phase3: emit inorder; finish right
+    Phase3 --> [*]: emit postorder
+~~~
 
-### Brute-force / straightforward baseline
+~~~mermaid
+flowchart TD
+    P[Pop node and phase] --> Q{phase}
+    Q -->|1| A[pre add node; push phase 2; push left phase 1]
+    Q -->|2| B[in add node; push phase 3; push right phase 1]
+    Q -->|3| C[post add node]
+~~~
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+### Exact trace for Example 3
 
-### Optimized reasoning
+Stack is shown top first.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+| Step | Pop | Push / reason | Stack after | Pre | In | Post |
+|---:|---|---|---|---|---|---|
+| 0 | — | seed root | <code>(1,1)</code> | — | — | — |
+| 1 | <code>(1,1)</code> | resume 1 after left; enter 2 | <code>(2,1),(1,2)</code> | 1 | — | — |
+| 2 | <code>(2,1)</code> | leaf retains phase 2 | <code>(2,2),(1,2)</code> | 1,2 | — | — |
+| 3 | <code>(2,2)</code> | leaf retains phase 3 | <code>(2,3),(1,2)</code> | 1,2 | 2 | — |
+| 4 | <code>(2,3)</code> | leaf complete | <code>(1,2)</code> | 1,2 | 2 | 2 |
+| 5 | <code>(1,2)</code> | resume 1 after right; enter 3 | <code>(3,1),(1,3)</code> | 1,2 | 2,1 | 2 |
+| 6 | <code>(3,1)</code> | entry event | <code>(3,2),(1,3)</code> | 1,2,3 | 2,1 | 2 |
+| 7 | <code>(3,2)</code> | between event | <code>(3,3),(1,3)</code> | 1,2,3 | 2,1,3 | 2 |
+| 8 | <code>(3,3)</code> | right leaf complete | <code>(1,3)</code> | 1,2,3 | 2,1,3 | 2,3 |
+| 9 | <code>(1,3)</code> | root complete | empty | 1,2,3 | 2,1,3 | 2,3,1 |
 
-### Detailed dry run
+~~~mermaid
+sequenceDiagram
+    participant S as Explicit stack
+    participant N as Node 1
+    participant L as Node 2
+    participant R as Node 3
+    S->>N: phase 1, preorder 1
+    N->>L: explore left
+    L-->>N: phases 1, 2, 3
+    S->>N: phase 2, inorder 1
+    N->>R: explore right
+    R-->>N: phases 1, 2, 3
+    S->>N: phase 3, postorder 1
+~~~
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+### Java implementation
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+~~~java
+record Frame(Node node, int phase) {}
 
-### Java implementation / template
+static Traversals traverseProperTree(Node root) {
+    if (root == null) return new Traversals(List.of(), List.of(), List.of());
+    ArrayList<Integer> pre = new ArrayList<>();
+    ArrayList<Integer> in = new ArrayList<>();
+    ArrayList<Integer> post = new ArrayList<>();
+    Deque<Frame> stack = new ArrayDeque<>();
+    stack.push(new Frame(root, 1));
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+    while (!stack.isEmpty()) {
+        Frame frame = stack.pop();
+        Node node = frame.node();
+        switch (frame.phase()) {
+            case 1 -> {
+                pre.add(node.value);
+                stack.push(new Frame(node, 2));
+                if (node.left != null) stack.push(new Frame(node.left, 1));
+            }
+            case 2 -> {
+                in.add(node.value);
+                stack.push(new Frame(node, 3));
+                if (node.right != null) stack.push(new Frame(node.right, 1));
+            }
+            case 3 -> post.add(node.value);
+            default -> throw new IllegalStateException("invalid phase");
+        }
+    }
+    return new Traversals(List.copyOf(pre), List.copyOf(in), List.copyOf(post));
+}
+~~~
 
-### Key line to highlight
+The executable [CombinedDepthFirstTraversals.java](../java/CombinedDepthFirstTraversals.java) adds whole-tree identity validation, immutable-result checks, four examples, an independent recursive oracle and 10,000 seeded proper-tree comparisons.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Correctness
 
-### Correctness checklist
+**Lemma 1 — phases match recursive moments.** Phase 1 precedes both children, so it produces preorder. Phase 2 sits below all left-subtree work and above right-subtree work, so it produces inorder. Phase 3 sits below all right-subtree work, so it produces postorder.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Lemma 2 — each proper-tree node reaches each phase once.** The root gets one phase-1 frame. Every other node gets one from its unique parent. Each phase-1 frame creates one phase-2 frame, and each phase-2 frame creates one phase-3 frame.
 
-### Boundary conditions
+**Theorem.** Lemma 2 gives one emission per node per result. Lemma 1 places every emission at the defining recursive moment. When the finite stack empties, every reachable node has completed phase 3, so all results are complete and correct.
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+### Boundaries, costs and follow-ups
 
-### Complexity — derive it instead of memorizing it
+- Empty returns three immutable lists without pushing null; <code>ArrayDeque</code> rejects null.
+- Leaves still reach all phases; missing children merely skip child pushes.
+- Duplicate values remain duplicated because frames store node references.
+- A height-n skewed tree needs O(n) explicit stack space but avoids recursive call-stack overflow.
+- Cycles and shared children violate the proper-tree precondition; the companion rejects them by identity.
+- Every node is popped three times with O(1) work: **3n = O(n) time**. The explicit stack is **O(h)**. The three required outputs contain exactly 3n values, or **O(n)** output space.
+- Two phases cannot distinguish “left complete” from “both children complete.”
+- Individual Morris traversals can reduce auxiliary space by temporarily threading the tree, but complicate all-three output and violate strict read-only behavior unless every pointer is restored.
+- For a general tree, use a child-index continuation; binary-tree inorder has no unique general-tree definition.
+- Only a valid BST makes inorder sorted; this traversal assumes no ordering.
 
-**Full traversal O(n); recursion O(h), BFS frontier O(w).**
+### Current primary references and source provenance
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+- Take U Forward's [three-moment DFS explanation](https://takeuforward.org/blogs/data-structure-and-algorithm/graphs/introduction-to-dfs-traversals) and [one-traversal lesson](https://takeuforward.org/blogs/data-structure-and-algorithm/trees/pre-post-inorder-in-one-traversal), verified 20 December 2026 ET, define the phase simulation and O(n)/O(h) bounds.
+- NIST DADS defines [preorder](https://xlinux.nist.gov/dads/HTML/preorderTraversal.html), [inorder](https://xlinux.nist.gov/dads/HTML/inorderTraversal.html) and [postorder](https://xlinux.nist.gov/dads/HTML/postorderTraversal.html) by root position relative to subtrees.
+- Java SE 21 documents [ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) as a null-rejecting Deque implementation suitable for LIFO stack use.
 
-### Memoization / repeated-work note
-
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
-
-> **MEMORY TRICK —** WHAT DOES THIS CALL PROMISE ITS PARENT?
-
-### Interview follow-ups and variations
-
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+The refreshed selected source remained 155,878 bytes at SHA-256 <code>64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed</code>. Only L-13 lines 762–812 (section SHA-256 <code>e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b</code>) was selected for BT-12. The strict named return contract, duplicate-value example, exact trace, diagrams, proof, immutable Java companion, identity validation and seeded oracle tests are repository-authored additions. L-14 begins at line 813 and remains unprocessed.
 
 [↑ Back to Index](#navigation-and-index)
 
