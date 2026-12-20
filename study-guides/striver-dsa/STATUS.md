@@ -1377,3 +1377,13 @@ Two HTML synchronization builds were byte-identical. The 158,808-byte canonical 
 
 Fresh live-placeholder audit is **106**: 0 graph, 17 stack/queue, 26 linked list, 37 trees/BST and 26 hashing. The collection and intake backlog remain incomplete. Re-evaluate fair-domain rotation next rather than immediately repeating Hashing; preserve H-2, Linked List LL-2, Stack/Queue S12 and Trees L-14 as exact bounded continuations.
 
+## Trees BT-13 maximum depth checked companion — 2026-12-20 ET
+
+This bounded pass re-materialized the confirmed 155,878-byte `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`; SHA-256 remained `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`. L-14 Maximum Depth at lines 813–863 remained SHA-256 `6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef`. Canonical BT-13 already had richer requirements, four examples, path-copy baseline, child-summary Mermaid, DFS/BFS implementations, proof, exact traces, complexity and follow-ups, so the thinner source wording was not copied. The pass instead added the missing executable validation layer and exact source provenance.
+
+`MaximumDepthBinaryTree.java` uses stack-safe level-order traversal with identity-based rejection of cycles and shared-child DAGs. It passed the four documented examples, two malformed-topology rejections, 10,000 seeded proper trees against an independent recursive specification and one 100,000-node chain under OpenJDK 21 source-file launch (10,007 checks). Standalone `javac` was unavailable. Current LeetCode 104, Oracle Java SE 25 `ArrayDeque` and `StackOverflowError` primary references were reverified on 2026-12-20 ET.
+
+Two HTML synchronization builds were byte-identical. The 332,379-byte canonical Markdown is Git blob `08ec751472f7d9e8ede48081f755d4169f2db7b1`; the 347,749-byte responsive/searchable HTML is Git blob `f761ed2408e29c582d13c0c65e7d0defa172bd07` and recovers the embedded Markdown exactly. Validation found 54 unique explicit anchors, 269 internal fragments with no missing targets, 172 balanced fence markers, 29 Mermaid sources and 3 script tags; inline JavaScript syntax, relative-link resolution, responsive/search controls and render bootstrap passed. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit remains **106**: 0 graph, 17 stack/queue, 26 linked list, 37 trees/BST and 26 hashing. The collection and intake backlog remain incomplete. Fair rotation should prefer confirmed Stack/Queue S12 next; on the next Trees turn compare only L-15 Balanced Binary Tree lines 864–914, section SHA-256 `d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53`, against canonical BT-14.
+

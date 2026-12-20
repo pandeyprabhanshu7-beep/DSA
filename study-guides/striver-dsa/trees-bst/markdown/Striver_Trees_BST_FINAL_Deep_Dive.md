@@ -2064,7 +2064,41 @@ class DepthBfs {
 4. **Maximum path sum:** combine both child gains to score a path through the node, but return only one branch to its parent.
 5. **Iterative DFS:** carry (node, depth) pairs on a stack to avoid recursion while preserving O(n) time.
 
-**Attribution boundaries:** The problem definition and examples follow [LeetCode 104](https://leetcode.com/problems/maximum-depth-of-binary-tree/); [Take U Forward L14](https://www.youtube.com/watch?v=eD3tmO66aBA) provides the course lesson. The path-copy baseline, induction, trace, Mermaid drawing, memory tricks, and Java 17 teaching implementations above are original study-guide explanations, not quotations or claimed video transcripts.
+### Executable checked companion and malformed-topology boundary
+
+The recursive formula and level-order loop above assume a proper tree. The executable repository companion, [`MaximumDepthBinaryTree.java`](../java/MaximumDepthBinaryTree.java), makes that precondition observable: it uses a stack-safe level-order traversal plus an **identity-based** visited set. A second encounter with the same node object means either a cycle or a shared-child DAG, so the checked API rejects the input instead of looping, double-counting, or silently treating a graph as a tree.
+
+~~~java
+private static void enqueueFresh(
+        Node child, Set<Node> seen, Deque<Node> queue) {
+    if (child == null) return;
+    if (!seen.add(child)) {
+        throw new IllegalArgumentException(
+                "input contains a cycle or shared child");
+    }
+    queue.offer(child);
+}
+~~~
+
+The validation set must use object identity, not node values: two different nodes may legally store the same value. Capturing `nodesThisLevel = queue.size()` before processing the level remains the depth invariant; topology validation only adds an O(n) identity set to the ordinary O(w) queue.
+
+The harness checks the four documented examples, rejects one shared-child graph and one cycle, compares 10,000 seeded proper trees with an independent recursive specification, and traverses a 100,000-node chain without recursion. This separates two contracts clearly:
+
+| API shape | Accepted input | Auxiliary space | Failure boundary |
+|---|---|---:|---|
+| Interview recurrence | caller-guaranteed proper tree | O(h) call stack | deep chain may throw `StackOverflowError` |
+| Checked iterative companion | null or proper finite tree | O(n) identity set + O(w) queue | rejects a repeated node identity |
+
+### Confirmed source and current primary references
+
+- **Selected source bytes:** `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`, 155,878 bytes, SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`.
+- **Processed source slice:** L-14 lines 813–863, SHA-256 `6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef`. Canonical BT-13 already contained richer examples, proofs, traces, DFS/BFS code and the child-summary diagram, so the thinner wording was compared but not copied over it.
+- [LeetCode 104](https://leetcode.com/problems/maximum-depth-of-binary-tree/) defines maximum depth as the number of nodes on the longest root-to-farthest-leaf path.
+- [Java SE 25 `ArrayDeque`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html) documents queue operations, null prohibition and amortized constant-time basic operations.
+- [Java SE 25 `StackOverflowError`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/StackOverflowError.html) identifies excessively deep recursion as the error condition motivating the iterative boundary.
+- Source bytes and primary references were reverified on **2026-12-20 ET**.
+
+**Attribution boundaries:** The problem definition and examples follow LeetCode 104; Take U Forward L-14 provides the course lesson. The path-copy baseline, induction, trace, Mermaid drawing, memory tricks, checked topology contract and Java teaching implementations are study-guide additions, not quotations or claimed video transcripts.
 
 [↑ Back to Index](#navigation-and-index) · [↑ Top](#striver-take-u-forward-trees-and-bst-deep-study-guide) · [← BT-12](#bt-12-preorder-inorder-postorder-in-one-iterative-traversal) · [BT-14 →](#bt-14-check-if-a-binary-tree-is-height-balanced)
 
