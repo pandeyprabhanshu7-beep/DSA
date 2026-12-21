@@ -625,11 +625,25 @@
       "target_exists": true,
       "status": "IN_PROGRESS",
       "source_names": [
-        "Repository canonical Markdown Git blob a236e4b3f3644e870751693fa9a10d1777a54055"
+        "Repository canonical Markdown Git blob 117b70f40dadc0f42de38f6fa311acf4aad7b36d; fresh Library search found no matching Linked List content source"
       ],
-      "last_processed_at": "2026-12-20T18:37:51-05:00",
-      "next_action": "LL-1 and LL-2 are promoted. Fair-topic rotation now returns to Linked List: confirm the latest canonical source bytes, then deepen only LL-3 Deletion of the Head. Preserve Hashing H-3 and confirmed Trees L-16.",
-      "priority": 4
+      "last_processed_at": "2026-12-21T00:37:52-05:00",
+      "next_action": "LL-1 through LL-3 are promoted. Fair-topic rotation now returns to Hashing: confirm the latest canonical source bytes, then deepen only H-3. Preserve confirmed Trees L-16 and Linked List LL-4.",
+      "priority": 4,
+      "processed_sections": [
+        "LL-1 Introduction to Singly Linked List — repository canonical section deepened with node identity, null termination, construction, executable Java and seeded oracle",
+        "LL-2 Insertion at the Head — repository canonical section deepened with O(1) identity-preserving prepend, alias contract, exact trace and executable Java",
+        "LL-3 Deletion of the Head — repository canonical lines 441-534; O(1) identity-preserving returned-suffix contract, four examples, exact alias trace, three diagrams, executable Java, proof and 10,000 seeded link-snapshot checks"
+      ],
+      "last_successful_commit": "4cef319b795610987ba6fe6ebde1cab38de20b8d",
+      "validation": "Repository canonical Linked List Markdown Git blob 117b70f40dadc0f42de38f6fa311acf4aad7b36d was selected after a fresh Library content search again found no matching Linked List source; unrelated Stack/Queue, Tree, Graph and instruction files were not treated as content sources. Only original LL-3 lines 441-534 were replaced (4,894 UTF-8 bytes; SHA-256 32a6e28555e19ecb13fc63dccb9cfec8a6264ffa030d0a041c43b7d2a30daee2). DeleteHead passed four named examples, 10,000 seeded lists with every original link snapshotted, and one 250,001-node iterative boundary under OpenJDK 21 source-file launch (10,005 groups); standalone javac was unavailable. The synchronized reader recovered exact 170869-byte Markdown in 183289-byte HTML. Validation passed 31 unique explicit anchors, 151 resolved internal fragments, 3 resolved relative links, 20 balanced fence markers, 6 Mermaid sources, 3 script tags, responsive/search controls, exact embedded-payload equality and inline JavaScript syntax. Markdown/HTML/Java Git blobs are 289102e75de7501bfd1b23c8f99c22dbaebd450d, 6d295d8bddf4eb93ffd9401443a68c6f8da341ac and 35f126daac98cf3c641cee0d6182f97760bda9d0. Content commit 4cef319b795610987ba6fe6ebde1cab38de20b8d used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 101 total / 24 Linked List.",
+      "source_revision": {
+        "primary_source": "study-guides/striver-dsa/linked-list/markdown/Striver_LinkedList_FINAL_Deep_Dive.md",
+        "source_git_blob": "117b70f40dadc0f42de38f6fa311acf4aad7b36d",
+        "processed_lines": "441-534",
+        "selected_section_sha256": "32a6e28555e19ecb13fc63dccb9cfec8a6264ffa030d0a041c43b7d2a30daee2",
+        "promoted_markdown_git_blob": "289102e75de7501bfd1b23c8f99c22dbaebd450d"
+      }
     },
     {
       "id": "dsa-hashing",
@@ -642,7 +656,7 @@
         "DSA_Arrays_FAANG_Mermaid_Question_Workbook.md lines 547-634 (comparison source already promoted in Arrays)"
       ],
       "last_processed_at": "2026-12-20T19:37:52-05:00",
-      "next_action": "H-1 and H-2 are promoted. Trees L-15 is now reconciled; re-evaluate fair-topic rotation toward Linked List LL-3. On the next Hashing turn deepen only H-3 from the preserved canonical guide.",
+      "next_action": "H-1 and H-2 are promoted. Fair-topic rotation now returns to Hashing: confirm the latest canonical source bytes, then deepen only H-3. Preserve confirmed Trees L-16 and Linked List LL-4.",
       "priority": 5
     },
     {
@@ -1360,7 +1374,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "BT-14/L-15 is promoted. Fair-topic rotation now returns to Linked List LL-3 after confirming the latest canonical source bytes; preserve Hashing H-3 and confirmed Trees L-16. Wider intake and the 102-placeholder backlog remain open.",
+    "next_action": "Linked List LL-3 is promoted. Fair-topic rotation now returns to Hashing H-3 after confirming the latest canonical source bytes; preserve confirmed Trees L-16 and Linked List LL-4. Wider intake and the 101-placeholder backlog remain open.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1686,14 +1700,15 @@
       "Stack/Queue S12 Postfix to Prefix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, left-to-right invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks",
       "Linked List LL-2 Insertion at Head — selected repository canonical Git blob after Library content search found no matching source; added exact identity contract, four examples, three diagrams, pointer trace, executable Java, proof and current primary references",
       "Hashing H-2 Frequency Count / Majority Element — compared the already-promoted Arrays source; added exact frequency and no-guarantee majority contracts, four examples, three diagrams, traces, executable Java, proof and current primary references",
-      "Trees BT-14 Height-Balanced Binary Tree — refreshed confirmed L-15 lines 864-914; added exact whole-tree and topology contracts, four examples, three diagrams, postorder trace, recursive and checked iterative Java, proof and current primary references"
+      "Trees BT-14 Height-Balanced Binary Tree — refreshed confirmed L-15 lines 864-914; added exact whole-tree and topology contracts, four examples, three diagrams, postorder trace, recursive and checked iterative Java, proof and current primary references",
+      "DSA Linked List LL-3: identity-preserving O(1) head deletion, alias contract, exact trace, executable Java and seeded link-snapshot oracle"
     ],
     "processed_section": "Confirmed Tree v3 L-15 lines 864-914 only; compared against generic canonical BT-14 and promoted the richer height-balance section in place",
-    "validation": "The confirmed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; a fresh Library read matched L-15 lines 864-914, whose 2,507 bytes including the final newline remain SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53. Only canonical BT-14 lines 2107-2201 (4,849 UTF-8 bytes; SHA-256 7060e2a7f6a9ef110ef67f876791b053a989012fb775e45c4b545bf9692b6998) were replaced. BalancedBinaryTree passed four named examples, two malformed-topology rejections, 10,000 seeded proper trees against an independent recursive oracle and one 100,001-node chain under OpenJDK 21 source-file launch (10,007 groups); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 338290-byte Markdown payload equality, 353806-byte HTML, 54 unique explicit anchors, 269 resolved internal fragments, 20 resolved relative links, 180 balanced fence markers, 32 Mermaid sources, 3 script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 68a159a6b4e60cf6e3c08df28ae03b45975a9c32, 014b6aa1e05be2859fae425b5537386f0d25a8cb and ebb0b5e6b431321bb6b99cf85828df4ef0d86655. Content commit d6e74a3550a399f87a5c7a4d71fab94a9acb58c1 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 102 total / 36 Trees.",
+    "validation": "Repository canonical Linked List Markdown Git blob 117b70f40dadc0f42de38f6fa311acf4aad7b36d was selected after a fresh Library content search again found no matching Linked List source; unrelated Stack/Queue, Tree, Graph and instruction files were not treated as content sources. Only original LL-3 lines 441-534 were replaced (4,894 UTF-8 bytes; SHA-256 32a6e28555e19ecb13fc63dccb9cfec8a6264ffa030d0a041c43b7d2a30daee2). DeleteHead passed four named examples, 10,000 seeded lists with every original link snapshotted, and one 250,001-node iterative boundary under OpenJDK 21 source-file launch (10,005 groups); standalone javac was unavailable. The synchronized reader recovered exact 170869-byte Markdown in 183289-byte HTML. Validation passed 31 unique explicit anchors, 151 resolved internal fragments, 3 resolved relative links, 20 balanced fence markers, 6 Mermaid sources, 3 script tags, responsive/search controls, exact embedded-payload equality and inline JavaScript syntax. Markdown/HTML/Java Git blobs are 289102e75de7501bfd1b23c8f99c22dbaebd450d, 6d295d8bddf4eb93ffd9401443a68c6f8da341ac and 35f126daac98cf3c641cee0d6182f97760bda9d0. Content commit 4cef319b795610987ba6fe6ebde1cab38de20b8d used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 101 total / 24 Linked List.",
     "estimated_next_tokens": 5000,
-    "estimate_method": "Heuristic reserve for one bounded Linked List LL-3 source-confirmation and enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
-    "last_successful_commit": "d6e74a3550a399f87a5c7a4d71fab94a9acb58c1",
-    "last_processed_at": "2026-12-20T23:37:52-05:00",
-    "next_batch_decision": "Trees L-15 / canonical BT-14 was the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Next confirm the latest Linked List source bytes and deepen only LL-3; preserve Hashing H-3 and Trees L-16. Wider intake and the 102-placeholder backlog remain open."
+    "estimate_method": "Heuristic reserve for one bounded Hashing H-3 source-confirmation and enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
+    "last_successful_commit": "4cef319b795610987ba6fe6ebde1cab38de20b8d",
+    "last_processed_at": "2026-12-21T00:37:52-05:00",
+    "next_batch_decision": "Linked List LL-3 was the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Next confirm the latest Hashing source bytes and deepen only H-3; preserve Trees L-16 and Linked List LL-4. Wider intake and the 101-placeholder backlog remain open."
   }
 }
