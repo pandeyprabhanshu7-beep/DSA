@@ -193,9 +193,9 @@
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-19T18:45:44-05:00",
+      "last_read_at": "2026-12-20T23:37:52-05:00",
       "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-      "selection": "Refreshed confirmed Library source at unchanged whole-file SHA-256. L-1 is already canonical as BT-1, L-3 is promoted as BT-2, L-4 is already represented by richer BT-3, and L-5 through L-12 are promoted as BT-4 through BT-11. The latest bounded lesson is L-12 Iterative Postorder with one stack at lines 711-761 (section SHA-256 d8fac0c6de11e1a4a731160372dd0e520fbee48995269bf0578ad382d3f75722). The next genuinely unpromoted lesson is L-13 Preorder, inorder and postorder in one traversal at lines 762-812 (section SHA-256 e2ac70ede0bcd848649020de8ca95848fbbe8f7f9c357223582365bb286c058b); L-2 is the C++ representation variant and is not a separate Java-guide card."
+      "selection": "Confirmed source L-15 Balanced Binary Tree lines 864-914 (SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53) is promoted as canonical BT-14 with a checked stack-safe Java companion. Next Trees lesson is L-16 Diameter lines 915-965 (SHA-256 6fcc289421d0e9823294825cc38d8ab7cb38a5acc50b0f4b546b0d56144d8dd1); preserve it until the next fair Trees turn."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -554,7 +554,7 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-20T11:37:52-05:00",
+      "last_processed_at": "2026-12-20T23:37:52-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
         "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
@@ -567,19 +567,20 @@
         "BT-10 Iterative Postorder Using Two Stacks — selected source L-11 lines 660-710; strict immutable left-right-root contract, four examples, root-right-left reversal trace, two diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
         "BT-11 Iterative Postorder Using One Stack — selected source L-12 lines 711-761; strict immutable left-right-root contract, four examples, identity-based lastVisited invariant, exact transition trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
         "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
-        "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks"
+        "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks",
+        "BT-14 Balanced Binary Tree — selected source L-15 lines 864-914; exact whole-tree balance contract, four examples, deceptive root-local counterexample, postorder failure sentinel, exact trace, three diagrams, checked iterative Java, proof, malformed-topology rejection and 10,000 seeded oracle checks"
       ],
-      "last_successful_commit": "431a1823e9361474dff49620dea47f71b2056d8e",
-      "validation": "The re-materialized 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; selected L-14 lines 813-863 remained SHA-256 6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef. Canonical BT-13 was richer, so the source wording was compared but not copied; the pass added a checked companion and provenance. MaximumDepthBinaryTree passed four examples, two malformed identity-graph rejections, 10,000 seeded proper trees against an independent recursive oracle and a 100,000-node chain under OpenJDK 21 source-file launch (10,007 checks). Two HTML builds were byte-identical. Exact 332379-byte Markdown payload equality, 347749-byte HTML, 54 explicit IDs, 269 resolved fragments, 172 balanced fence markers, 29 Mermaid sources, three script tags, responsive/search controls, render bootstrap, relative links and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 08ec751472f7d9e8ede48081f755d4169f2db7b1, f761ed2408e29c582d13c0c65e7d0defa172bd07 and 0eea4f22ad147204811512c27b6387e8fe760bdf. Content commit 431a1823e9361474dff49620dea47f71b2056d8e used an expected-head guard. Standalone javac, browser, assistive-technology and rendered-Mermaid QA were unavailable. The live placeholder audit remains 106 total / 37 Trees.",
-      "next_action": "BT-13 is reconciled. Fair-domain rotation now returns to Trees: refresh the confirmed source and compare only L-15 Balanced Binary Tree lines 864-914 (SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53) against canonical BT-14.",
+      "last_successful_commit": "d6e74a3550a399f87a5c7a4d71fab94a9acb58c1",
+      "validation": "The confirmed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; a fresh Library read matched L-15 lines 864-914, whose 2,507 bytes including the final newline remain SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53. Only canonical BT-14 lines 2107-2201 (4,849 UTF-8 bytes; SHA-256 7060e2a7f6a9ef110ef67f876791b053a989012fb775e45c4b545bf9692b6998) were replaced. BalancedBinaryTree passed four named examples, two malformed-topology rejections, 10,000 seeded proper trees against an independent recursive oracle and one 100,001-node chain under OpenJDK 21 source-file launch (10,007 groups); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 338290-byte Markdown payload equality, 353806-byte HTML, 54 unique explicit anchors, 269 resolved internal fragments, 20 resolved relative links, 180 balanced fence markers, 32 Mermaid sources, 3 script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 68a159a6b4e60cf6e3c08df28ae03b45975a9c32, 014b6aa1e05be2859fae425b5537386f0d25a8cb and ebb0b5e6b431321bb6b99cf85828df4ef0d86655. Content commit d6e74a3550a399f87a5c7a4d71fab94a9acb58c1 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 102 total / 36 Trees.",
+      "next_action": "BT-14 is promoted. Fair-topic rotation now returns to Linked List: confirm the latest canonical source bytes, then deepen only LL-3 Deletion of the Head. Preserve Hashing H-3 and confirmed Trees L-16 lines 915-965 (SHA-256 6fcc289421d0e9823294825cc38d8ab7cb38a5acc50b0f4b546b0d56144d8dd1).",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "processed_lines": "813-863",
-        "selected_section_sha256": "6089a7c44148e56d175962d32462bc8a2260941b059b4477675b362728df7bef",
-        "canonical_markdown_git_blob_after": "08ec751472f7d9e8ede48081f755d4169f2db7b1"
+        "processed_lines": "864-914",
+        "selected_section_sha256": "d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53",
+        "canonical_markdown_git_blob_after": "68a159a6b4e60cf6e3c08df28ae03b45975a9c32"
       }
     },
     {
@@ -627,7 +628,7 @@
         "Repository canonical Markdown Git blob a236e4b3f3644e870751693fa9a10d1777a54055"
       ],
       "last_processed_at": "2026-12-20T18:37:51-05:00",
-      "next_action": "LL-1 and LL-2 are promoted. Hashing H-2 is now promoted; re-evaluate fair-domain rotation toward confirmed Trees L-15. On the next Linked List turn deepen only LL-3 from the preserved canonical guide.",
+      "next_action": "LL-1 and LL-2 are promoted. Fair-topic rotation now returns to Linked List: confirm the latest canonical source bytes, then deepen only LL-3 Deletion of the Head. Preserve Hashing H-3 and confirmed Trees L-16.",
       "priority": 4
     },
     {
@@ -641,7 +642,7 @@
         "DSA_Arrays_FAANG_Mermaid_Question_Workbook.md lines 547-634 (comparison source already promoted in Arrays)"
       ],
       "last_processed_at": "2026-12-20T19:37:52-05:00",
-      "next_action": "H-1 and H-2 are promoted. Re-evaluate fair-domain rotation toward confirmed Trees L-15 after refreshing its source bytes; on the next Hashing turn deepen only H-3 from the preserved canonical guide. Preserve Linked List LL-3.",
+      "next_action": "H-1 and H-2 are promoted. Trees L-15 is now reconciled; re-evaluate fair-topic rotation toward Linked List LL-3. On the next Hashing turn deepen only H-3 from the preserved canonical guide.",
       "priority": 5
     },
     {
@@ -1359,7 +1360,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "H-2 is promoted. Re-evaluate fair-domain rotation toward confirmed Trees L-15 after refreshing its source bytes; preserve Linked List LL-3 and Hashing H-3. Wider intake and the 103-placeholder backlog remain open.",
+    "next_action": "BT-14/L-15 is promoted. Fair-topic rotation now returns to Linked List LL-3 after confirming the latest canonical source bytes; preserve Hashing H-3 and confirmed Trees L-16. Wider intake and the 102-placeholder backlog remain open.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1684,14 +1685,15 @@
       "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks",
       "Stack/Queue S12 Postfix to Prefix — compared byte-identical confirmed conversion slices, added an exact token contract, four examples, left-to-right invariant, exact trace, three diagrams, stack-safe Java, proof and 10,000 seeded oracle checks",
       "Linked List LL-2 Insertion at Head — selected repository canonical Git blob after Library content search found no matching source; added exact identity contract, four examples, three diagrams, pointer trace, executable Java, proof and current primary references",
-      "Hashing H-2 Frequency Count / Majority Element — compared the already-promoted Arrays source; added exact frequency and no-guarantee majority contracts, four examples, three diagrams, traces, executable Java, proof and current primary references"
+      "Hashing H-2 Frequency Count / Majority Element — compared the already-promoted Arrays source; added exact frequency and no-guarantee majority contracts, four examples, three diagrams, traces, executable Java, proof and current primary references",
+      "Trees BT-14 Height-Balanced Binary Tree — refreshed confirmed L-15 lines 864-914; added exact whole-tree and topology contracts, four examples, three diagrams, postorder trace, recursive and checked iterative Java, proof and current primary references"
     ],
-    "processed_section": "Repository canonical Hashing H-2 original lines 223-317 only; compared Library Arrays source lines 547-634 and promoted verified majority in place",
-    "validation": "Repository canonical Hashing Markdown Git blob a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9 was selected for H-2. The already-promoted Arrays workbook Majority Element lines 547-634 (SHA-256 036190c48222d7b55c8f714a98d2b664f3e92903b60ab2da7d95b8054df1cdc1) were compared without copying its thinner guaranteed-majority API; only original H-2 lines 223-317 (SHA-256 cd3eed173d691cd3176e9c56b1999bdec195dde512dfe416819e7fcc704db510) were replaced. MajorityElement passed four named examples, null rejection, 20,000 seeded arrays against an independent frequency-map oracle, and one 1,000,001-element boundary under OpenJDK 21 source-file launch (20,006 groups); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 164578-byte Markdown payload equality, 177095-byte HTML, 30 unique explicit anchors, 146 resolved internal fragments, 2 resolved relative links, 102 balanced fence markers, 4 Mermaid sources, 3 script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are a4d3d9c200a7e4dca5f5db30bba3b5787e712c07, 1ec5f66a2fcf2a3142b8a7ee2de33a49f365f999 and 3f343cfe6b0fe078d2c73cd784d55dfc8a2c65b3. Content commit a7464d1824f7063652333878439692f069052374 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 103 total / 25 Hashing.",
-    "estimated_next_tokens": 5500,
-    "estimate_method": "Heuristic reserve for one bounded confirmed Trees L-15 source-refresh, comparison and BT-14 enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
-    "last_successful_commit": "a7464d1824f7063652333878439692f069052374",
-    "last_processed_at": "2026-12-20T19:37:52-05:00",
-    "next_batch_decision": "Hashing H-2 was the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Next refresh and compare only confirmed Trees L-15 against canonical BT-14; preserve Linked List LL-3 and Hashing H-3. Wider intake and the 103-placeholder backlog remain open."
+    "processed_section": "Confirmed Tree v3 L-15 lines 864-914 only; compared against generic canonical BT-14 and promoted the richer height-balance section in place",
+    "validation": "The confirmed 155,878-byte Tree v3 source remained SHA-256 64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed; a fresh Library read matched L-15 lines 864-914, whose 2,507 bytes including the final newline remain SHA-256 d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53. Only canonical BT-14 lines 2107-2201 (4,849 UTF-8 bytes; SHA-256 7060e2a7f6a9ef110ef67f876791b053a989012fb775e45c4b545bf9692b6998) were replaced. BalancedBinaryTree passed four named examples, two malformed-topology rejections, 10,000 seeded proper trees against an independent recursive oracle and one 100,001-node chain under OpenJDK 21 source-file launch (10,007 groups); standalone javac was unavailable. Two HTML builds were byte-identical. Exact 338290-byte Markdown payload equality, 353806-byte HTML, 54 unique explicit anchors, 269 resolved internal fragments, 20 resolved relative links, 180 balanced fence markers, 32 Mermaid sources, 3 script tags, responsive/search controls, render bootstrap and inline JavaScript syntax passed. Markdown/HTML/Java Git blobs are 68a159a6b4e60cf6e3c08df28ae03b45975a9c32, 014b6aa1e05be2859fae425b5537386f0d25a8cb and ebb0b5e6b431321bb6b99cf85828df4ef0d86655. Content commit d6e74a3550a399f87a5c7a4d71fab94a9acb58c1 used an expected-head guard. Browser, assistive-technology and rendered-Mermaid QA were unavailable. Live placeholder audit is 102 total / 36 Trees.",
+    "estimated_next_tokens": 5000,
+    "estimate_method": "Heuristic reserve for one bounded Linked List LL-3 source-confirmation and enrichment pass; no reliable weekly/hourly quota percentages were exposed.",
+    "last_successful_commit": "d6e74a3550a399f87a5c7a4d71fab94a9acb58c1",
+    "last_processed_at": "2026-12-20T23:37:52-05:00",
+    "next_batch_decision": "Trees L-15 / canonical BT-14 was the sole bounded section in this pass because exact weekly/hourly quota percentages were not exposed. Next confirm the latest Linked List source bytes and deepen only LL-3; preserve Hashing H-3 and Trees L-16. Wider intake and the 102-placeholder backlog remain open."
   }
 }
