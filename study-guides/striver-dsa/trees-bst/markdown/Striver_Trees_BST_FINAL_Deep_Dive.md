@@ -2109,91 +2109,201 @@ The harness checks the four documented examples, rejects one shared-child graph 
 
 [← BT-13](#bt-13-maximum-depth-height-of-a-binary-tree) · [Index](#navigation-and-index) · [BT-15 →](#bt-15-diameter-of-a-binary-tree)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Check if a Binary Tree is Height-Balanced. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `root`, the root reference of a proper finite binary tree, return `true` exactly when **every node** satisfies:
 
-### Three requirement-clarifying examples
+`abs(height(node.left) - height(node.right)) <= 1`
 
-| # | Input / setup | Output / observation | Why it matters |
+This guide measures height in **nodes**: `height(null)=0` and a leaf has height 1. Measuring in edges shifts every non-empty height by one but does not change any left/right difference.
+
+- `null` is the empty tree and is balanced.
+- Values, duplicates and integer extremes do not affect balance; only reference topology matters.
+- Balance is a whole-tree condition. A balanced root does not prove that descendants are balanced.
+- The interview problem normally guarantees a proper tree. The checked companion rejects cycles and shared-child DAGs instead of looping or silently counting one object twice.
+- The tree is read-only; no child reference is changed.
+
+### Four requirement-clarifying examples
+
+| # | Level-order / shape | Result | Requirement exercised |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[]` | `true` | empty-tree base case |
+| 2 | `[Integer.MIN_VALUE]` | `true` | a value does not affect structure |
+| 3 | `[3,9,20,null,null,15,7]` | `true` | every local height difference is at most one |
+| 4 | root 1; left chain `2→3→4`; right chain `5→6` | `false` | root difference is one, but node 2 has difference two |
 
-### Pattern recognition
+~~~mermaid
+flowchart TD
+  R["1: left h=3, right h=2, diff=1"] --> A["2: left h=2, right h=0, diff=2 ❌"]
+  R --> B["5: left h=1, right h=0, diff=1"]
+  A --> C["3"]
+  C --> D["4"]
+  B --> E["6"]
+~~~
 
-**Primary pattern:** Height-or-failure
+The fourth example is the key trap: checking only `root` returns the wrong answer.
 
-> **KEY INTUITION —** Return height when valid and a failure sentinel as soon as a subtree is unbalanced, eliminating repeated height scans.
+### Pattern recognition: child summary before parent decision
 
-### Brute-force / straightforward baseline
+Balance is a **postorder tree-DP** problem. A parent needs the final heights of both children before it can decide its own state.
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+~~~mermaid
+flowchart BT
+  L["left summary: height or failure"] --> P["parent"]
+  R["right summary: height or failure"] --> P
+  P --> O{"either failed or |L−R| > 1?"}
+  O -->|yes| F["return failure −1"]
+  O -->|no| H["return 1 + max(L,R)"]
+~~~
 
-### Optimized reasoning
+> **Invariant:** the summary returned for a subtree is its exact non-negative height if the entire subtree is balanced; otherwise it is the failure sentinel `-1`.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+### Baseline and repeated work
 
-### Detailed dry run
+A direct baseline visits each node, separately computes the full height of its left and right subtrees, and then recursively checks both children. It is correct, but a skewed tree recomputes the same descendant heights from many ancestors:
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+| Tree shape | Baseline height work | Height-or-failure work |
+|---|---:|---:|
+| perfect / well balanced | O(n log n) | O(n) |
+| chain of `n` nodes | O(n²) | O(n) |
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+The optimized return value combines the two facts the parent needs—height and validity—so each node is finalized once.
 
-### Java implementation / template
+### Exact postorder trace
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+For `[3,9,20,null,null,15,7]`, null children have height 0:
 
-### Key line to highlight
+| Finalized node | Left summary | Right summary | Local decision | Returned summary |
+|---:|---:|---:|---|---:|
+| 9 | 0 | 0 | diff 0 | 1 |
+| 15 | 0 | 0 | diff 0 | 1 |
+| 7 | 0 | 0 | diff 0 | 1 |
+| 20 | 1 | 1 | diff 0 | 2 |
+| 3 | 1 | 2 | diff 1 | 3 |
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+No subtree returns `-1`, so the tree is balanced.
 
-### Correctness checklist
+For the deceptive fourth example, node 2 receives left height 2 and right height 0, returns `-1`, and that failure propagates to root 1 even though root's raw child heights would differ by only one.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+~~~mermaid
+flowchart LR
+  A["children finalized"] --> B["read left/right summaries"]
+  B --> C{"child failure?"}
+  C -->|yes| F["propagate −1"]
+  C -->|no| D{"difference > 1?"}
+  D -->|yes| F
+  D -->|no| E["return height"]
+~~~
 
-### Boundary conditions
+### Interview-ready recursive core
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+~~~java
+static boolean isBalanced(Node root) {
+    return heightOrFailure(root) != -1;
+}
 
-### Complexity — derive it instead of memorizing it
+static int heightOrFailure(Node node) {
+    if (node == null) {
+        return 0;
+    }
 
-**O(n); O(h).**
+    int left = heightOrFailure(node.left);
+    if (left == -1) {
+        return -1;
+    }
+    int right = heightOrFailure(node.right);
+    if (right == -1 || Math.abs(left - right) > 1) {
+        return -1;
+    }
+    return 1 + Math.max(left, right);
+}
+~~~
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+The child-failure checks are not optional: without them, a descendant's `-1` could be treated as an ordinary height and accidentally hidden by an ancestor.
 
-### Memoization / repeated-work note
+### Stack-safe checked Java companion
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The complete executable companion is [`BalancedBinaryTree.java`](../java/BalancedBinaryTree.java). It uses:
 
-> **MEMORY TRICK —** RETURN HEIGHT OR FAILURE.
+- an `ArrayDeque<Frame>` to simulate enter/exit postorder without recursive stack growth;
+- an `IdentityHashMap<Node, Byte>` with `VISITING` and `DONE` states to reject cycles and shared children by object identity;
+- an identity-keyed height table whose value is an exact height or `UNBALANCED=-1`.
 
-### Interview follow-ups and variations
+Its central exit transition is:
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+~~~java
+int leftHeight = node.left == null ? 0 : requireHeight(heights, node.left);
+int rightHeight = node.right == null ? 0 : requireHeight(heights, node.right);
+int height = leftHeight == UNBALANCED
+        || rightHeight == UNBALANCED
+        || Math.abs(leftHeight - rightHeight) > 1
+        ? UNBALANCED
+        : 1 + Math.max(leftHeight, rightHeight);
+heights.put(node, height);
+~~~
+
+The checked implementation deliberately finishes the traversal even after finding an unbalanced subtree so that malformed topology elsewhere cannot be silently accepted.
+
+### Correctness proof
+
+Prove the height-or-failure invariant by structural induction.
+
+**Base.** For `null`, the method returns 0. The empty tree is balanced and its node-height is 0.
+
+**Inductive step.** Assume each child summary is correct. If either child returns `-1`, that child subtree is unbalanced, so the current subtree is also unbalanced and returning `-1` is correct. Otherwise both summaries are exact child heights. If their absolute difference exceeds one, the current node violates the definition, so `-1` is correct. If it does not, both child subtrees and the current node satisfy the contract; `1 + max(left,right)` is the exact subtree height.
+
+Therefore the root summary is non-negative exactly when every node is balanced, and `isBalanced` returns the required result.
+
+The iterative companion performs the same transition only after both child frames are finalized, so it computes the same summary. Identity states add topology validation without changing the balance recurrence.
+
+### Complexity and resource accounting
+
+| Implementation | Time | Auxiliary space | Deep-chain behavior |
+|---|---:|---:|---|
+| repeated-height baseline | O(n²) worst case | O(h) call stack | repeated work plus stack risk |
+| recursive height-or-failure | O(n) | O(h) call stack | may exhaust a finite JVM stack |
+| checked iterative companion | O(n) expected | O(n) frames/state/heights | stack-safe; also validates identity topology |
+
+`h` is tree height. The recursive algorithm's mathematical space is O(h), but Java does not guarantee tail-call elimination. The checked version trades O(n) heap storage for explicit depth safety and cycle/shared-child rejection. Its identity-map basic operations are expected constant time under the documented identity-hash dispersion assumption.
+
+### Boundaries, mistakes and follow-ups
+
+- **Check every node:** a root-local test misses a deep violation.
+- **Do not recompute heights:** return the reusable height upward once.
+- **Propagate failure:** test `left == -1` and `right == -1` before ordinary height arithmetic.
+- **Definition:** balanced means difference at most one at each node, not equal subtree sizes and not a complete/perfect tree.
+- **Null/leaf:** both are balanced by definition.
+- **Values:** duplicates and extremes are irrelevant; compare heights, not node values.
+- **Proper topology:** judge inputs are trees. General object graphs need identity-based cycle/shared-node policy.
+- **Very deep trees:** use an explicit postorder stack if stack exhaustion is possible.
+- **Repeated updates:** a mutable tree with frequent edits may maintain cached heights, but every rotation/link change must update ancestors consistently.
+- **Related pattern:** diameter and maximum path sum also return one child summary upward while scoring or validating a whole-subtree fact locally.
+
+> **Memory trick:** **CHILDREN REPORT; PARENT CERTIFIES. HEIGHT OR FAILURE.**
+
+### Current primary references
+
+- [LeetCode 110 — Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) — current problem contract and standard examples.
+- [Take U Forward L-15 video](https://www.youtube.com/watch?v=Yt50Jfbd8Po) — confirmed lesson associated with the selected source.
+- [Java SE 25 `ArrayDeque`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html) — explicit-stack operations and performance contract.
+- [Java SE 25 `IdentityHashMap`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/IdentityHashMap.html) — reference-equality semantics for topology tracking.
+
+### Source provenance
+
+- **Confirmed source:** `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md` (`libfile_710786f044c88191b10937e0c3f9b4c1`), full-file SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`.
+- **Processed boundary:** L-15 lines 864–914, 2,507 UTF-8 bytes including its final newline, SHA-256 `d652a9db7377049c667459bfbf519b57cb4b1fcc06cc8621684b8fe3ac5d4f53`. A fresh Library read matched the same 2,506 content bytes with only the API's omitted final newline.
+- **Canonical comparison:** repository Markdown Git blob `08ec751472f7d9e8ede48081f755d4169f2db7b1`; original BT-14 lines 2107–2201, 4,849 UTF-8 bytes, SHA-256 `7060e2a7f6a9ef110ef67f876791b053a989012fb775e45c4b545bf9692b6998`.
+- The source's correct whole-tree condition and height-or-failure idea were retained. Generic graph/queue wording and its two-example/thin dry-run treatment were not copied over the richer canonical section.
+- Only BT-14 was replaced. BT-13 and BT-15 onward remain intact; no duplicate guide was created.
+- References were rechecked on **2026-12-20 ET**. The four examples, exact traces, diagrams, checked iterative implementation, proof and adversarial harness are repository enrichment.
+
+### Interview follow-ups
+
+1. Why does checking balance only at the root fail?
+2. How does `-1` combine height and validity without a separate result object?
+3. What changes if recursion depth is unsafe or the input may contain a cycle?
+4. How would you return the first unbalanced node as a diagnostic witness?
+5. How would cached heights be maintained after insertions or AVL rotations?
 
 [↑ Back to Index](#navigation-and-index)
 
