@@ -225,91 +225,207 @@ Oracle’s `HashSet` contract describes constant-time basic operations only when
 
 [← H-1](#h-1-contains-duplicate) · [Index](#navigation-and-index) · [H-3 →](#h-3-two-sum)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Frequency Count / Majority Element. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a non-null `int[] values`, return the unique value whose frequency is **strictly greater than** `floor(values.length / 2)`, or `OptionalInt.empty()` if no such value exists.
 
-### Three requirement-clarifying examples
+- A majority is **not guaranteed**; a candidate must be verified.
+- The empty array has no majority. A one-element array's value is its majority.
+- Duplicate, negative and extreme `int` values are ordinary keys.
+- The input order and contents must remain unchanged.
+- `frequencyTable(values)` is the general hashing tool: it returns every value's exact occurrence count, and those counts sum to `values.length`.
+- `null` is rejected with `NullPointerException`; it is not treated as an empty array.
 
-| # | Input / setup | Output / observation | Why it matters |
+Strictly greater matters. In an array of length four, frequency two is a mode or tie, **not** a majority.
+
+### Four requirement-clarifying examples
+
+| # | Input | Result | Requirement exercised |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `[]` | empty | no candidate may escape from empty input |
+| 2 | `[Integer.MIN_VALUE]` | `MIN_VALUE` | singleton and extreme values |
+| 3 | `[2, 2, 1, 1, 1, 2, 2]` | `2` | frequency 4 is strictly greater than `floor(7/2)=3` |
+| 4 | `[1, 2, 3, 2]` | empty | `2` is the mode, but frequency 2 is not greater than 2 |
 
-### Pattern recognition
+### Pattern selection: count, sort or cancel?
 
-**Primary pattern:** Hash payload design
+~~~mermaid
+flowchart TD
+  A["Need exact frequency data?"] -->|yes| B["HashMap value → count"]
+  A -->|only > n/2 majority| C{"Majority guaranteed?"}
+  C -->|yes| D["Boyer–Moore candidate pass"]
+  C -->|no| E["Candidate pass + verification pass"]
+  B --> F["Expected O(n), O(k) keys"]
+  D --> G["O(n), O(1) auxiliary"]
+  E --> G
+~~~
 
-> **KEY INTUITION —** The real decision is not “HashMap?” but key→what exact reusable fact?
+| Approach | Reusable fact | Time | Auxiliary space | Important trade-off |
+|---|---|---:|---:|---|
+| repeated full count | recount each distinct candidate | O(n²) | O(1) | simple oracle; repeats scans |
+| frequency map | value → exact count | expected O(n) | O(k) | answers more questions; hash costs and boxing |
+| sort then inspect middle | order statistics | O(n log n) | depends on copy/sort | mutates input unless copied; still verify without guarantee |
+| Boyer–Moore + verify | one unpaired candidate | deterministic O(n) | O(1) | specialized to the `> n/2` threshold |
 
-### Brute-force / straightforward baseline
+`k` is the number of distinct values. A hash map is not automatically “more optimal”: use it when exact counts are required. For one majority query, cancellation stores less state.
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+### Frequency-map invariant
 
-### Optimized reasoning
+After processing indices `[0, i)`, `counts.getOrDefault(x, 0)` equals the number of occurrences of `x` in exactly that prefix.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+For `[2, 2, 1, 2]`:
 
-### Detailed dry run
+| Index/value | Map before | Update | Map after |
+|---|---|---|---|
+| `0 / 2` | `{}` | `merge(2, 1, sum)` | `{2=1}` |
+| `1 / 2` | `{2=1}` | increment key 2 | `{2=2}` |
+| `2 / 1` | `{2=2}` | create key 1 | `{2=2, 1=1}` |
+| `3 / 2` | `{2=2, 1=1}` | increment key 2 | `{2=3, 1=1}` |
 
-Show the derived lookup key, map before lookup, hit/miss, map after update, and answer after every step.
+The payload is a **count**, not mere presence. A `Set` can answer “seen?” but cannot distinguish frequency 1 from frequency 3.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+### Boyer–Moore cancellation invariant
 
-### Java implementation / template
+Process the prefix while repeatedly cancelling one occurrence of the current candidate with one different value. `balance` is the number of currently unpaired copies of `candidate` in that reduced prefix.
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+~~~mermaid
+flowchart LR
+  A["same as candidate"] --> B["balance + 1"]
+  C["different value"] --> D["cancel pair: balance − 1"]
+  E["balance = 0"] --> F["adopt current value; balance = 1"]
+~~~
 
-### Key line to highlight
+If a strict majority exists, deleting different-value pairs cannot delete all of its occurrences: the majority count exceeds the total count of every other value combined. Therefore the majority must be the final candidate. If no majority exists, the final candidate has no promise—hence the second pass.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Exact candidate trace
 
-### Correctness checklist
+Input: `[2, 2, 1, 1, 1, 2, 2]`.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+| Step | Value | Candidate before | Balance before | Transition | Candidate after | Balance after |
+|---:|---:|---:|---:|---|---:|---:|
+| 0 | 2 | — | 0 | adopt 2 | 2 | 1 |
+| 1 | 2 | 2 | 1 | same, increment | 2 | 2 |
+| 2 | 1 | 2 | 2 | different, cancel | 2 | 1 |
+| 3 | 1 | 2 | 1 | different, cancel | 2 | 0 |
+| 4 | 1 | 2 | 0 | adopt 1 | 1 | 1 |
+| 5 | 2 | 1 | 1 | different, cancel | 1 | 0 |
+| 6 | 2 | 1 | 0 | adopt 2 | 2 | 1 |
 
-### Boundary conditions
+Candidate pass produces `2`. Verification counts four occurrences; `4 > floor(7/2)=3`, so return `OptionalInt.of(2)`.
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+~~~mermaid
+flowchart TD
+  A["Pass 1: cancel unequal pairs"] --> B["candidate = 2"]
+  B --> C["Pass 2: count candidate"]
+  C --> D{"occurrences > n / 2?"}
+  D -->|4 > 3| E["OptionalInt.of(2)"]
+  D -->|false| F["OptionalInt.empty()"]
+~~~
 
-### Complexity — derive it instead of memorizing it
+### Java implementation
 
-**Expected O(1) per ordinary hash operation; total depends on surrounding algorithm.**
+The complete executable companion is [`MajorityElement.java`](../java/MajorityElement.java). The core verified API is:
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+~~~java
+public static OptionalInt majorityOrEmpty(int[] values) {
+    Objects.requireNonNull(values, "values");
+    if (values.length == 0) {
+        return OptionalInt.empty();
+    }
 
-### Memoization / repeated-work note
+    int candidate = 0;
+    int balance = 0;
+    for (int value : values) {
+        if (balance == 0) {
+            candidate = value;
+            balance = 1;
+        } else if (value == candidate) {
+            balance++;
+        } else {
+            balance--;
+        }
+    }
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+    int occurrences = 0;
+    for (int value : values) {
+        if (value == candidate) {
+            occurrences++;
+        }
+    }
+    return occurrences > values.length / 2
+            ? OptionalInt.of(candidate)
+            : OptionalInt.empty();
+}
+~~~
 
-> **MEMORY TRICK —** STORE THE MINIMUM FACT THAT PREVENTS A RESCAN.
+The companion also provides:
 
-### Interview follow-ups and variations
+~~~java
+public static Map<Integer, Integer> frequencyTable(int[] values) {
+    Objects.requireNonNull(values, "values");
+    Map<Integer, Integer> counts = HashMap.newHashMap(values.length);
+    for (int value : values) {
+        counts.merge(value, 1, Integer::sum);
+    }
+    return Map.copyOf(counts);
+}
+~~~
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+### Correctness proof
+
+**Frequency table.** Initially every prefix count is zero. At each element `x`, `merge(x, 1, Integer::sum)` increases only `x`'s count by one, so the invariant holds for the extended prefix. At termination the prefix is the whole array, so every stored frequency is exact.
+
+**Candidate lemma.** A decrement cancels one candidate occurrence with one different occurrence. Removing such unequal pairs preserves whether an element can exceed half of the original sequence: a true majority has more occurrences than all non-majority values combined and therefore cannot be fully cancelled. Thus, if a majority exists, it is the final candidate.
+
+**Verification.** The second pass counts the candidate exactly. The method returns it only when `occurrences > floor(n/2)`; otherwise it returns empty. Therefore it never reports a plurality, mode or arbitrary survivor as a majority.
+
+### Complexity and boundary accounting
+
+| Operation | Time | Auxiliary space | Mutation |
+|---|---:|---:|---|
+| `frequencyTable` | expected O(n) | O(k) entries | none |
+| Boyer–Moore candidate pass | O(n) worst case | O(1) | none |
+| verification pass | O(n) worst case | O(1) | none |
+| complete `majorityOrEmpty` | O(n) worst case | O(1) | none |
+
+The two linear passes are `2n` element comparisons, still O(n). For ordinary `HashMap` counting, expected constant-time basic operations assume keys disperse properly; do not describe that as an unconditional worst-case guarantee.
+
+### Boundaries, mistakes and follow-ups
+
+- **No guarantee:** returning the first-pass candidate without verification is wrong for `[1,2,3,2]`.
+- **Strict threshold:** use `>`, not `>=`. At most one value can exceed half.
+- **Empty input:** return empty before reading a candidate.
+- **Null input:** reject it explicitly; do not silently reinterpret caller error.
+- **Mode vs majority:** the most frequent value can still have frequency at most `n/2`.
+- **Input ownership:** neither API sorts nor writes the array.
+- **Streaming:** the candidate pass is one-pass, but an unguaranteed stream needs replay, retained counts, or another exact verification source.
+- **Threshold `> n/3`:** keep at most two candidates, then verify both; the one-candidate proof no longer applies.
+- **General top-k/frequencies:** use a frequency map or a bounded heap because cancellation alone discards exact counts.
+
+> **Memory trick:** **CANCEL TO NOMINATE; COUNT TO CERTIFY.**
+
+### Current primary references
+
+- [Boyer and Moore, *A Fast Majority Vote Algorithm*](https://www.cs.utexas.edu/ftp/boyer/ics-reports/cmp32.pdf) — original algorithm and mechanically checked proof lineage.
+- [Java SE 25 `Map.merge`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html#merge(K,V,java.util.function.BiFunction)) — exact frequency-update semantics.
+- [Java SE 25 `HashMap`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashMap.html) — basic-operation performance conditions and unordered-map contract.
+- [Java SE 25 `OptionalInt`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html) — explicit present/empty result semantics.
+
+### Source provenance
+
+- **Canonical source:** repository Markdown Git blob `a9add8d38eaa7bdf0e290b0557f0c2c7e26013a9`; original H-2 lines 223–317, SHA-256 `cd3eed173d691cd3176e9c56b1999bdec195dde512dfe416819e7fcc704db510`.
+- **Compared Library source:** `DSA_Arrays_FAANG_Mermaid_Question_Workbook.md` (`libfile_ec0215b953208191b254acfc4fc39f1a`), lines 547–634, SHA-256 `036190c48222d7b55c8f714a98d2b664f3e92903b60ab2da7d95b8054df1cdc1`.
+- The Arrays source was already promoted and exhausted in its canonical topic. Its useful cancellation idea was compared, but its thinner guaranteed-majority API and erroneous generic “graph state transition” comment were not copied.
+- Only H-2 was replaced. H-1 and H-3 onward remain intact; no duplicate guide was created.
+- References were rechecked on **2026-12-20 ET**. The stricter no-guarantee contract, four examples, traces, diagrams, proof and executable oracle harness are study-guide enrichment.
+
+### Interview follow-ups
+
+1. Why is the verification pass mandatory when the problem removes the majority guarantee?
+2. Why can there be at most one value occurring more than `n/2` times?
+3. When is the frequency map preferable even though Boyer–Moore uses less space?
+4. How would you find every value occurring more than `n/3` times?
+5. What must change when the input is a non-replayable stream?
 
 [↑ Back to Index](#navigation-and-index)
 

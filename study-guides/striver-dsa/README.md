@@ -25,7 +25,7 @@ The Stack & Queue guide now includes executable [S11 prefix-to-postfix](stack-qu
 
 The Linked List guide now includes an executable [LL-1 singly linked-list model](linked-list/java/SinglyLinkedListBasics.java) and [LL-2 head insertion](linked-list/java/InsertAtHead.java). Together they make node identity, null termination, construction, O(1) prepend, old-suffix preservation and aliasing explicit, with large iterative boundaries and seeded oracles.
 
-The HashMap & Hashing guide now includes an executable [H-1 duplicate detector](hashmap-hashing/java/ContainsDuplicate.java) with an exact membership-only contract, value-versus-wrapper-identity checks, a late-duplicate boundary and 20,000 seeded comparisons against a quadratic oracle.
+The HashMap & Hashing guide now includes an executable [H-1 duplicate detector](hashmap-hashing/java/ContainsDuplicate.java) and [H-2 verified majority finder](hashmap-hashing/java/MajorityElement.java). Together they distinguish presence, exact frequency, mode and strict majority; H-2 verifies its Boyer–Moore candidate against arbitrary no-guarantee input with 20,000 seeded frequency-oracle comparisons.
 
 ## How to study
 
