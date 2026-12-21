@@ -443,91 +443,177 @@ The O(1) claim is independent of old-list length because `prepend` performs one 
 
 [← LL-2](#ll-2-insertion-at-the-head-of-a-singly-linked-list) · [Index](#navigation-and-index) · [LL-4 →](#ll-4-find-the-length-of-a-linked-list)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Deletion of the Head of a Singly Linked List. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given `head`, a reference to the first node of a proper finite singly linked list, return the head of the list after removing its first node.
 
-### Three requirement-clarifying examples
+- If `head == null`, return `null`.
+- If the list has one node, return `null`.
+- Otherwise return the **same node object** that was `head.next` before the call.
+- Every node in the suffix keeps its value, identity, order and `next` reference.
+- The primary Java contract is non-owning: it changes no node field. The old head is excluded because callers continue from the returned reference.
+- Values—including duplicates and integer extremes—do not affect the operation.
 
-| # | Input / setup | Output / observation | Why it matters |
+The caller must assign or otherwise use the return value. Calling `deleteHead(head)` and discarding its result cannot change the caller's local `head` variable.
+
+### Four requirement-clarifying examples
+
+| # | Input / aliases | Returned list | Requirement exercised |
 |---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+| 1 | `head = null` | `null` | empty-list extension |
+| 2 | `42 → null` | `null` | removing the only reachable node |
+| 3 | `10 → 20 → 30 → null` | the original `20` node: `20 → 30 → null` | identity-preserving suffix |
+| 4 | `MAX → MAX → MIN → null` | the second original node: `MAX → MIN → null` | values and duplicates are irrelevant |
 
-### Pattern recognition
+The fourth example deletes one node, not “the first occurrence of a value.” This operation is positional.
 
-**Primary pattern:** Pointer invariant
+### Pointer picture and ownership boundary
 
-> **KEY INTUITION —** Before overwriting a link, preserve any suffix that would otherwise become unreachable.
+Before:
 
-### Brute-force / straightforward baseline
+~~~mermaid
+flowchart LR
+  H["caller head"] --> A["A: 10"]
+  A --> B["B: 20"]
+  B --> C["C: 30"]
+  C --> N["null"]
+~~~
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+Evaluate `successor = head.next`, then return that reference:
 
-### Optimized reasoning
+~~~mermaid
+flowchart LR
+  R["returned head"] --> B["B: 20"]
+  B --> C["C: 30"]
+  C --> N["null"]
+  O["old-head alias, if retained"] --> A["A: 10"]
+  A -. "unchanged next" .-> B
+~~~
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+The logical list is defined by reachability from the returned head, so `A` is no longer in that list. If some other variable still refers to `A`, Java object identity makes that alias observable; the non-owning API therefore does not mutate `A.next`.
 
-### Detailed dry run
+### Pattern recognition: replace the entry reference
 
-Draw node objects and arrows. Before every pointer write, record the suffix/reference that would be lost if you had not saved it.
+The first node is already known. There is no predecessor to find and no scan to perform.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+~~~mermaid
+flowchart TD
+  S{"head == null?"} -->|"yes"| E["return null"]
+  S -->|"no"| R["return head.next"]
+  R --> I["suffix identities and links are unchanged"]
+~~~
 
-### Java implementation / template
+> **Invariant:** the returned reference is exactly the first node of the original suffix, and every link reachable from that reference is unchanged.
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+A traversal, dummy node, stack, recursion or value comparison adds work without changing the answer.
 
-### Key line to highlight
+### Baseline versus direct operation
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+A mistaken baseline may copy values into a new list or traverse from the second node to rebuild the suffix. That costs O(n), destroys node identity, and can break external aliases.
 
-### Correctness checklist
+The direct solution reads one field and returns one reference. It is O(1), preserves all suffix nodes, and makes no partial mutation that could leave the list corrupted.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+### Exact trace
 
-### Boundary conditions
+For `10 → 20 → 30 → null`:
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+| Step | `head` | Expression / state | Why |
+|---:|---|---|---|
+| 0 | node `A(10)` | `A.next == B(20)` | establish the original first edge |
+| 1 | `A` | evaluate `head == null` as false | safe before dereferencing |
+| 2 | `A` | evaluate `head.next` as reference `B` | identify the entire retained suffix |
+| 3 | unchanged | return `B` | caller's new traversal starts at the old second node |
+| 4 | `B` at caller | `B.next == C` and `C.next == null` | prove suffix links were preserved |
 
-### Complexity — derive it instead of memorizing it
+There is no pointer write. The only required caller transition is `head = deleteHead(head)`.
 
-**Finding position can be O(n); splicing a known node is O(1).**
+### Interview-ready Java
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+~~~java
+static Node deleteHead(Node head) {
+    return head == null ? null : head.next;
+}
 
-### Memoization / repeated-work note
+// Caller:
+head = deleteHead(head);
+~~~
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The executable companion is [`DeleteHead.java`](../java/DeleteHead.java). Its tests compare references with `==`, not node values, and snapshot every original `next` link before the call.
 
-> **MEMORY TRICK —** SAVE THE LINK YOU ARE ABOUT TO DESTROY.
+### Optional owning/detaching variant
 
-### Interview follow-ups and variations
+Some APIs promise that a removed node is detached before it is handed to an object pool or returned separately:
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+~~~java
+static Node deleteHeadAndDetach(Node head) {
+    if (head == null) {
+        return null;
+    }
+    Node successor = head.next; // save reachability first
+    head.next = null;           // detach only under an owning contract
+    return successor;
+}
+~~~
+
+This variant has the same returned list but a different alias-visible side effect. Do not detach implicitly when callers may retain or share the old head. Java also has no C++-style `delete` statement; unlinking and object reclamation are separate concerns.
+
+### Correctness proof
+
+Consider the two possible input states.
+
+**Empty list.** `head == null`, so the method returns `null`. Removing the first node from an empty list leaves the empty list.
+
+**Non-empty list.** Let the original list be `head = v0 → v1 → ... → vk`, where `v1` is `null` when `k = 0`. Removing `v0` leaves exactly the suffix beginning at `v1`. The method returns `head.next`, which is that exact reference. Because it writes no node field, every value, identity and link in the suffix is unchanged.
+
+Both cases satisfy the contract; therefore `deleteHead` is correct.
+
+### Complexity and resource accounting
+
+| Operation | Time | Auxiliary space | Node allocation | Link writes |
+|---|---:|---:|---:|---:|
+| direct non-owning deletion | O(1) | O(1) | 0 | 0 |
+| explicit detaching variant | O(1) | O(1) | 0 | 1 |
+| copy/rebuild mistake | O(n) | O(n) | n−1 | n−2 |
+
+The O(1) result depends on having the head reference. Deleting a node at an unknown position first requires locating its predecessor, which can take O(n).
+
+### Boundaries, traps and follow-ups
+
+- Check `head` before reading `head.next`.
+- Store or assign the returned reference; Java passes the reference value into the method, not the caller's variable itself.
+- A singleton's successor is `null`, so no special traversal is needed.
+- Compare node references when proving identity preservation; equal values can belong to different nodes.
+- Do not copy the suffix: deletion should preserve existing node objects.
+- Decide whether the removed node stays linked for aliases or is explicitly detached; document that ownership policy.
+- A circular list uses the same local successor step, but “the returned finite suffix” and reclamation contracts no longer apply without additional cycle policy.
+- In concurrent code, changing a shared head requires synchronization or an atomic compare-and-set loop; this local method alone is not a thread-safe container operation.
+- A persistent/immutable list naturally returns the tail and retains the old version; a uniquely owned mutable list may detach the old node.
+- Deleting the tail or a value is a different problem because the predecessor is not directly available in a singly linked list.
+
+> **Memory trick:** **HEAD OUT, NEXT IN. RETURN THE ORIGINAL SUFFIX.**
+
+### Current primary references
+
+- [Take U Forward — Deletion of the head of LL](https://takeuforward.org/practice/dsa/deletion-of-the-head-of-ll) — current judge contract and canonical examples.
+- [Take U Forward — Singly Linked List: Structure and Basic Operations](https://takeuforward.org/blogs/data-structure-and-algorithm/singly-linked-list) — head-deletion algorithm, empty/singleton handling and O(1) bounds.
+- [Java Language Specification `4.3.1 — Objects](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.3.1) — multiple references may denote the same object.
+- [Java Language Specification `15.21.3 — Reference Equality](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.21.3) — `==` is true when references denote the same object or are both null.
+
+### Source provenance
+
+- **Selected source:** repository canonical `study-guides/striver-dsa/linked-list/markdown/Striver_LinkedList_FINAL_Deep_Dive.md` at Git blob `117b70f40dadc0f42de38f6fa311acf4aad7b36d`. A fresh Library content search found no matching Linked List study source; unrelated Stack/Queue, Tree, Graph and instruction files were not treated as sources.
+- **Processed boundary:** only original LL-3 lines 441–534, 4,894 UTF-8 bytes, SHA-256 `32a6e28555e19ecb13fc63dccb9cfec8a6264ffa030d0a041c43b7d2a30daee2`.
+- The original card was a generic placeholder. Its useful O(1) head-splice direction was retained; unrelated graph/queue wording, generic repeated-work advice and the empty Java template were replaced.
+- LL-1, LL-2 and LL-4 onward remain intact. No duplicate guide was created.
+- References were rechecked on **2026-12-21 ET**. Examples, traces, diagrams, alias policy, proof and the adversarial harness are repository enrichment.
+
+### Interview follow-ups
+
+1. Why must the caller use the returned reference?
+2. When should the old head's `next` field be cleared?
+3. Why is value equality insufficient to verify this operation?
+4. What changes for a doubly linked, circular or persistent list?
+5. How would an atomic shared-head deletion handle compare-and-set failure?
 
 [↑ Back to Index](#navigation-and-index)
 

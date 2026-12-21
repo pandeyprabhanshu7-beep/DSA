@@ -1425,3 +1425,13 @@ Two HTML synchronization builds were byte-identical. Exact 338,290-byte Markdown
 
 Fresh live-placeholder audit is **102**: 0 graph, 16 stack/queue, 25 linked list, 36 trees/BST and 25 hashing. The collection and intake backlog remain incomplete. Fair-topic rotation next prefers Linked List LL-3 after confirming the latest canonical source bytes; Hashing H-3 and confirmed Trees L-16 remain preserved as later bounded candidates.
 
+## Linked List LL-3 head deletion — 2026-12-21 ET
+
+This bounded pass confirmed repository Markdown Git blob `117b70f40dadc0f42de38f6fa311acf4aad7b36d` as the current Linked List source after a fresh Library content search again found no matching Linked List study source. Unrelated Stack/Queue, Tree, Graph and instruction files were not treated as sources. Only original LL-3 lines 441–534, 4,894 UTF-8 bytes at SHA-256 `32a6e28555e19ecb13fc63dccb9cfec8a6264ffa030d0a041c43b7d2a30daee2`, were replaced. LL-3 now defines identity-preserving non-owning deletion, supplies four examples, an exact alias trace, three diagrams, a direct and explicit-detaching API contrast, proof, complexity/resource accounting and source provenance. The current Take U Forward judge/blog contracts and Java SE 25 object/reference-identity rules were reverified on 2026-12-21 ET.
+
+`DeleteHead.java` passed four named examples, 10,000 seeded lists with every original link snapshotted, and one 250,001-node iterative boundary under OpenJDK 21 source-file launch (10,005 groups). Standalone `javac` was unavailable. The local Java Git blob matched remote blob `35f126daac98cf3c641cee0d6182f97760bda9d0`.
+
+The synchronized reader recovered exact 170,869-byte Markdown in a 183,289-byte HTML file. Validation passed 31 unique explicit anchors, 151 resolved internal fragments, three resolved relative links, 20 balanced fence markers, six Mermaid sources, three script tags, responsive/search controls, exact embedded-payload equality and inline JavaScript syntax. Markdown/HTML/Java Git blobs are `289102e75de7501bfd1b23c8f99c22dbaebd450d`, `6d295d8bddf4eb93ffd9401443a68c6f8da341ac` and `35f126daac98cf3c641cee0d6182f97760bda9d0`. Browser, assistive-technology and rendered-Mermaid QA were unavailable.
+
+Fresh live-placeholder audit is **101**: 0 graph, 16 stack/queue, 24 linked list, 36 trees/BST and 25 hashing. The collection and intake backlog remain incomplete. Fair-topic rotation next prefers Hashing H-3 after confirming the latest canonical source bytes; confirmed Trees L-16 and Linked List LL-4 remain preserved as later bounded candidates.
+
