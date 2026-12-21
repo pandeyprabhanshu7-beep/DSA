@@ -436,94 +436,198 @@ The two linear passes are `2n` element comparisons, still O(n). For ordinary `Ha
 
 [← H-2](#h-2-frequency-count-majority-element) · [Index](#navigation-and-index) · [H-4 →](#h-4-valid-anagram)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Two Sum. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a non-null `int[] input` and a mathematical `long target`, return two distinct zero-based indices `[left, right]` such that:
 
-### Three requirement-clarifying examples
+`left < right` and `(long) input[left] + input[right] == target`.
 
-| # | Input / setup | Output / observation | Why it matters |
+This reusable contract is slightly stronger than the usual judge statement:
+
+- scan `right` from left to right and return the first finishing pair;
+- for that `right`, retain the earliest legal `left` for each value;
+- return an empty array when no pair exists;
+- reject `null` instead of confusing it with “no pair”;
+- do not mutate or sort the input;
+- calculate sums and complements in `long` so the full `int` value domain is mathematical.
+
+LeetCode's standard version guarantees one answer and permits either output order. The deterministic rules above make tests and downstream callers stable even without that guarantee.
+
+### Four requirement-clarifying examples
+
+| # | Input and target | Result | Requirement exercised |
 |---:|---|---|---|
-| 1 | `[2,7,11,15], target=9` | `[0,1]` | complement |
-| 2 | `[3,3], target=6` | `two distinct indices` | duplicate values |
-| 3 | `[-1,4,2], target=3` | `-1 and 4` | negative values |
+| 1 | `[2,7,11,15]`, `9` | `[0,1]` | standard complement hit |
+| 2 | `[3,3]`, `6` | `[0,1]` | equal values still require distinct indices |
+| 3 | `[8,-2,5]`, `100` | `[]` | explicit no-solution behavior |
+| 4 | `[MAX,MIN,MAX]`, `4_294_967_294L` | `[0,2]` | target and pair sum exceed `int` |
 
-### Pattern recognition
+Two Sum returns indices, not values. Example 2 is legal because the two occurrences are different array positions.
 
-**Primary pattern:** Complement lookup
+### Hashing model: index only the legal prefix
 
-> **KEY INTUITION —** At x, derive target−x and ask whether that exact partner occurred earlier.
+Before reading `input[right]`, the map means:
 
-### Brute-force / straightforward baseline
+> `value → earliest index` for exactly the already-scanned prefix `input[0..right)`.
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+~~~mermaid
+flowchart LR
+  P["prefix map: legal left indices only"] --> L["lookup target − current"]
+  C["current input[right]"] --> L
+  L --> H{"complement mapped?"}
+  H -->|"yes"| R["return [earlier, right]"]
+  H -->|"no"| I["putIfAbsent(current, right)"]
+~~~
 
-### Optimized reasoning
+Because `right` is not inserted until after the lookup, any hit is automatically a different index. Because `putIfAbsent` keeps the first occurrence, duplicates have deterministic earliest-left behavior.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+### Baseline and why it repeats work
 
-### Detailed dry run
+The direct baseline tests every `left < right` pair.
 
-Show the derived lookup key, map before lookup, hit/miss, map after update, and answer after every step.
+| Approach | State | Time | Auxiliary space | Original indices |
+|---|---|---:|---:|---|
+| nested loops | none | O(n²) | O(1) | preserved |
+| sort + two pointers | sorted value/index records | O(n log n) | depends on mutation/copy | must be carried explicitly |
+| one-pass HashMap | earlier value → earliest index | expected O(n) | O(n) | preserved directly |
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+Sorting can be a good choice when input is already sorted or O(1) extra space matters more than original positions. It is not a drop-in replacement when mutation is forbidden and the result must name original indices.
 
-### Java implementation / template
+### Derive the one-pass transition
 
-```java
-static int[] twoSum(int[] a,int target){
-    Map<Integer,Integer> pos=new HashMap<>();
-    for(int i=0;i<a.length;i++){
-        int need=target-a[i];
-        if(pos.containsKey(need)) return new int[]{pos.get(need),i};
-        pos.put(a[i],i);
+At `right` with value `x`, a pair can end here only if an earlier value equals `target - x`.
+
+~~~mermaid
+flowchart TD
+  A["read x = input[right]"] --> B["need = target − (long) x"]
+  B --> C{"firstIndex.get(need)"}
+  C -->|"hit left"| D["return [left,right]"]
+  C -->|"miss"| E["record x only if absent"]
+  E --> F["advance right"]
+~~~
+
+The order is essential. Inserting first could let `[3]` with target `6` reuse index 0. Lookup-first makes the map a certificate that every stored index is strictly less than `right`.
+
+Use a `Map<Long,Integer>` rather than `Map<Integer,Integer>`. The input values are `int`, but the complement can lie outside that range when `target` is a `long`.
+
+### Exact trace
+
+For `input=[3,2,4]` and `target=6`:
+
+| `right` | current | `need` | map before | lookup | update / answer |
+|---:|---:|---:|---|---|---|
+| 0 | 3 | 3 | `{}` | miss | store `3→0` |
+| 1 | 2 | 4 | `{3=0}` | miss | store `2→1` |
+| 2 | 4 | 2 | `{3=0,2=1}` | hit index 1 | return `[1,2]` |
+
+Duplicate trace for `[3,3]`, target `6`:
+
+| `right` | map before | action |
+|---:|---|---|
+| 0 | `{}` | lookup 3 misses; store `3→0` |
+| 1 | `{3=0}` | lookup 3 hits index 0; return `[0,1]` |
+
+### Interview-ready Java
+
+~~~java
+static int[] twoSumIndices(int[] input, long target) {
+    if (input == null) {
+        throw new IllegalArgumentException("input must not be null");
+    }
+
+    Map<Long, Integer> firstIndex = new HashMap<>();
+    for (int right = 0; right < input.length; right++) {
+        long need = target - (long) input[right];
+        Integer left = firstIndex.get(need);
+        if (left != null) {
+            return new int[] {left, right};
+        }
+        firstIndex.putIfAbsent((long) input[right], right);
     }
     return new int[0];
 }
-```
+~~~
 
-### Key line to highlight
+The complete executable companion is [`TwoSum.java`](../java/TwoSum.java). It compares the optimized result with an independent quadratic oracle in deterministic `right`-then-`left` order.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Collision behavior is not key equality
 
-### Correctness checklist
+A hash narrows the search to a bucket; it does not decide that keys are equal. Java's `HashMap` still uses key equality inside collision handling.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+~~~mermaid
+flowchart LR
+  K1["key 0L, hash 0"] --> B["same bucket"]
+  K2["key −1L, hash 0"] --> B
+  B --> E{"key equality"}
+  E --> V1["mapping for 0L"]
+  E --> V2["mapping for −1L"]
+~~~
 
-### Boundary conditions
+The companion deliberately scans `[0,-1,4]` for target `3`. `0L` and `-1L` have the same `Long.hashCode`, yet the map must retrieve index 1 for complement `-1L` and return `[1,2]`. A collision may affect performance; it must not change the answer.
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+### Correctness proof
 
-### Complexity — derive it instead of memorizing it
+Maintain the invariant that before iteration `right`, `firstIndex` maps every distinct value in `input[0..right)` to its earliest index in that prefix and maps no later index.
 
-**Expected O(n) time; O(n) map.**
+**Initialization.** Before `right=0`, the legal prefix is empty and so is the map.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+**Hit.** If `firstIndex.get(need)` returns `left`, the invariant gives `left < right` and `input[left] == need`. Therefore `input[left] + input[right] == target` in `long` arithmetic. The returned indices are legal. Since `right` increases and each key retains its earliest index, this is the deterministic first-finishing, earliest-left pair.
 
-### Memoization / repeated-work note
+**Miss and preservation.** If lookup misses, no earlier value can pair with `input[right]`. `putIfAbsent(input[right], right)` adds the value only when it has no earlier representative, so the map becomes exactly the earliest-index map for `input[0..right]`.
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+**Termination.** If the loop ends, every possible pair has some larger index that was processed as `right`. Each such iteration found no complement in its entire legal prefix, so no pair exists and `[]` is correct.
 
-> **MEMORY TRICK —** PAIR TARGET → LOOK UP THE COMPLEMENT.
+### Complexity and capacity notes
 
-### Interview follow-ups and variations
+The scan performs at most one `get` and one `putIfAbsent` per element.
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+- Expected time: O(n), under the documented assumption that hashes disperse keys properly.
+- Auxiliary space: O(n), with at most one mapping per distinct earlier value.
+- Input mutation: none.
+- Arithmetic: exact for any two `int` values and any `long` target.
+
+Do not claim unconditional constant-time lookup: collisions and resizing affect actual cost. For a known large input, a suitable initial capacity can reduce rehashing, but over-allocation also costs memory. Correctness never depends on iteration order because the algorithm never iterates over the map.
+
+### Boundaries, traps and variants
+
+- **Check before insert:** prevents reuse of the current index.
+- **Keep indices:** a set of values cannot produce the requested positions.
+- **Retain the earliest duplicate:** `putIfAbsent` makes multiple-solution behavior deterministic.
+- **Widen before subtracting:** `target - (long) input[right]` avoids `int` overflow.
+- **No answer:** define `[]`, an optional result, or an exception; do not leave it implicit.
+- **Null:** distinguish invalid input from a valid array with no pair.
+- **Sorted input:** opposite-end two pointers use O(1) auxiliary space.
+- **All pairs:** store lists/counts of indices and define duplicate suppression/output order.
+- **Many targets on one immutable array:** preprocessing can help, but a single value→one-index map is insufficient to enumerate every pair.
+- **Streaming input:** the same prefix-map invariant works online and emits the first pair when its right endpoint arrives.
+- **Concurrent access:** this method owns its local map; a shared mutable input still requires an external consistency policy.
+
+> **Memory trick:** **LOOK BACK FOR THE COMPLEMENT; STORE ONLY AFTER THE MISS.**
+
+### Current primary references
+
+- [LeetCode 1 — Two Sum](https://leetcode.com/problems/two-sum/) — current distinct-index, exactly-one-solution judge contract and examples.
+- [LeetCode Two Sum editorial](https://leetcode.com/problems/two-sum/editorial/) — one-pass hash-table approach and complexity discussion.
+- [Java SE 25 `HashMap`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashMap.html) — `get`/`put` performance assumptions, capacity, load factor and collision notes.
+- [Java SE 25 `Map.putIfAbsent`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html#putIfAbsent%28K,V%29) — retain an existing mapping or install the supplied value when absent.
+
+### Source provenance
+
+- **Selected canonical source:** repository `study-guides/striver-dsa/hashmap-hashing/markdown/HashMap_Hashing_FINAL_Deep_Dive.md` at Git blob `a4d3d9c200a7e4dca5f5db30bba3b5787e712c07`.
+- **Processed boundary:** only original H-3 lines 434–530, 4,591 UTF-8 bytes, SHA-256 `21631cd18cc6647e9d516280d6e75b202b47cf7e1f5d404d6b99027b6d9d2271`.
+- **Library comparison:** `DSA_Arrays_FAANG_Mermaid_Question_Workbook.md` (`libfile_ec0215b953208191b254acfc4fc39f1a`), lines 259–356, 4,158 bytes including the final newline, SHA-256 `b890fd6a533ea77eb24318a35c533c1e9cde720917daa3d58d82d80b54631289`.
+- That Library lesson was already promoted and exhausted in the canonical Arrays guide (repository blob `a8fa9ab2803fcdd6f1e171a084897916fe9b6af2`, Two Sum lines 794–831). Its complement-prefix insight was compared, while its thinner `int` arithmetic and erroneous generic graph-state comment were not copied.
+- The new H-3 keeps the Arrays guide's stronger full-width contract and adds HashMap-specific collision, capacity, duplicate and deterministic-output reasoning. No duplicate guide was created.
+- H-1, H-2 and H-4 onward remain intact.
+- References were rechecked on **2026-12-21 ET**. The examples, traces, diagrams, proof and adversarial harness are repository enrichment.
+
+### Interview follow-ups
+
+1. Why does lookup-before-insert prove distinct indices?
+2. Why is `Map<Long,Integer>` necessary for a `long` target?
+3. What does a hash collision change—and what must it never change?
+4. How would the API change to return all index pairs exactly once?
+5. When is sorting plus two pointers preferable?
 
 [↑ Back to Index](#navigation-and-index)
 
