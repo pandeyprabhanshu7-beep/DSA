@@ -2314,91 +2314,179 @@ The iterative companion performs the same transition only after both child frame
 
 [← BT-14](#bt-14-check-if-a-binary-tree-is-height-balanced) · [Index](#navigation-and-index) · [BT-16 →](#bt-16-maximum-path-sum-in-a-binary-tree)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Diameter of a Binary Tree. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given the root of a finite **proper binary tree**, return its diameter: the greatest number of **edges** on a simple path between any two nodes. The endpoints may be anywhere, so the winning path need not contain the root. Node values do not affect the answer, and the tree must not be mutated.
 
-### Three requirement-clarifying examples
+- `null` has diameter 0.
+- A singleton has diameter 0: it has one node but no edge.
+- A height in this section is measured in **nodes**: `height(null)=0`, `height(leaf)=1`.
+- At node `u`, `leftHeight + rightHeight` is an edge count, so no extra `+1` belongs in the diameter candidate.
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+~~~mermaid
+flowchart LR
+  A["path with k nodes"] --> B["k − 1 edges"]
+  B --> C["diameter uses edges"]
+  D["subtree height uses nodes"] --> E["leftHeight + rightHeight"]
+  E --> C
+~~~
 
-### Pattern recognition
+### Four clarifying examples
 
-**Primary pattern:** Postorder tree DP
+| Tree | Diameter | One longest path | Why it matters |
+|---|---:|---|---|
+| `[]` | 0 | none | empty boundary |
+| `[8]` | 0 | `8` | one node is zero edges |
+| `[1,2,3,4,5]` | 3 | `4 → 2 → 1 → 3` | standard root-crossing case |
+| `1(2(4(6,·),5(·,7)),·)` | 4 | `6 → 4 → 2 → 5 → 7` | winner stays below root 1 |
 
-> **KEY INTUITION —** Return one extendable height to the parent, but score a complete path through both children locally.
+Here `x(left,right)` describes children and `·` means null. In the fourth example, root 1 has only left child 2; 2 has children 4 and 5; 4 has left child 6; and 5 has right child 7.
 
-### Brute-force / straightforward baseline
+~~~mermaid
+flowchart TB
+  R["1 (root)"] --> N2["2"]
+  N2 --> N4["4"]
+  N2 --> N5["5"]
+  N4 --> N6["6"]
+  N5 --> N7["7"]
+~~~
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+The diameter uses the four edges along `6 → 4 → 2 → 5 → 7`; it does not pass through root 1.
 
-### Optimized reasoning
+### Baseline and the reusable postorder summary
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+A direct baseline chooses every node as a possible meeting point and recomputes both subtree heights. It is correct, but a chain repeats nearly the same height walk at every ancestor and costs `O(n²)`.
 
-### Detailed dry run
+The linear solution finalizes every node once in postorder:
 
-Annotate recursive return values or the BFS queue after each level. Separate information returned upward from answers scored locally.
+1. receive the left and right subtree heights;
+2. score the path whose highest node is the current node with `leftHeight + rightHeight`;
+3. update the global maximum;
+4. return only `1 + max(leftHeight,rightHeight)` to the parent.
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+The parent may extend only one downward arm; joining both arms would branch and would no longer be a simple path.
 
-### Java implementation / template
+~~~mermaid
+flowchart BT
+  L["left height"] --> U["node u"]
+  R["right height"] --> U
+  U --> S["score both arms: L + R"]
+  U --> P["return one arm: 1 + max(L,R)"]
+~~~
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+### Exact trace for `[1,2,3,4,5]`
 
-### Key line to highlight
+Null children contribute height 0. A valid postorder is 4, 5, 2, 3, 1:
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+| Finalized node | Left height | Right height | Local candidate | Best so far | Height returned |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 0 | 0 | 0 | 0 | 1 |
+| 5 | 0 | 0 | 0 | 0 | 1 |
+| 2 | 1 | 1 | 2 | 2 | 2 |
+| 3 | 0 | 0 | 0 | 2 | 1 |
+| 1 | 2 | 1 | 3 | 3 | 3 |
 
-### Correctness checklist
+The returned height 3 counts nodes on `1 → 2 → 4`; the reported diameter 3 counts edges on `4 → 2 → 1 → 3`.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+In the off-root example, nodes 4 and 5 each return height 2. Node 2 scores `2 + 2 = 4` and returns height 3. Root 1 scores only `3 + 0 = 3`, so the final answer stays 4.
 
-### Boundary conditions
+### Interview-ready recursive core
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+~~~java
+static int diameter(Node root) {
+    int[] bestEdges = {0};
+    heightInNodes(root, bestEdges);
+    return bestEdges[0];
+}
 
-### Complexity — derive it instead of memorizing it
+static int heightInNodes(Node node, int[] bestEdges) {
+    if (node == null) {
+        return 0;
+    }
 
-**O(n) time; O(h) recursion.**
+    int leftHeight = heightInNodes(node.left, bestEdges);
+    int rightHeight = heightInNodes(node.right, bestEdges);
+    bestEdges[0] = Math.max(bestEdges[0], leftHeight + rightHeight);
+    return 1 + Math.max(leftHeight, rightHeight);
+}
+~~~
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+`bestEdges` stores the best complete path seen anywhere; the return value stores the only open arm a parent can legally extend. Keeping those meanings separate prevents the common error of returning a diameter where a height is required.
 
-### Memoization / repeated-work note
+### Stack-safe checked Java companion
 
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
+The complete executable companion is [`BinaryTreeDiameter.java`](../java/BinaryTreeDiameter.java). It preserves the same postorder transition while adding two production-oriented safeguards:
 
-> **MEMORY TRICK —** RETURN ONE ARM; SCORE BOTH ARMS.
+- an `ArrayDeque<Frame>` simulates enter/exit postorder, so a very deep chain does not consume the JVM call stack;
+- an `IdentityHashMap<Node, Byte>` records `VISITING` and `DONE` states, rejecting cycles and shared-child DAGs by object identity instead of silently treating them as trees.
 
-### Interview follow-ups and variations
+Its exit transition is:
 
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+~~~java
+int leftHeight = node.left == null ? 0 : requireHeight(height, node.left);
+int rightHeight = node.right == null ? 0 : requireHeight(height, node.right);
+best = Math.max(best, leftHeight + rightHeight);
+height.put(node, 1 + Math.max(leftHeight, rightHeight));
+~~~
+
+Topology validation is intentionally outside the usual judge contract. It makes the companion's behavior explicit when arbitrary object references are supplied.
+
+### Correctness proof
+
+For every node `u`, define `H(u)` as the number of nodes on the longest downward path starting at `u`. Prove by structural induction that postorder returns `H(u)` and that, after finalizing `u`, the stored maximum is the greatest diameter candidate whose highest node lies in the finalized region.
+
+**Base.** For null, the method returns 0. No path has null as its highest node, so the maximum remains correct.
+
+**Inductive step.** Assume both child calls return exact heights. Any downward path starting at `u` may enter at most one child, so its exact height is `1 + max(leftHeight,rightHeight)`. Any simple path whose highest node is `u` consists of the longest left arm, `u`, and the longest right arm. Its edge count is exactly `leftHeight + rightHeight`. Comparing that candidate with the previously stored maximum therefore preserves the invariant.
+
+Every nonempty simple path has a unique highest node relative to the root. When that node is finalized, the algorithm scores the path's best possible pair of arms. Thus every possible diameter is considered, no invalid branching path is considered, and the final maximum is exactly the tree diameter. Empty and singleton trees correctly leave the maximum at 0.
+
+The iterative companion performs the same transition after both children are finalized, so the proof applies unchanged; its identity states only validate the topology.
+
+### Complexity and validation boundaries
+
+| Implementation | Time | Auxiliary space | Deep-chain behavior |
+|---|---:|---:|---|
+| repeated-height baseline | `O(n²)` worst case | `O(h)` call stack | repeated work plus stack risk |
+| recursive postorder | `O(n)` | `O(h)` call stack | may exhaust a finite JVM stack |
+| checked iterative companion | `O(n)` expected | `O(n)` frames/state/heights | stack-safe and topology-checked |
+
+`n` is node count and `h` is tree height. The iterative bound is expected because the identity maps have expected constant-time basic operations under the documented hash-dispersion assumption.
+
+- **Edges versus nodes:** never return 1 for a singleton diameter.
+- **Root independence:** a single `height(root.left)+height(root.right)` calculation misses off-root winners.
+- **One arm upward:** return a height, not `leftHeight+rightHeight`.
+- **No value logic:** duplicates, negative numbers, and extreme values do not change the topology-only answer.
+- **Proper tree requirement:** ordinary solutions assume no cycle and no child object reachable from two parents; the companion rejects both.
+- **Integer capacity:** the implementation assumes node heights and the diameter fit in `int`, as they do under the judge limits. Use `long` for both if supporting larger trees.
+- **Mutation:** this solution reads links only. For frequent link updates, cached heights/diameters require careful ancestor invalidation.
+
+> **Memory trick:** **RETURN ONE ARM; SCORE BOTH ARMS.**
+
+### Current primary references
+
+- [LeetCode 543 — Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) — current contract: edge count and a path that need not pass through the root.
+- [Take U Forward L-16 video](https://www.youtube.com/watch?v=Rezetez59Nk) — confirmed lesson associated with the selected source.
+- [Take U Forward — Diameter of Binary Tree](https://takeuforward.org/practice/dsa/diameter-of-binary-tree?category=medium-problems) — companion practice statement.
+- [Java SE 25 `ArrayDeque`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html) — resizable deque used as the explicit stack.
+- [Java SE 25 `IdentityHashMap`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/IdentityHashMap.html) — reference-equality semantics used for topology tracking.
+
+### Source provenance
+
+- **Confirmed source:** `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md` (`libfile_710786f044c88191b10937e0c3f9b4c1`), full-file SHA-256 `64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed`.
+- **Processed boundary:** L-16 lines 915–965, 2,484 UTF-8 bytes including its final newline, SHA-256 `6fcc289421d0e9823294825cc38d8ab7cb38a5acc50b0f4b546b0d56144d8dd1`. A fresh Library read supplied the same section content.
+- **Canonical comparison:** repository Markdown Git blob `68a159a6b4e60cf6e3c08df28ae03b45975a9c32`; original BT-15 lines 2312–2405, 4,816 UTF-8 bytes, SHA-256 `f6c334730a49b16e037a3cc11c22306e49e20083383b5f577b7e3fba6506ce18`.
+- The source's correct edge-based contract, off-root warning, and height-versus-diameter separation were retained. Generic graph/queue dry-run text and its thin two-example treatment were not copied over the richer canonical section.
+- Only BT-15 was replaced. BT-14 and BT-16 onward remain intact; no duplicate guide was created.
+- The problem statements and Java API references were rechecked on **2026-12-25 ET**. The four-example comparison, traces, diagrams, checked iterative implementation, proof, and adversarial harness are repository enrichment.
+
+### Interview follow-ups
+
+1. Why is subtree height returned while diameter is stored separately?
+2. How would the formula change if both height and diameter were measured in nodes?
+3. Why can the winning path stay entirely below the root?
+4. How would you return the two endpoint node identities as well as the length?
+5. What changes for a weighted tree or for an input graph that is not guaranteed to be a tree?
 
 [↑ Back to Index](#navigation-and-index)
 
