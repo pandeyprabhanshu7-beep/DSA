@@ -638,91 +638,97 @@ Do not claim unconditional constant-time lookup: collisions and resizing affect 
 
 [← H-3](#h-3-two-sum) · [Index](#navigation-and-index) · [H-5 →](#h-5-intersection-of-two-arrays)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Valid Anagram. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Return whether one string can be reordered into the other without adding or removing symbols. Every symbol must have the same **multiplicity** in both strings; order is irrelevant. The judge supplies non-null strings of lowercase English letters. The Java companion also accepts two empty strings as equal multisets. For the Unicode follow-up, define a symbol as a value emitted by Java's `String.codePoints()`, with no case folding or normalization.
 
-### Three requirement-clarifying examples
+| First string | Second string | Result | Why |
+|---|---|---:|---|
+| `anagram` | `nagaram` | true | a reorder with all multiplicities preserved |
+| `aab` | `abb` | false | same distinct letters, different counts |
+| `ab` | `a` | false | different lengths |
+| `😀a` | `a😀` | true | Unicode variant counts two code points, not three UTF-16 units |
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+### Baseline and pattern recognition
 
-### Pattern recognition
+Sort both symbol sequences and compare the sorted results. Sorting gives a canonical signature: equal multisets sort to identical sequences. But for a fixed alphabet there is no need to establish any order. “Rearrange the same symbols” is a cue to use their frequency vector; “same distinct symbols” alone would only need a set.
 
-**Primary pattern:** Canonical signature
+~~~mermaid
+flowchart LR
+  A["aab"] --> F["a: 2, b: 1"]
+  B["abb"] --> G["a: 1, b: 2"]
+  F --> X["different counts"]
+  G --> X
+~~~
 
-> **KEY INTUITION —** Equivalent strings must produce the same stable signature: sorted form or fixed-alphabet count vector.
+### Trace and invariant
 
-### Brute-force / straightforward baseline
+Count all of `s` into `remaining`, then consume `t` left to right. For `s = aab` and `t = aba`:
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+| Consumed prefix of t | Remaining a | Remaining b | Decision |
+|---|---:|---:|---|
+| empty | 2 | 1 | start |
+| a | 1 | 1 | continue |
+| ab | 1 | 0 | continue |
+| aba | 0 | 0 | true |
 
-### Optimized reasoning
+For `t = abb` the state after `ab` is still `a:1, b:0`; the next b takes its count to −1, so there is no possible matching occurrence. The invariant before each decrement is that the counters represent the occurrences in `s` not yet used by the accepted prefix of `t`.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+~~~mermaid
+flowchart TD
+  A["count all symbols in s"] --> B{"more symbols in t?"}
+  B -->|yes| C{"one occurrence available?"}
+  C -->|yes| D["consume one occurrence"]
+  D --> B
+  C -->|no| F["return false"]
+  B -->|no| E["accept iff none remain"]
+~~~
 
-### Detailed dry run
+### Java: fixed alphabet and Unicode
 
-Show the derived lookup key, map before lookup, hit/miss, map after update, and answer after every step.
+~~~java
+static boolean isAnagram(String s, String t) {
+    if (s.length() != t.length()) return false;
+    int[] remaining = new int[26];
+    for (int i = 0; i < s.length(); i++) {
+        remaining[s.charAt(i) - 'a']++;
+    }
+    for (int i = 0; i < t.length(); i++) {
+        if (--remaining[t.charAt(i) - 'a'] < 0) return false;
+    }
+    return true;
+}
+~~~
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+Use this array only when callers guarantee `a` through `z`. The decrement consumes exactly one occurrence; checking the sign after that decrement catches oversupply immediately. Build the entire inventory before applying this early check: interleaving counts from the two strings could make a temporary deficit even when the completed strings are anagrams.
 
-### Java implementation / template
+The runnable [ValidAnagram.java](../java/ValidAnagram.java) also implements the Unicode variant using `HashMap<Integer,Integer>`: count code points from the first string, then look up and consume each code point from the second, removing entries when their counts reach zero. Reject a missing key and accept only an empty map. Equal code-point multisets imply equal UTF-16 lengths, so differing UTF-16 lengths can be rejected early; equal UTF-16 lengths alone are not proof.
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+~~~mermaid
+flowchart LR
+  A["String: 😀a"] --> B["UTF-16 units: D83D, DE00, 0061"]
+  B --> C["codePoints: U+1F600, U+0061"]
+~~~
 
-### Key line to highlight
+Sorting `char[]` can give false positives for code points: `D800 DC00 D801 DC01` and `D800 DC01 D801 DC00` have the same individual UTF-16 units but form different surrogate pairs. Java's stream combines valid pairs, and emits an unpaired surrogate as its own integer value. The implementation follows that API; it is not input validation, grapheme matching, accent stripping, or a normalization policy. For canonical equivalence, agree on a normalization form such as NFC and normalize both inputs **before** counting; for instance, raw `é` and `e` plus U+0301 are not exact code-point anagrams.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Proof and cost
 
-### Correctness checklist
+Initialization gives exactly one available token per occurrence in `s`. A successful decrement matches one symbol in `t` to one such token, preserving the invariant. A missing token proves a count mismatch. If every symbol in a same-length lowercase input is matched, exactly as many tokens were used as created, so none remain. The Unicode version checks explicitly for leftover tokens.
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+| Approach | Time | Extra space |
+|---|---|---|
+| Sort symbol arrays | O(n log n + m log m) | O(n + m) copied symbols |
+| Lowercase array | O(n + m) | O(1), exactly 26 counters |
+| Code-point map | O(n + m) expected | O(k), distinct code points in the first input |
 
-### Boundary conditions
+Here n and m measure the two input lengths; UTF-16 scanning and code-point iteration differ by at most a factor of two. For batches such as Group Anagrams, store a canonical signature that preserves all counts; do not use just a sum, XOR, or a bare hash value as an equality test.
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+### Primary references and provenance
 
-### Complexity — derive it instead of memorizing it
-
-**O(total characters) with fixed alphabet; group storage O(input).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
-
-### Memoization / repeated-work note
-
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
-
-> **MEMORY TRICK —** EQUIVALENCE GROUPING → CANONICAL KEY.
-
-### Interview follow-ups and variations
-
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+- [LeetCode 242 — Valid Anagram](https://leetcode.com/problems/valid-anagram/): lowercase judge contract and Unicode follow-up.
+- [Java SE 25 String.codePoints](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#codePoints()) and [Normalizer](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/text/Normalizer.html): decoding and normalization are separate choices.
+- Verified 2026-12-25 ET. Deepened only H-4 lines 636–730 of canonical blob `b2f8faa82657a6a73f323d2f3932d8594399dfc2` (4,748 bytes, SHA-256 `d9e360cb830f0d3e5a2b92d61d886ec1fe34796a6110aa86c270c54175a40036`). Library search did not surface a matching lesson; the Arrays workbook index and exact-term search did not identify an anagram section. Kept the canonical signature intuition and added the contracts, trace, diagrams, proof and Java in place.
 
 [↑ Back to Index](#navigation-and-index)
 
