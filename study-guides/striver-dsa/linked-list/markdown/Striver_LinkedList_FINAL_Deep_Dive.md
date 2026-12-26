@@ -624,91 +624,102 @@ The O(1) result depends on having the head reference. Deleting a node at an unkn
 
 [← LL-3](#ll-3-deletion-of-the-head-of-a-singly-linked-list) · [Index](#navigation-and-index) · [LL-5 →](#ll-5-search-an-element-in-a-linked-list)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Find the Length of a Linked List. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a reference to the head of a stable, acyclic singly linked list, return the number of node objects reached by following `next` until `null`. Return 0 for a null head. Count the starting node and the tail, but not the null terminator. Values are irrelevant: distinct nodes with equal values count separately. Do not change any node or link. If the supplied reference points into a larger chain, count only the suffix reachable from it.
 
-### Three requirement-clarifying examples
+| Supplied head | Count | What it tests |
+|---|---:|---|
+| `null` | 0 | no node to count |
+| `[8]` | 1 | the tail itself counts |
+| `[4,4,9]` | 3 | repeated values still occupy separate nodes |
+| node `B` in `A(1) → B(5) → C(6)` | 2 | only the reachable suffix counts |
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+~~~mermaid
+flowchart LR
+  A["A: 1"] --> B["B: 5 (supplied head)"]
+  B --> C["C: 6"]
+  C --> N["null"]
+~~~
 
-### Pattern recognition
+Starting at B never reaches A. Null is a stopping condition, not a fourth node.
 
-**Primary pattern:** Pointer invariant
+### Pattern recognition and baseline
 
-> **KEY INTUITION —** Before overwriting a link, preserve any suffix that would otherwise become unreachable.
+**Trigger:** “how many nodes?” and only a head reference, with no stored size. Walk once using a cursor and a counter. No rewiring is needed. A recursive baseline returns `1 + length(node.next)` with null as the base case; it visits the same nodes but consumes linear call-stack space. The iterative version retains only the current reference and the count.
 
-### Brute-force / straightforward baseline
+~~~mermaid
+flowchart TD
+  I["cursor = head, count = 0"] --> C{"cursor is null?"}
+  C -->|yes| R["return count"]
+  C -->|no| S["count this node"]
+  S --> N["advance cursor to next"]
+  N --> C
+~~~
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+### Exact trace for repeated values
 
-### Optimized reasoning
+Let distinct objects A, B, and C hold values 4, 4, and 9 respectively.
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+| Before the test | Count | Action | Next state |
+|---|---:|---|---|
+| A | 0 | count A | B, 1 |
+| B | 1 | count B even though its value equals A's | C, 2 |
+| C | 2 | count the tail | null, 3 |
+| null | 3 | stop | return 3 |
 
-### Detailed dry run
+Checking `current.next != null` instead would skip C and can dereference null on an empty input.
 
-Draw node objects and arrows. Before every pointer write, record the suffix/reference that would be lost if you had not saved it.
+### Java implementation and cycle boundary
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+~~~java
+static int length(Node head) {
+    int count = 0;
+    for (Node current = head; current != null; current = current.next) {
+        count = Math.incrementExact(count);
+    }
+    return count;
+}
+~~~
 
-### Java implementation / template
+`Node` has a `Node next` field; the value field is not needed by this method. The increment counts the current non-null node, and the update expression advances once. The judge's size bound fits in an `int`; the companion uses `Math.incrementExact` so a larger caller cannot get a silently wrapped result.
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+The runnable [LinkedListLength.java](../java/LinkedListLength.java) also provides `checkedLength` for callers that cannot guarantee acyclicity. It runs Floyd's identity-based cycle check first, then counts only if the check succeeds. A reachable cycle is rejected with `IllegalArgumentException`; the judge method assumes it cannot occur. Both methods require stable links during the call, even when checked.
 
-### Key line to highlight
+~~~mermaid
+flowchart LR
+  A["A"] --> B["B"]
+  B --> C["C"]
+  C --> D["D"]
+  D --> B
+~~~
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+For this malformed chain, the slow/fast identities after the first three moves are `(B,C)`, `(C,B)`, and `(D,D)`. The meeting rejects the cycle before the count pass. Compare references, not values: two equal-valued nodes at different positions do not constitute a meeting. Once both pointers are inside a cycle, the fast pointer closes the modular gap by one node per iteration, guaranteeing a meeting.
 
-### Correctness checklist
+### Correctness and complexity
 
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
+**Invariant:** at the loop test, `count` equals the number of nodes already visited and `current` is the first uncounted node, or null if there is none. Initially no nodes are visited and the cursor is at the head. A non-null iteration counts exactly that node and advances to the next; acyclicity ensures it was not already counted. When the cursor reaches null, the entire reachable chain has been counted.
 
-### Boundary conditions
+| Method | Time | Extra space | Input boundary |
+|---|---|---|---|
+| Recursive count | O(n) | O(n) stack | acyclic; deep chains risk stack exhaustion |
+| Iterative count | Θ(n) for nonempty inputs | O(1) | caller guarantees a null-terminated chain |
+| Checked count | O(n) | O(1) | rejects a reachable cycle; no link changes |
 
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
+Without cached size, an exact count must inspect the tail link: two chains can look identical up to that link but differ by an additional node. Repeated size queries can be O(1) in a list wrapper that owns all mutations and maintains its size; that metadata does not give the size of an arbitrary interior reference.
 
-### Complexity — derive it instead of memorizing it
+### Primary references and source provenance
 
-**Finding position can be O(n); splicing a known node is O(1).**
+- [Take U Forward — Find the length of the Linked List](https://takeuforward.org/practice/dsa/find-the-length-of-the-linked-list): head-only input and node-count contract, including zero-node inputs.
+- [Java SE 25 JLS §15.21.3](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.21.3): reference equality for the cycle check.
+- [Java SE 25 Math.incrementExact](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Math.html#incrementExact(int)): counter overflow behavior.
+- Selected canonical Markdown Git blob `289102e75de7501bfd1b23c8f99c22dbaebd450d`; replaced only LL-4 lines 622–716 (4,860 UTF-8 bytes, SHA-256 `cdc7d02e733ad93f9c69f90696b2ef7e9f84e1840a7fae430d431f46076af2be`). A fresh Library search did not surface a comparable lesson; unrelated workbooks and authoring instructions were not substituted. The examples, traces, diagrams and checked API are repository enrichment. References checked 2026-12-25 ET.
 
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
+### Interview follow-ups
 
-### Memoization / repeated-work note
-
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
-
-> **MEMORY TRICK —** SAVE THE LINK YOU ARE ABOUT TO DESTROY.
-
-### Interview follow-ups and variations
-
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+1. Why does testing `current.next` undercount the chain?
+2. When does a maintained size field outperform traversal, and who must own mutations?
+3. How would the contract change if asked to count distinct reachable nodes in a cyclic list instead of rejecting cycles?
 
 [↑ Back to Index](#navigation-and-index)
 
