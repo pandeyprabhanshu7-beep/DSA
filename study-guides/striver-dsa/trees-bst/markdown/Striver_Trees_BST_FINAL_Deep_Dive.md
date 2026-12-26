@@ -2495,9 +2495,11 @@ The iterative companion performs the same transition after both children are fin
 <a id="bt-16-maximum-path-sum-in-a-binary-tree"></a>
 ## BT-16. Maximum Path Sum in a Binary Tree
 
+[← BT-15](#bt-15-diameter-of-a-binary-tree) · [Index](#navigation-and-index) · [BT-17 →](#bt-17-check-if-two-binary-trees-are-identical)
+
 ### Requirement and clarifying examples
 
-A path is a nonempty sequence of adjacent tree nodes with no repeated node. It may start and end anywhere and need not pass through the root. Return the greatest sum of node values on such a path. This implementation returns `long` and rejects an empty tree.
+A path is a nonempty sequence of adjacent tree nodes with no repeated node. It may start and end anywhere and need not pass through the root. Return the greatest sum of node values on such a path. Both implementations return `long`, reject an empty tree, and leave all links unchanged. The recursive version assumes a stable proper tree; the checked iterative version rejects repeated node identities, including cycles and shared children.
 
 | Tree, in level order | Result | Winning path |
 |---|---:|---|
@@ -2536,7 +2538,17 @@ For the pictured tree, initialize best to `Long.MIN_VALUE`.
 
 Returning 42 from node 20 would let its parent combine a forked structure, not a legal path. For an all-negative tree, clamping child gains does not remove the current node; the best remains the largest negative value rather than zero.
 
-### Complete Java implementation
+For `[-2,-1,-3]`, leaves return −1 and −3. The root discards both negative extensions, scores −2, and returns −2, but the best is still −1. This is why zero is valid for a discarded branch, not for the answer to a nonempty-path problem.
+
+~~~mermaid
+flowchart BT
+  L["left gain after clamp"] --> P["current node"]
+  R["right gain after clamp"] --> P
+  P --> B["score complete path: use both gains"]
+  P --> G["return downward gain: use the larger gain"]
+~~~
+
+### Recursive Java implementation
 
 ```java
 public final class MaximumTreePath {
@@ -2561,13 +2573,33 @@ public final class MaximumTreePath {
 }
 ```
 
+### Stack-safe checked Java
+
+The runnable [MaximumTreePath.java](../java/MaximumTreePath.java) implements the same recurrence with explicit postorder frames. Each frame schedules its left child, schedules its right child, then combines the two gains. A missing child leaves that gain at zero; a returning child writes to the slot selected by the parent's phase. Clamp when combining, not when returning the current node's raw gain.
+
+~~~mermaid
+flowchart TD
+  A["phase 0: advance phase and schedule left"] --> B["phase 1: advance phase and schedule right"]
+  B --> C["phase 2: score and pop"]
+  C --> D{"parent phase?"}
+  D -->|1| L["store left gain"]
+  D -->|2| R["store right gain"]
+  D -->|no parent| E["return best"]
+~~~
+
+The first two transitions resume after the scheduled child returns, or immediately if it is absent. A completed root has no parent to update. A repeated identity is rejected at scheduling time even if the first visit has already finished, so a shared child cannot quietly contribute twice. Equal numeric values at distinct node objects remain valid.
+
 ### Correctness, complexity, and follow-ups
 
 Inductively each child returns its best extendable downward path. Choosing the larger nonnegative child produces the best extendable path for the parent. Every simple path has one highest node, where it consists of at most a left branch and a right branch. That node's complete candidate is at least as good as the path, and itself describes a valid path, so the maximum of candidates is optimal.
 
-Each node is visited once: `O(n)` time and `O(h)` call-stack space, worst-case `O(n)` on a chain. Recursion can overflow the Java stack for a sufficiently deep tree; an explicit postorder stack is the follow-up. Sums use long; their total must still fit long. A true tree has no shared subtrees, so caching by node would add space without eliminating repeated work. Avoid a persistent static best across calls. To reconstruct the path, retain which child supplied each gain and the node with the winning complete candidate. Variants: root-to-leaf sum, diameter (count edges), and maximum path constrained to end at two leaves. These have different endpoint rules.
+The recursive implementation takes `O(n)` time and `O(h)` call-stack space, worst-case `O(n)` on a chain. The iterative implementation uses `O(h)` heap frames and an `O(n)` identity set, with expected `O(n)` time under normal identity-hash dispersion. The set validates topology rather than caching results. Sums use `long` before the first addition and must fit in that type. Avoid a persistent static best across calls. To reconstruct the path, retain which child supplied each gain and the node with the winning complete candidate. Variants: root-to-leaf sum, diameter (count edges), and maximum path constrained to end at two leaves. These have different endpoint rules.
 
-Source: [canonical path definition](https://leetcode.com/problems/binary-tree-maximum-path-sum/). Recurrence proof and dry run are added explanations.
+### References and source provenance
+
+- [LeetCode 124](https://leetcode.com/problems/binary-tree-maximum-path-sum/) defines a nonempty path and does not require it to include the root.
+- [Java SE 25 ArrayDeque](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html) and [IdentityHashMap](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/IdentityHashMap.html) document the frame stack and reference-based topology check. Primary references verified 2026-12-25 ET.
+- Compared `Take_U_Forward_Tree_Verified_Problem_Guide_v3.md`, [L-17 lesson](https://www.youtube.com/watch?v=WszrfSwMz58), lines 966–1016 (2,499 UTF-8 bytes, SHA-256 `8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92`) with canonical BT-16 in Git blob `ea8e6a3c049d8e18655575f91bdd9a70bc175990` (original section SHA-256 `74319658971dd56024432c810d27d0e8c5aea2276e3483af314257bf85d9f0d8`). The existing four examples, exact trace, recursive Java and proof already cover the lesson's substantive material. Kept them, omitted generic graph/queue dry-run text, and filled the stack-safe implementation and validation gap in place.
 
 [↑ Back to Index](#navigation-and-index)
 
