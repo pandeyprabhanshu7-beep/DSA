@@ -730,91 +730,78 @@ Without cached size, an exact count must inspect the tail link: two chains can l
 
 [← LL-4](#ll-4-find-the-length-of-a-linked-list) · [Index](#navigation-and-index) · [LL-6 →](#ll-6-introduction-to-doubly-linked-list)
 
-### Detailed question understanding
+### Exact contract
 
-**What is the problem/lesson asking?** Search an Element in a Linked List. Rewrite the exact input state, legal operation/relationship, and requested output before choosing a technique. Similar titles often hide materially different variants—for example nearest greater versus count of all greater values, four-direction versus eight-direction grid adjacency, or node identity versus equal node values.
+Given a head reference and an integer target, return whether any reachable node stores that value. The chain is stable, acyclic, and null-terminated, with no ordering guarantee. This implementation returns false for a null head, an extension of the judge's nonempty input. Start at the supplied reference: nodes before an interior head are not searchable. Do not change the nodes or links. An optional first-match API returns the original node object or null, not an index, a copy, or the number of matches.
 
-### Three requirement-clarifying examples
+| Chain at supplied head | Target | Contains? | First matching node |
+|---|---:|---|---|
+| empty | 7 | false | null |
+| `[7,2,7]` | 7 | true | the first node, not the other 7 |
+| `[4,2,9]` | 9 | true | the tail |
+| `[8,2,5]` | 1 | false | null |
 
-| # | Input / setup | Output / observation | Why it matters |
-|---:|---|---|---|
-| 1 | `smallest valid input` | `trace base state` | base/boundary semantics |
-| 2 | `typical nontrivial input` | `trace expected result` | core invariant |
-| 3 | `boundary-shaped input` | `verify edge behavior` | protect implementation |
+### Recognize a one-way linear scan
 
-### Pattern recognition
+With only `head`, the only way to reach the next candidate is to follow `next`. Copying the list to an array before searching costs a full traversal and O(n) extra space; recursion also risks O(n) call-stack usage. Scan directly and return at the first hit. A single lookup needs neither a length pass nor an index structure.
 
-**Primary pattern:** Pointer invariant
+~~~mermaid
+flowchart LR
+  A["A: 4, supplied head"] --> B["B: 2"]
+  B --> C["C: 9, match and stop"]
+  C --> N["null"]
+~~~
 
-> **KEY INTUITION —** Before overwriting a link, preserve any suffix that would otherwise become unreachable.
+### Worked traces
 
-### Brute-force / straightforward baseline
+| Case | Cursor | Comparison and next action |
+|---|---|---|
+| Tail hit, target 9 | A (4) | unequal; advance to B |
+| | B (2) | unequal; advance to C |
+| | C (9) | equal; return C without advancing |
+| Miss, target 1 | 8, then 2, then 5 | each differs; advance after every check |
+| | null | no remaining node; return null |
 
-Start with the direct simulation/repeated scan that mirrors the statement. It is valuable because it exposes **what is being recomputed**. Then ask: *what exact fact from earlier work would make the next decision immediate?*
+On `[7,2,7]`, a hit at the head takes one comparison, and no later duplicate is inspected. A scope change matters: supply the middle node as head and the last 7 is now the first reachable match.
 
-### Optimized reasoning
+~~~mermaid
+flowchart TD
+  A["cursor = supplied head"] --> B{"cursor null?"}
+  B -->|yes| N["return null"]
+  B -->|no| C{"cursor value equals target?"}
+  C -->|yes| R["return original cursor"]
+  C -->|no| D["cursor = cursor.next"]
+  D --> B
+~~~
 
-Name the invariant before code. The optimized solution for this family is derived from the intuition above. Every state change must preserve the invariant; if you cannot say what the working structure means after processing the first *i* items/nodes/states, the implementation is not ready.
+### Java
 
-### Detailed dry run
+~~~java
+static boolean contains(Node head, int target) {
+    return firstMatch(head, target) != null;
+}
 
-Draw node objects and arrows. Before every pointer write, record the suffix/reference that would be lost if you had not saved it.
+static Node firstMatch(Node head, int target) {
+    for (Node cur = head; cur != null; cur = cur.next) {
+        if (cur.value == target) return cur;
+    }
+    return null;
+}
+~~~
 
-For interview practice, include at least four snapshots: initial state, first nontrivial state change, the state where the central invariant does real work, and final state. Explain **why each mutation occurred**, not merely what the values became.
+The runnable [LinkedListSearch.java](../java/LinkedListSearch.java) includes both APIs and a test harness. Compare primitive `int` values directly; do not subtract them to test equality. The returned reference is the same object that the cursor visited. Testing `cur.next != null` instead of `cur != null` misses the tail and is unsafe for an empty list.
 
-### Java implementation / template
+### Proof and boundaries
 
-```java
-// Card-specific Java implementation is expanded during the scheduled deepening pass.
-// Interview discipline:
-// 1) define the state/invariant,
-// 2) implement exactly one valid transition,
-// 3) test empty/single/duplicate/extreme cases,
-// 4) use long for sums/distances when constraints can overflow int.
-```
+Before every loop test, the cursor points to the first unchecked node (or null), and every earlier reachable node failed the test. Initialization follows from the empty checked prefix. A miss extends that prefix by one; a hit returns the first matching object by the invariant. If the cursor reaches null, every reachable node has failed. Acyclicity ensures advancing eventually reaches null if no value matches.
 
-### Key line to highlight
+On a nonempty list, a head hit costs Θ(1); the kth match position costs Θ(k); a miss or a tail hit costs Θ(n). Extra space is O(1). A miss must inspect every value in the worst case because an unchecked node could contain the target. Repeated membership queries against an unchanged list may justify building a value set once, but a set alone cannot return the first matching node. If a cycle is allowed, specify a distinct contract: reject cyclic input or visit each reachable node identity once. This basic implementation does neither and may not terminate on a cyclic miss.
 
-Find the line that changes the invariant: the monotonic `while`, a graph relaxation `if`, a pointer splice, a recursive return combination, or a HashMap lookup/update. Explain what would break if its comparison or ordering changed.
+### Primary references and provenance
 
-### Correctness checklist
-
-1. State the invariant before the loop/recursion.
-2. Show it is true initially.
-3. Show every transition preserves it.
-4. Explain why the terminal state implies the requested answer.
-5. For greedy algorithms, identify the exchange/cut/monotonic argument that makes the local choice safe.
-
-### Boundary conditions
-
-- empty/null input when the platform permits it;
-- one element/node/state;
-- duplicates and strict-versus-nonstrict comparisons;
-- monotone/skewed/disconnected shape where relevant;
-- overflow in sums, products, distances and path counts—prefer `long` when needed;
-- value vs index vs node identity;
-- online/streaming input versus offline preprocessing;
-- repeated queries may justify preprocessing that a one-shot query does not.
-
-### Complexity — derive it instead of memorizing it
-
-**Finding position can be O(n); splicing a known node is O(1).**
-
-Count how many times each element/node/edge can enter and leave the working structure, then multiply by the operation cost: array/index O(1), expected hash O(1), balanced tree/heap O(log n), full edge scan O(E).
-
-### Memoization / repeated-work note
-
-Memoization is useful only when the same logical state can be solved repeatedly. In many one-pass stack/list/tree problems there are no overlapping subproblems; the data structure itself stores the minimal reusable history. In graph, prefix-hash, and repeated-query problems, `visited`, `dist`, prefix maps, parent maps, or cached subtree metadata play the “do not recompute solved state” role.
-
-> **MEMORY TRICK —** SAVE THE LINK YOU ARE ABOUT TO DESTROY.
-
-### Interview follow-ups and variations
-
-1. Can auxiliary space be reduced, and what invariant replaces it?
-2. What changes if equality/duplicate semantics change?
-3. What changes if input arrives online?
-4. What changes for many repeated queries?
-5. Name two related problems that reuse this invariant with only one comparison or one state dimension changed.
+- [Take U Forward — Search in Linked List](https://takeuforward.org/practice/dsa/search-in-linked-list?category=fundamentals-single-ll&source=strivers-a2z-dsa-sheet): boolean membership judge contract.
+- [Java SE 25 JLS §15.21](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.21): primitive-value equality versus reference equality.
+- References verified 2026-12-25 ET. Replaced only LL-5 lines 728–822 of canonical Git blob `ec2e7f51611b6129ef6ba5c287aa8c4d60a8ea16` (4,854 bytes, SHA-256 `e812788a0a83fc2285c1d490ce93cfc6d83c4f9756fc59a9a87a4d703f381e99`). A fresh Library search did not surface a comparable search lesson; unrelated workbooks and the bubble-sort visual were not substituted.
 
 [↑ Back to Index](#navigation-and-index)
 
