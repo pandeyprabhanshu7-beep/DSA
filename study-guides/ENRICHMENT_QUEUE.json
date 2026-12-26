@@ -193,9 +193,9 @@
       "modified_at": "2026-09-08T04:49:59.825371Z",
       "size_bytes": 155878,
       "status": "IN_PROGRESS",
-      "last_read_at": "2026-12-25T18:37:52-05:00",
+      "last_read_at": "2026-12-25T21:37:52-05:00",
       "sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-      "selection": "Reconciled L-16 lines 915–965 (SHA-256 6fcc289421d0e9823294825cc38d8ab7cb38a5acc50b0f4b546b0d56144d8dd1) as canonical BT-15. On the next Trees turn, refresh L-17 Maximum Path Sum, lines 966–1016 (SHA-256 8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92); compare with the existing substantive BT-16 before making any change, and do not duplicate or downgrade it."
+      "selection": "Reconciled confirmed L-17 lines 966–1016 (SHA-256 8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92) as canonical BT-16. Next Trees turn: refresh confirmed L-18 Identical Trees, beginning at Library line 1017, and compare with canonical BT-17 before editing."
     },
     {
       "name": "Take_U_Forward_Graph_Complete_Deep_Guide_v2.md",
@@ -554,7 +554,7 @@
         "DSA_Tree_FAANG_Mermaid_Question_Workbook.md",
         "DSA_Tree_FAANG_Question_Workbook.docx"
       ],
-      "last_processed_at": "2026-12-25T18:37:52-05:00",
+      "last_processed_at": "2026-12-25T21:37:52-05:00",
       "processed_sections": [
         "BT-1 Introduction to Trees — already canonical before this source pass; selected source L-1 compared and not duplicated",
         "BT-2 Binary Tree Representation in Java — selected source L-3 lines 254-298; strict compact parent-driven level-order contract, four examples, queue trace, two diagrams, Java builder/serializer, proof and seeded round-trip harness",
@@ -569,19 +569,20 @@
         "BT-12 Preorder + Inorder + Postorder in One Iterative Traversal — selected source L-13 lines 762-812; named immutable three-order contract, four examples, three-phase invariant, exact stack trace, three diagrams, executable Java, proof and 10,000 seeded recursive-oracle checks",
         "BT-13 Maximum Depth — selected source L-14 lines 813-863 compared against richer canonical; added identity-checked stack-safe Java companion, exact source provenance and 10,000 seeded oracle checks",
         "BT-14 Balanced Binary Tree — selected source L-15 lines 864-914; exact whole-tree balance contract, four examples, deceptive root-local counterexample, postorder failure sentinel, exact trace, three diagrams, checked iterative Java, proof, malformed-topology rejection and 10,000 seeded oracle checks",
-        "BT-15 Diameter of a Binary Tree — confirmed Library L-16 lines 915–965; four examples, two traces, three diagrams, a proof, and a checked iterative Java companion."
+        "BT-15 Diameter of a Binary Tree — confirmed Library L-16 lines 915–965; four examples, two traces, three diagrams, a proof, and a checked iterative Java companion.",
+        "BT-16 Maximum Path Sum — reconciled confirmed L-17, kept richer canonical examples/trace/recursive implementation, and added checked stack-safe postorder Java."
       ],
-      "last_successful_commit": "a989b1f1ae644b994181915b0538e88bd9122a0c",
-      "validation": "OpenJDK 21 source-file launch compiled and ran BinaryTreeDiameter.java: four named examples, two malformed-topology rejections, 10,000 seeded trees against an independent all-sources BFS oracle, and one 100,001-node chain (10,007 groups). Standalone javac was unavailable. Static reader checks passed: exact 343978-byte Markdown payload, 359614-byte HTML, 54 unique explicit anchors, 269 resolved fragments, 21 resolved relative links, 188 balanced fence markers, 35 Mermaid sources, 3 script tags, responsive/search hooks and inline JavaScript syntax. Browser and rendered-Mermaid behavior were not tested. Live literal placeholders: 100 (graph 0, stack/queue 16, linked list 24, trees/BST 35, hashing 25). Content revision: a989b1f1ae644b994181915b0538e88bd9122a0c; its checkpoint is the immediately following commit, published with it in one guarded ref update.",
-      "next_action": "Fair rotation next: refresh confirmed Trees L-17 Maximum Path Sum, lines 966–1016 (SHA-256 8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92), and compare only that slice with the existing substantive BT-16. Preserve stronger canonical content and add only verified gaps. Keep Linked List LL-5 and Hashing H-5 for later turns.",
+      "last_successful_commit": "b9d9f408cb8470b3ba848667d8d81aaab484725e",
+      "validation": "OpenJDK 21 source launch compiled and ran the new MaximumTreePath companion. Passed four guide examples, a wide-sum case, three invalid-input rejections, 10,000 seeded comparisons to independent simple-path enumeration, and one 100,001-node chain. Static checks passed: exact 346871-byte Markdown payload in 362563-byte HTML, 54 explicit anchors, 272 resolved fragments, 22 relative links, 192 balanced fence markers, 37 Mermaid sources, inline JavaScript syntax and preserved responsive/search hooks. Browser behavior and rendered diagrams were not tested. The live literal Java-placeholder count remains 98 (graph 0, stack/queue 16, linked list 23, Trees/BST 35, hashing 24); BT-16 already had recursive code. Content revision b9d9f408cb8470b3ba848667d8d81aaab484725e; the immediately following checkpoint is published with that revision in one expected-head fast-forward.",
+      "next_action": "Next Trees turn: refresh confirmed L-18 Identical Trees, beginning at Library line 1017, and compare with canonical BT-17 before editing.",
       "priority": 2,
       "source_revision": {
         "library_file_id": "libfile_710786f044c88191b10937e0c3f9b4c1",
         "file_id": "file_00000000865481fdafa293d649da9958",
         "source_sha256": "64a33d9164055fb17439dd198b38b3a5eedf4499d83fe960b40e846b89ffd7ed",
-        "processed_lines": "915-965",
-        "selected_section_sha256": "6fcc289421d0e9823294825cc38d8ab7cb38a5acc50b0f4b546b0d56144d8dd1",
-        "canonical_markdown_git_blob_after": "ea8e6a3c049d8e18655575f91bdd9a70bc175990"
+        "processed_lines": "966-1016",
+        "selected_section_sha256": "8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92",
+        "canonical_markdown_git_blob_after": "3dc87b6f6c3fd7f102b01913b9498f3cc9f21a2a"
       }
     },
     {
@@ -629,7 +630,7 @@
         "Repository canonical Markdown Git blob 289102e75de7501bfd1b23c8f99c22dbaebd450d; A fresh Library search found no comparable Linked List lesson; unrelated instructions and other-topic workbooks were not used."
       ],
       "last_processed_at": "2026-12-25T19:37:55-05:00",
-      "next_action": "On the next Linked List turn, confirm the current LL-5 Search an Element in a Linked List section and compare any matching Library source before editing.",
+      "next_action": "Fair rotation next: Linked List LL-5, Search an Element in a Linked List (canonical blob ec2e7f51611b6129ef6ba5c287aa8c4d60a8ea16, lines 728–822). Refresh that source and compare any matching Library lesson. Preserve Hashing H-5 and Trees L-18 for their turns.",
       "priority": 4,
       "processed_sections": [
         "LL-1 Introduction to Singly Linked List — repository canonical section deepened with node identity, null termination, construction, executable Java and seeded oracle",
@@ -1390,7 +1391,7 @@
     "access_blocker": null,
     "canonical_target": "study-guides/local-project-notes/",
     "discovered_files": 53,
-    "next_action": "Fair rotation next: refresh confirmed Trees L-17 Maximum Path Sum, lines 966–1016 (SHA-256 8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92), and compare only that slice with the existing substantive BT-16. Preserve stronger canonical content and add only verified gaps. Keep Linked List LL-5 and Hashing H-5 for later turns.",
+    "next_action": "Fair rotation next: Linked List LL-5, Search an Element in a Linked List (canonical blob ec2e7f51611b6129ef6ba5c287aa8c4d60a8ea16, lines 728–822). Refresh that source and compare any matching Library lesson. Preserve Hashing H-5 and Trees L-18 for their turns.",
     "batch_policy": {
       "max_sections_per_run": 1,
       "read_strategy": "metadata -> headings -> selected bounded sections; avoid whole-directory ingestion",
@@ -1721,14 +1722,15 @@
       "DSA Hashing H-3: full-width deterministic Two Sum, prefix-map invariant, collision/duplicate reasoning, executable Java and seeded quadratic oracle",
       "BT-15 Diameter of a Binary Tree — confirmed Library L-16 lines 915–965; four examples, two traces, three diagrams, a proof, and a checked iterative Java companion.",
       "LL-4 Find the Length of a Linked List — only canonical lines 622–716; read-only suffix count, four examples, normal and cycle traces, three diagrams, proof, and checked executable Java.",
-      "H-4 Valid Anagram — lowercase multiplicity and exact Unicode code-point contracts, four examples, counter traces, three diagrams, proof, and sorted-oracle Java checks."
+      "H-4 Valid Anagram — lowercase multiplicity and exact Unicode code-point contracts, four examples, counter traces, three diagrams, proof, and sorted-oracle Java checks.",
+      "BT-16 Maximum Path Sum — reconciled confirmed L-17, kept richer canonical examples/trace/recursive implementation, and added checked stack-safe postorder Java."
     ],
-    "processed_section": "H-4 Valid Anagram — lowercase multiplicity and exact Unicode code-point contracts, four examples, counter traces, three diagrams, proof, and sorted-oracle Java checks.",
-    "validation": "OpenJDK 21 source-file launch passed 20,000 seeded comparisons with a sorted-code-point oracle, plus named checks for duplicates, empty/unequal input, supplementary characters, UTF-16 pairing, normalization boundaries, and 50,000-character limits. Static HTML checks passed for exact 172278-byte Markdown payload, 184979-byte HTML, 30 explicit anchors, 146 internal fragments, 4 relative links, 114 balanced fence markers, 10 Mermaid sources, inline JavaScript syntax and responsive/search hooks. Browser behavior and rendered diagrams were not tested. Live Java placeholders: 98 (graph 0, stack/queue 16, linked list 23, Trees/BST 35, hashing 24). Content revision cc154a43deb53d5673b53730d1f6322f0110dfa1; the immediately following checkpoint is published with that revision in one expected-head fast-forward.",
+    "processed_section": "BT-16 Maximum Path Sum — reconciled confirmed L-17, kept richer canonical examples/trace/recursive implementation, and added checked stack-safe postorder Java.",
+    "validation": "OpenJDK 21 source launch compiled and ran the new MaximumTreePath companion. Passed four guide examples, a wide-sum case, three invalid-input rejections, 10,000 seeded comparisons to independent simple-path enumeration, and one 100,001-node chain. Static checks passed: exact 346871-byte Markdown payload in 362563-byte HTML, 54 explicit anchors, 272 resolved fragments, 22 relative links, 192 balanced fence markers, 37 Mermaid sources, inline JavaScript syntax and preserved responsive/search hooks. Browser behavior and rendered diagrams were not tested. The live literal Java-placeholder count remains 98 (graph 0, stack/queue 16, linked list 23, Trees/BST 35, hashing 24); BT-16 already had recursive code. Content revision b9d9f408cb8470b3ba848667d8d81aaab484725e; the immediately following checkpoint is published with that revision in one expected-head fast-forward.",
     "estimated_next_tokens": 5000,
-    "estimate_method": "Heuristic reserve for one bounded Trees L-17 comparison; not a measured quota.",
-    "last_successful_commit": "cc154a43deb53d5673b53730d1f6322f0110dfa1",
-    "last_processed_at": "2026-12-25T20:37:52-05:00",
-    "next_batch_decision": "One bounded section. Fair rotation next: refresh confirmed Trees L-17 Maximum Path Sum, lines 966–1016 (SHA-256 8d73b63ba3924df433814301a7564939dbe612a6dd179fd20ee2f84c8201ed92), and compare only that slice with the existing substantive BT-16. Preserve stronger canonical content and add only verified gaps. Keep Linked List LL-5 and Hashing H-5 for later turns. The 98-placeholder backlog and wider intake remain open."
+    "estimate_method": "Heuristic reserve for one bounded Linked List LL-5 pass; not a measured quota.",
+    "last_successful_commit": "b9d9f408cb8470b3ba848667d8d81aaab484725e",
+    "last_processed_at": "2026-12-25T21:37:52-05:00",
+    "next_batch_decision": "One bounded section. Fair rotation next: Linked List LL-5, Search an Element in a Linked List (canonical blob ec2e7f51611b6129ef6ba5c287aa8c4d60a8ea16, lines 728–822). Refresh that source and compare any matching Library lesson. Preserve Hashing H-5 and Trees L-18 for their turns. The 98-placeholder backlog and wider intake remain open."
   }
 }
